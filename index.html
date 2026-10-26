@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <title>Retro Saat</title>
+    <style>
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            background-color: #000;
+            overflow: hidden;
+        }
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            display: -webkit-box;
+            display: -webkit-flex;
+            display: flex;
+            -webkit-box-orient: vertical;
+            -webkit-box-direction: normal;
+            -webkit-flex-direction: column;
+            flex-direction: column;
+            -webkit-box-align: center;
+            -webkit-align-items: center;
+            align-items: center;
+            -webkit-box-pack: center;
+            -webkit-justify-content: center;
+            justify-content: center;
+            user-select: none;
+            -webkit-user-select: none;
+            transition: color 0.3s, text-shadow 0.3s;
+        }
+        /* Tüplü Monitör (CRT) Çizgi Efekti */
+        .scanlines {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 4px, 3px 100%;
+            pointer-events: none;
+            z-index: 2;
+        }
+        #clock-wrapper {
+            text-align: center;
+            z-index: 3;
+        }
+        #time {
+            font-size: 9rem;
+            font-weight: bold;
+            margin: 0;
+            line-height: 1;
+        }
+        #date-display {
+            font-size: 1.8rem;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+        #weather-display {
+            font-size: 1.5rem;
+        }
+        .controls {
+            position: absolute;
+            bottom: 30px;
+            width: 90%;
+            display: -webkit-box;
+            display: -webkit-flex;
+            display: flex;
+            -webkit-box-pack: justify;
+            -webkit-justify-content: space-between;
+            justify-content: space-between;
+            -webkit-box-align: center;
+            -webkit-align-items: center;
+            align-items: center;
+            z-index: 10;
+        }
+        button {
+            background: none;
+            border: 2px solid currentColor;
+            color: inherit;
+            padding: 10px 20px;
+            font-size: 1.2rem;
+            font-family: inherit;
+            border-radius: 5px;
+            cursor: pointer;
+            outline: none;
+        }
+        .slider-container {
+            display: -webkit-box;
+            display: -webkit-flex;
+            display: flex;
+            -webkit-box-align: center;
+            -webkit-align-items: center;
+            align-items: center;
+        }
+        .slider-container span {
+            margin-right: 10px;
+            font-size: 1.2rem;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            background: #333;
+            height: 4px;
+            border-radius: 2px;
+            width: 150px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 25px;
+            height: 25px;
+            background: #fff;
+            border-radius: 50%;
+        }
+        #dimmer {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: black;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 9;
+        }
+        /* Renk Temaları */
+        .theme-amber { color: #ffb000; text-shadow: 0 0 15px #ffb000; }
+        .theme-green { color: #33ff00; text-shadow: 0 0 15px #33ff00; }
+        .theme-cyan { color: #00ffff; text-shadow: 0 0 15px #00ffff; }
+        .theme-pink { color: #ff00ff; text-shadow: 0 0 15px #ff00ff; }
+    </style>
+</head>
+<body class="theme-amber">
+    <div class="scanlines"></div>
+    <div id="dimmer"></div>
+
+    <div id="clock-wrapper">
+        <div id="time">00:00</div>
+        <div id="date-display">Tarih Bekleniyor...</div>
+        <div id="weather-display">Hava Durumu Bekleniyor...</div>
+    </div>
+
+    <div class="controls">
+        <button id="color-btn" type="button">Renk Degistir</button>
+        <div class="slider-container">
+            <span>Isik</span>
+            <input type="range" id="brightness" min="0" max="0.95" step="0.05" value="0">
+        </div>
+    </div>
+
+    <script>
+        /* Siki ES5 uyumlu JavaScript - Modern tarayici komutlari tamamen kaldirildi */
+        window.onerror = function(msg, url, line) {
+            document.getElementById('date-display').innerText = "Hata: " + msg;
+            return false;
+        };
+
+        function updateClock() {
+            var now = new Date();
+            var h = now.getHours();
+            var m = now.getMinutes();
+            
+            h = (h < 10) ? '0' + h : h;
+            m = (m < 10) ? '0' + m : m;
+            
+            document.getElementById('time').innerText = h + ':' + m;
+
+            var days = ["Pazar", "Pazartesi", "Sali", "Carsamba", "Persembe", "Cuma", "Cumartesi"];
+            var months = ["Ocak", "Subat", "Mart", "Nisan", "Mayis", "Haziran", "Temmuz", "Agustos", "Eylul", "Ekim", "Kasim", "Aralik"];
+            
+            var dateStr = now.getDate() + " " + months[now.getMonth()] + " " + now.getFullYear() + " " + days[now.getDay()];
+            document.getElementById('date-display').innerText = dateStr;
+        }
+
+        var themes = ['theme-amber', 'theme-green', 'theme-cyan', 'theme-pink'];
+        var currentThemeIndex = 0;
+        
+        document.getElementById('color-btn').addEventListener('click', function() {
+            currentThemeIndex++;
+            if (currentThemeIndex >= themes.length) {
+                currentThemeIndex = 0;
+            }
+            document.body.className = themes[currentThemeIndex];
+        });
+
+        document.getElementById('brightness').addEventListener('input', function(e) {
+            document.getElementById('dimmer').style.opacity = e.target.value;
+        });
+
+        function fetchWeather() {
+            var xhr = new XMLHttpRequest();
+            xhr.open("GET", "https://api.open-meteo.com/v1/forecast?latitude=40.81&longitude=29.43&current_weather=true", true);
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === 4) {
+                    if (xhr.status === 200) {
+                        try {
+                            var data = JSON.parse(xhr.responseText);
+                            var temp = Math.round(data.current_weather.temperature);
+                            var code = data.current_weather.weathercode;
+                            var desc = "Acik";
+                            
+                            if (code > 0 && code <= 3) desc = "Parcali Bulutlu";
+                            else if (code == 45 || code == 48) desc = "Sisli";
+                            else if (code >= 51 && code <= 67) desc = "Yagmurlu";
+                            else if (code >= 71 && code <= 77) desc = "Kar Yagisli";
+                            else if (code >= 80 && code <= 82) desc = "Saganak";
+                            else if (code >= 95 && code <= 99) desc = "Firtinali";
+                            
+                            document.getElementById('weather-display').innerText = temp + "°C | " + desc;
+                        } catch(e) {
+                            document.getElementById('weather-display').innerText = "Hava durumu islenemedi.";
+                        }
+                    } else {
+                        document.getElementById('weather-display').innerText = "Baglanti hatasi.";
+                    }
+                }
+            };
+            xhr.send();
+        }
+
+        /* Baslangic cagirimlari */
+        updateClock();
+        fetchWeather();
+        setInterval(updateClock, 1000);
+        setInterval(fetchWeather, 1800000); /* 30 dakikada bir hava durumu guncelleme */
+    </script>
+</body>
+</html>
