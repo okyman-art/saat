@@ -1,227 +1,567 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black">
-    <title>Retro Saat</title>
-    <style>
-        html, body {
-            width: 100%;
-            height: 100%;
-            margin: 0;
-            padding: 0;
-            background-color: #000;
-            overflow: hidden;
-        }
-        body {
-            font-family: 'Courier New', Courier, monospace;
-            display: -webkit-box;
-            display: -webkit-flex;
-            display: flex;
-            -webkit-box-orient: vertical;
-            -webkit-box-direction: normal;
-            -webkit-flex-direction: column;
-            flex-direction: column;
-            -webkit-box-align: center;
-            -webkit-align-items: center;
-            align-items: center;
-            -webkit-box-pack: center;
-            -webkit-justify-content: center;
-            justify-content: center;
-            user-select: none;
-            -webkit-user-select: none;
-            transition: color 0.3s, text-shadow 0.3s;
-        }
-        /* Tüplü Monitör (CRT) Çizgi Efekti */
-        .scanlines {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
-            background-size: 100% 4px, 3px 100%;
-            pointer-events: none;
-            z-index: 2;
-        }
-        #clock-wrapper {
-            text-align: center;
-            z-index: 3;
-        }
-        #time {
-            font-size: 9rem;
-            font-weight: bold;
-            margin: 0;
-            line-height: 1;
-        }
-        #date-display {
-            font-size: 1.8rem;
-            margin-top: 20px;
-            margin-bottom: 10px;
-        }
-        #weather-display {
-            font-size: 1.5rem;
-        }
-        .controls {
-            position: absolute;
-            bottom: 30px;
-            width: 90%;
-            display: -webkit-box;
-            display: -webkit-flex;
-            display: flex;
-            -webkit-box-pack: justify;
-            -webkit-justify-content: space-between;
-            justify-content: space-between;
-            -webkit-box-align: center;
-            -webkit-align-items: center;
-            align-items: center;
-            z-index: 10;
-        }
-        button {
-            background: none;
-            border: 2px solid currentColor;
-            color: inherit;
-            padding: 10px 20px;
-            font-size: 1.2rem;
-            font-family: inherit;
-            border-radius: 5px;
-            cursor: pointer;
-            outline: none;
-        }
-        .slider-container {
-            display: -webkit-box;
-            display: -webkit-flex;
-            display: flex;
-            -webkit-box-align: center;
-            -webkit-align-items: center;
-            align-items: center;
-        }
-        .slider-container span {
-            margin-right: 10px;
-            font-size: 1.2rem;
-        }
-        input[type="range"] {
-            -webkit-appearance: none;
-            background: #333;
-            height: 4px;
-            border-radius: 2px;
-            width: 150px;
-            outline: none;
-        }
-        input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            width: 25px;
-            height: 25px;
-            background: #fff;
-            border-radius: 50%;
-        }
-        #dimmer {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background-color: black;
-            opacity: 0;
-            pointer-events: none;
-            z-index: 9;
-        }
-        /* Renk Temaları */
-        .theme-amber { color: #ffb000; text-shadow: 0 0 15px #ffb000; }
-        .theme-green { color: #33ff00; text-shadow: 0 0 15px #33ff00; }
-        .theme-cyan { color: #00ffff; text-shadow: 0 0 15px #00ffff; }
-        .theme-pink { color: #ff00ff; text-shadow: 0 0 15px #ff00ff; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Saat">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Saat</title>
+<style>
+  html, body {
+    width: 100%; height: 100%; margin: 0; padding: 0;
+    background: #000; overflow: hidden;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: rgba(0,0,0,0);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-family: "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: #ffb000;
+  }
+
+  /* ---------- Fotoğraf katmanları ---------- */
+  .photo {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background-color: #000;
+    background-size: cover; background-position: center center; background-repeat: no-repeat;
+    opacity: 0;
+    -webkit-transition: opacity 2s ease;
+    transition: opacity 2s ease;
+    z-index: 1;
+  }
+  .photo.show { opacity: 1; }
+  .photo.zoom {
+    -webkit-animation: kenburns 40s ease-out forwards;
+    animation: kenburns 40s ease-out forwards;
+  }
+  @-webkit-keyframes kenburns { from { -webkit-transform: scale(1); } to { -webkit-transform: scale(1.08); } }
+  @keyframes kenburns { from { transform: scale(1); } to { transform: scale(1.08); } }
+
+  #shade {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 55%;
+    background: -webkit-linear-gradient(top, rgba(0,0,0,0) 0%, rgba(0,0,0,0.75) 100%);
+    background: linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.75) 100%);
+    z-index: 2; display: none; pointer-events: none;
+  }
+
+  /* ---------- Retro tüp efekti ---------- */
+  #scanlines {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.25) 50%),
+                linear-gradient(90deg, rgba(255,0,0,0.06), rgba(0,255,0,0.02), rgba(0,0,255,0.06));
+    background-size: 100% 4px, 3px 100%;
+    pointer-events: none; z-index: 3;
+  }
+
+  /* ---------- Saat ---------- */
+  #clock {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    display: -webkit-box; display: -webkit-flex; display: flex;
+    -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column;
+    -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+    -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center;
+    text-align: center; z-index: 4;
+  }
+  #time {
+    font-size: 26vw; line-height: 1; font-weight: 200;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-feature-settings: "tnum"; font-feature-settings: "tnum";
+  }
+  #time .colon { -webkit-animation: blink 2s steps(1) infinite; animation: blink 2s steps(1) infinite; }
+  @-webkit-keyframes blink { 50% { opacity: 0.25; } }
+  @keyframes blink { 50% { opacity: 0.25; } }
+  #date { font-size: 3.6vw; margin-top: 1.5vw; font-weight: 400; letter-spacing: 0.04em; }
+  #weather { font-size: 3vw; margin-top: 1vw; font-weight: 400; opacity: 0.9; }
+
+  /* Retro stil */
+  body.retro #clock { font-family: "Courier New", Courier, monospace; }
+  body.retro #time { font-weight: bold; font-size: 22vw; }
+
+  /* Fotoğraf modunda saat sol alta iner */
+  body.photo-mode #clock {
+    -webkit-box-align: start; -webkit-align-items: flex-start; align-items: flex-start;
+    -webkit-box-pack: end; -webkit-justify-content: flex-end; justify-content: flex-end;
+    text-align: left; padding: 0 0 4vw 5vw; box-sizing: border-box;
+  }
+  body.photo-mode #time { font-size: 13vw; }
+  body.photo-mode #date { font-size: 2.6vw; margin-top: 0.6vw; }
+  body.photo-mode #weather { font-size: 2.2vw; }
+  body.photo-mode.retro #time { font-size: 11vw; }
+  body.photo-mode #clock { color: #fff !important; text-shadow: 0 2px 12px rgba(0,0,0,0.7) !important; }
+
+  /* ---------- Renk temaları ---------- */
+  .t-amber { color: #ffb000; text-shadow: 0 0 18px rgba(255,176,0,0.55); }
+  .t-green { color: #33ff66; text-shadow: 0 0 18px rgba(51,255,102,0.5); }
+  .t-cyan  { color: #33e6ff; text-shadow: 0 0 18px rgba(51,230,255,0.5); }
+  .t-pink  { color: #ff4fd8; text-shadow: 0 0 18px rgba(255,79,216,0.5); }
+  .t-white { color: #f2f2f2; text-shadow: 0 0 14px rgba(255,255,255,0.3); }
+  .t-red   { color: #ff3b30; text-shadow: 0 0 18px rgba(255,59,48,0.5); }
+
+  /* ---------- Karartma ---------- */
+  #dimmer {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: #000; opacity: 0; pointer-events: none; z-index: 8;
+    -webkit-transition: opacity 1.5s; transition: opacity 1.5s;
+  }
+
+  /* ---------- Ayar paneli ---------- */
+  #panel {
+    position: fixed; left: 50%; bottom: 3vw; width: 640px; max-width: 92%;
+    -webkit-transform: translate(-50%, 30px); transform: translate(-50%, 30px);
+    background: rgba(28,28,30,0.92);
+    border-radius: 18px; padding: 18px 22px; box-sizing: border-box;
+    color: #eee; text-shadow: none; z-index: 20;
+    font-family: "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 17px;
+    opacity: 0; pointer-events: none;
+    -webkit-transition: opacity 0.3s, -webkit-transform 0.3s;
+    transition: opacity 0.3s, transform 0.3s;
+  }
+  #panel.open { opacity: 1; pointer-events: auto; -webkit-transform: translate(-50%, 0); transform: translate(-50%, 0); }
+  .row {
+    display: -webkit-box; display: -webkit-flex; display: flex;
+    -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+    -webkit-box-pack: justify; -webkit-justify-content: space-between; justify-content: space-between;
+    padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .row:last-child { border-bottom: none; }
+  .label { color: #aaa; margin-right: 12px; white-space: nowrap; }
+  .seg { display: -webkit-box; display: -webkit-flex; display: flex; }
+  .seg button, .btn {
+    background: rgba(255,255,255,0.08); color: #eee; border: none;
+    font: inherit; font-size: 16px; padding: 9px 14px; margin-left: 6px;
+    border-radius: 9px; outline: none;
+  }
+  .seg button.on { background: #ffb000; color: #000; }
+  .swatch {
+    width: 34px; height: 34px; border-radius: 17px; margin-left: 8px;
+    border: 3px solid transparent; box-sizing: border-box; display: inline-block;
+  }
+  .swatch.on { border-color: #fff; }
+  input[type=range] {
+    -webkit-appearance: none; width: 240px; height: 4px; border-radius: 2px;
+    background: #555; outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 28px; height: 28px; border-radius: 14px; background: #fff;
+  }
+  #photoInfo { color: #aaa; font-size: 15px; }
+  #fileInput { display: none; }
+
+  /* ---------- Mesajlar ---------- */
+  #toast {
+    position: fixed; top: 4vw; left: 50%; -webkit-transform: translateX(-50%); transform: translateX(-50%);
+    background: rgba(28,28,30,0.92); color: #eee; text-shadow: none;
+    padding: 12px 20px; border-radius: 12px; font-size: 17px; z-index: 30;
+    display: none; max-width: 80%; text-align: center;
+  }
+</style>
 </head>
-<body class="theme-amber">
-    <div class="scanlines"></div>
-    <div id="dimmer"></div>
+<body class="t-amber">
 
-    <div id="clock-wrapper">
-        <div id="time">00:00</div>
-        <div id="date-display">Tarih Bekleniyor...</div>
-        <div id="weather-display">Hava Durumu Bekleniyor...</div>
+<div id="photoA" class="photo"></div>
+<div id="photoB" class="photo"></div>
+<div id="shade"></div>
+<div id="scanlines"></div>
+
+<div id="clock">
+  <div id="time">--<span class="colon">:</span>--</div>
+  <div id="date">&nbsp;</div>
+  <div id="weather">Hava durumu yükleniyor…</div>
+</div>
+
+<div id="dimmer"></div>
+
+<div id="panel">
+  <div class="row">
+    <span class="label">Görünüm</span>
+    <div class="seg" id="modeSeg">
+      <button data-v="clock">Saat</button>
+      <button data-v="photo">Fotoğraf</button>
     </div>
-
-    <div class="controls">
-        <button id="color-btn" type="button">Renk Degistir</button>
-        <div class="slider-container">
-            <span>Isik</span>
-            <input type="range" id="brightness" min="0" max="0.95" step="0.05" value="0">
-        </div>
+  </div>
+  <div class="row">
+    <span class="label">Stil</span>
+    <div class="seg" id="styleSeg">
+      <button data-v="modern">Modern</button>
+      <button data-v="retro">Retro</button>
     </div>
+  </div>
+  <div class="row">
+    <span class="label">Renk</span>
+    <div id="swatches"></div>
+  </div>
+  <div class="row">
+    <span class="label">Parlaklık</span>
+    <input type="range" id="bright" min="10" max="100" step="5">
+  </div>
+  <div class="row">
+    <span class="label">Gece kıs (23:00–07:00)</span>
+    <div class="seg" id="nightSeg">
+      <button data-v="on">Açık</button>
+      <button data-v="off">Kapalı</button>
+    </div>
+  </div>
+  <div class="row">
+    <span class="label">Fotoğraf süresi</span>
+    <div class="seg" id="intSeg">
+      <button data-v="15">15 sn</button>
+      <button data-v="60">1 dk</button>
+      <button data-v="300">5 dk</button>
+    </div>
+  </div>
+  <div class="row">
+    <span id="photoInfo">0 fotoğraf</span>
+    <div>
+      <button class="btn" id="addBtn">Fotoğraf ekle</button>
+      <button class="btn" id="clearBtn">Tümünü sil</button>
+    </div>
+  </div>
+</div>
+<input type="file" id="fileInput" accept="image/*" multiple>
 
-    <script>
-        /* Siki ES5 uyumlu JavaScript - Modern tarayici komutlari tamamen kaldirildi */
-        window.onerror = function(msg, url, line) {
-            document.getElementById('date-display').innerText = "Hata: " + msg;
-            return false;
-        };
+<div id="toast"></div>
 
-        function updateClock() {
-            var now = new Date();
-            var h = now.getHours();
-            var m = now.getMinutes();
-            
-            h = (h < 10) ? '0' + h : h;
-            m = (m < 10) ? '0' + m : m;
-            
-            document.getElementById('time').innerText = h + ':' + m;
+<script>
+/* iOS 12 Safari için sıkı ES5. */
+(function () {
+  'use strict';
 
-            var days = ["Pazar", "Pazartesi", "Sali", "Carsamba", "Persembe", "Cuma", "Cumartesi"];
-            var months = ["Ocak", "Subat", "Mart", "Nisan", "Mayis", "Haziran", "Temmuz", "Agustos", "Eylul", "Ekim", "Kasim", "Aralik"];
-            
-            var dateStr = now.getDate() + " " + months[now.getMonth()] + " " + now.getFullYear() + " " + days[now.getDay()];
-            document.getElementById('date-display').innerText = dateStr;
+  var LAT = 40.8167, LON = 29.3000;   /* Tuzla, İstanbul */
+  var MAX_PHOTOS = 80;
+  var MAX_SIDE = 2048;                /* iPad Air ekran çözünürlüğü */
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- Ayarlar ---------- */
+  var defaults = { mode: 'clock', style: 'retro', theme: 't-amber', bright: 100, night: 'on', interval: '60' };
+  var S = {};
+  function loadSettings() {
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem('saatAyar') || '{}') || {}; } catch (e) {}
+    for (var k in defaults) { S[k] = saved.hasOwnProperty(k) ? saved[k] : defaults[k]; }
+  }
+  function saveSettings() { try { localStorage.setItem('saatAyar', JSON.stringify(S)); } catch (e) {} }
+
+  /* ---------- Saat ---------- */
+  var GUN = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+  var AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  var lastMin = -1;
+  function tick() {
+    var d = new Date();
+    if (d.getMinutes() !== lastMin) {
+      lastMin = d.getMinutes();
+      $('time').innerHTML = pad(d.getHours()) + '<span class="colon">:</span>' + pad(d.getMinutes());
+      $('date').innerHTML = d.getDate() + ' ' + AY[d.getMonth()] + ' ' + GUN[d.getDay()];
+      applyDim();
+    }
+  }
+
+  /* ---------- Hava durumu (Open-Meteo, anahtar gerekmez) ---------- */
+  function wDesc(c, day) {
+    if (c === 0) return [day ? '☀️' : '🌙', 'Açık'];
+    if (c <= 2) return [day ? '🌤' : '☁️', 'Az bulutlu'];
+    if (c === 3) return ['☁️', 'Kapalı'];
+    if (c === 45 || c === 48) return ['🌫', 'Sisli'];
+    if (c >= 51 && c <= 57) return ['🌦', 'Çisenti'];
+    if (c >= 61 && c <= 67) return ['🌧', 'Yağmurlu'];
+    if (c >= 71 && c <= 77) return ['🌨', 'Karlı'];
+    if (c >= 80 && c <= 82) return ['🌧', 'Sağanak'];
+    if (c >= 85 && c <= 86) return ['🌨', 'Kar sağanağı'];
+    if (c >= 95) return ['⛈', 'Fırtına'];
+    return ['🌡', ''];
+  }
+  function fetchWeather() {
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON +
+      '&current_weather=true&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FIstanbul&forecast_days=1';
+    var x = new XMLHttpRequest();
+    x.open('GET', url, true);
+    x.timeout = 15000;
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      if (x.status !== 200) { $('weather').innerHTML = 'Tuzla · hava durumu alınamadı'; return; }
+      try {
+        var j = JSON.parse(x.responseText);
+        var cw = j.current_weather;
+        var w = wDesc(cw.weathercode, cw.is_day === 1);
+        var t = Math.round(cw.temperature) + '°';
+        var mm = '';
+        if (j.daily && j.daily.temperature_2m_max) {
+          mm = ' &nbsp;·&nbsp; ' + Math.round(j.daily.temperature_2m_max[0]) + '° / ' + Math.round(j.daily.temperature_2m_min[0]) + '°';
         }
+        $('weather').innerHTML = w[0] + ' ' + t + ' ' + w[1] + mm + ' &nbsp;·&nbsp; Tuzla';
+      } catch (e) { $('weather').innerHTML = 'Tuzla · hava durumu okunamadı'; }
+    };
+    x.send();
+  }
 
-        var themes = ['theme-amber', 'theme-green', 'theme-cyan', 'theme-pink'];
-        var currentThemeIndex = 0;
-        
-        document.getElementById('color-btn').addEventListener('click', function() {
-            currentThemeIndex++;
-            if (currentThemeIndex >= themes.length) {
-                currentThemeIndex = 0;
-            }
-            document.body.className = themes[currentThemeIndex];
+  /* ---------- Parlaklık ve gece kısma ---------- */
+  function isNight() { var h = new Date().getHours(); return h >= 23 || h < 7; }
+  function applyDim() {
+    var b = S.bright;
+    if (S.night === 'on' && isNight()) b = Math.min(b, 20);
+    $('dimmer').style.opacity = (1 - b / 100) * 0.9;
+  }
+
+  /* ---------- Fotoğraf deposu (IndexedDB) ---------- */
+  var db = null;
+  var photoKeys = [];
+  function openDB(cb) {
+    if (!window.indexedDB) { cb(); return; }
+    var req;
+    try { req = indexedDB.open('saatFoto', 1); } catch (e) { cb(); return; }
+    req.onupgradeneeded = function (e) { e.target.result.createObjectStore('p', { autoIncrement: true }); };
+    req.onsuccess = function (e) { db = e.target.result; cb(); };
+    req.onerror = function () { cb(); };
+  }
+  function loadKeys(cb) {
+    photoKeys = [];
+    if (!db) { cb(); return; }
+    var tx = db.transaction('p', 'readonly');
+    var st = tx.objectStore('p');
+    var req = st.openCursor();
+    req.onsuccess = function (e) {
+      var c = e.target.result;
+      if (c) { photoKeys.push(c.key); c['continue'](); } else { cb(); }
+    };
+    req.onerror = function () { cb(); };
+  }
+  function getPhoto(key, cb) {
+    var tx = db.transaction('p', 'readonly');
+    var req = tx.objectStore('p').get(key);
+    req.onsuccess = function () { cb(req.result); };
+    req.onerror = function () { cb(null); };
+  }
+  function putPhoto(dataUrl, cb) {
+    var tx = db.transaction('p', 'readwrite');
+    tx.objectStore('p').add(dataUrl);
+    tx.oncomplete = function () { cb(true); };
+    tx.onerror = function () { cb(false); };
+    tx.onabort = function () { cb(false); };
+  }
+  function clearPhotos(cb) {
+    var tx = db.transaction('p', 'readwrite');
+    tx.objectStore('p').clear();
+    tx.oncomplete = function () { cb(); };
+  }
+  function updateInfo() { $('photoInfo').innerHTML = photoKeys.length + ' fotoğraf'; }
+
+  /* Fotoğrafı ekrana göre küçült, JPEG olarak sakla */
+  function shrink(file, cb) {
+    var url = (window.URL || window.webkitURL).createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      var w = img.naturalWidth, h = img.naturalHeight;
+      var r = Math.min(1, MAX_SIDE / Math.max(w, h));
+      var c = document.createElement('canvas');
+      c.width = Math.round(w * r); c.height = Math.round(h * r);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      var out = null;
+      try { out = c.toDataURL('image/jpeg', 0.85); } catch (e) {}
+      (window.URL || window.webkitURL).revokeObjectURL(url);
+      c.width = c.height = 0;
+      cb(out);
+    };
+    img.onerror = function () { cb(null); };
+    img.src = url;
+  }
+  function addFiles(files) {
+    if (!db) { toast('Bu cihazda fotoğraf saklanamıyor.'); return; }
+    var list = [];
+    for (var i = 0; i < files.length; i++) list.push(files[i]);
+    var room = MAX_PHOTOS - photoKeys.length;
+    if (room <= 0) { toast('En fazla ' + MAX_PHOTOS + ' fotoğraf eklenebilir.'); return; }
+    if (list.length > room) list = list.slice(0, room);
+    var done = 0, ok = 0;
+    function next() {
+      if (!list.length) {
+        loadKeys(function () {
+          updateInfo();
+          toast(ok + ' fotoğraf eklendi.');
+          if (S.mode === 'photo') startSlides(true);
         });
+        return;
+      }
+      toast('Fotoğraflar hazırlanıyor… ' + (done + 1));
+      shrink(list.shift(), function (d) {
+        done++;
+        if (!d) { next(); return; }
+        putPhoto(d, function (s) { if (s) ok++; next(); });
+      });
+    }
+    next();
+  }
 
-        document.getElementById('brightness').addEventListener('input', function(e) {
-            document.getElementById('dimmer').style.opacity = e.target.value;
-        });
+  /* ---------- Slayt gösterisi ---------- */
+  var slideTimer = null, slideIdx = -1, front = 'photoA', order = [];
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function showNext() {
+    if (!photoKeys.length) return;
+    slideIdx++;
+    if (slideIdx >= order.length) { order = shuffle(photoKeys.slice()); slideIdx = 0; }
+    getPhoto(order[slideIdx], function (d) {
+      if (!d) return;
+      var back = front === 'photoA' ? 'photoB' : 'photoA';
+      var el = $(back);
+      var pre = new Image();
+      pre.onload = function () {
+        el.style.backgroundImage = 'url(' + d + ')';
+        el.className = 'photo';
+        void el.offsetWidth;            /* animasyonu baştan başlat */
+        el.className = 'photo show zoom';
+        $(front).className = 'photo zoom';
+        front = back;
+      };
+      pre.src = d;
+    });
+  }
+  function startSlides(reset) {
+    if (slideTimer) clearInterval(slideTimer);
+    slideTimer = null;
+    if (S.mode !== 'photo' || !photoKeys.length) return;
+    if (reset) { order = []; slideIdx = -1; }
+    showNext();
+    slideTimer = setInterval(showNext, parseInt(S.interval, 10) * 1000);
+  }
+  function stopSlides() {
+    if (slideTimer) clearInterval(slideTimer);
+    slideTimer = null;
+    $('photoA').className = 'photo';
+    $('photoB').className = 'photo';
+  }
 
-        function fetchWeather() {
-            var xhr = new XMLHttpRequest();
-            xhr.open("GET", "https://api.open-meteo.com/v1/forecast?latitude=40.81&longitude=29.43&current_weather=true", true);
-            xhr.onreadystatechange = function() {
-                if (xhr.readyState === 4) {
-                    if (xhr.status === 200) {
-                        try {
-                            var data = JSON.parse(xhr.responseText);
-                            var temp = Math.round(data.current_weather.temperature);
-                            var code = data.current_weather.weathercode;
-                            var desc = "Acik";
-                            
-                            if (code > 0 && code <= 3) desc = "Parcali Bulutlu";
-                            else if (code == 45 || code == 48) desc = "Sisli";
-                            else if (code >= 51 && code <= 67) desc = "Yagmurlu";
-                            else if (code >= 71 && code <= 77) desc = "Kar Yagisli";
-                            else if (code >= 80 && code <= 82) desc = "Saganak";
-                            else if (code >= 95 && code <= 99) desc = "Firtinali";
-                            
-                            document.getElementById('weather-display').innerText = temp + "°C | " + desc;
-                        } catch(e) {
-                            document.getElementById('weather-display').innerText = "Hava durumu islenemedi.";
-                        }
-                    } else {
-                        document.getElementById('weather-display').innerText = "Baglanti hatasi.";
-                    }
-                }
-            };
-            xhr.send();
-        }
+  /* ---------- Görünümü uygula ---------- */
+  var THEMES = [['t-amber', '#ffb000'], ['t-green', '#33ff66'], ['t-cyan', '#33e6ff'], ['t-pink', '#ff4fd8'], ['t-white', '#f2f2f2'], ['t-red', '#ff3b30']];
+  function applyLook() {
+    var cls = S.theme;
+    if (S.style === 'retro') cls += ' retro';
+    if (S.mode === 'photo') cls += ' photo-mode';
+    document.body.className = cls;
+    $('scanlines').style.display = (S.style === 'retro' && S.mode !== 'photo') ? 'block' : 'none';
+    $('shade').style.display = S.mode === 'photo' ? 'block' : 'none';
+    setSeg('modeSeg', S.mode); setSeg('styleSeg', S.style); setSeg('nightSeg', S.night); setSeg('intSeg', S.interval);
+    var sw = $('swatches').children;
+    for (var i = 0; i < sw.length; i++) sw[i].className = 'swatch' + (sw[i].getAttribute('data-v') === S.theme ? ' on' : '');
+    $('bright').value = S.bright;
+    applyDim();
+  }
+  function setSeg(id, v) {
+    var b = $(id).getElementsByTagName('button');
+    for (var i = 0; i < b.length; i++) b[i].className = b[i].getAttribute('data-v') === v ? 'on' : '';
+  }
 
-        /* Baslangic cagirimlari */
-        updateClock();
-        fetchWeather();
-        setInterval(updateClock, 1000);
-        setInterval(fetchWeather, 1800000); /* 30 dakikada bir hava durumu guncelleme */
-    </script>
+  /* ---------- Panel ---------- */
+  var panelTimer = null;
+  function openPanel() {
+    $('panel').className = 'open';
+    $('dimmer').style.opacity = 0;      /* panel açıkken ekran aydınlık */
+    restartPanelTimer();
+  }
+  function closePanel() { $('panel').className = ''; applyDim(); }
+  function restartPanelTimer() {
+    if (panelTimer) clearTimeout(panelTimer);
+    panelTimer = setTimeout(closePanel, 10000);
+  }
+  function bindSeg(id, key, after) {
+    $(id).addEventListener('click', function (e) {
+      var v = e.target.getAttribute && e.target.getAttribute('data-v');
+      if (!v) return;
+      S[key] = v; saveSettings(); applyLook(); restartPanelTimer();
+      if (after) after();
+    });
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('toast');
+    t.innerHTML = msg; t.style.display = 'block';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.style.display = 'none'; }, 3500);
+  }
+
+  /* ---------- Başlat ---------- */
+  function init() {
+    loadSettings();
+
+    for (var i = 0; i < THEMES.length; i++) {
+      var s = document.createElement('span');
+      s.className = 'swatch'; s.style.background = THEMES[i][1];
+      s.setAttribute('data-v', THEMES[i][0]);
+      $('swatches').appendChild(s);
+    }
+    $('swatches').addEventListener('click', function (e) {
+      var v = e.target.getAttribute('data-v');
+      if (!v) return;
+      S.theme = v; saveSettings(); applyLook(); restartPanelTimer();
+    });
+
+    bindSeg('modeSeg', 'mode', function () {
+      if (S.mode === 'photo') {
+        if (!photoKeys.length) toast('Önce “Fotoğraf ekle” ile fotoğraf seçin.');
+        startSlides(true);
+      } else { stopSlides(); }
+    });
+    bindSeg('styleSeg', 'style');
+    bindSeg('nightSeg', 'night');
+    bindSeg('intSeg', 'interval', function () { startSlides(false); });
+
+    $('bright').addEventListener('input', function () {
+      S.bright = parseInt(this.value, 10); saveSettings(); restartPanelTimer();
+    });
+    $('bright').addEventListener('change', function () { restartPanelTimer(); });
+
+    $('addBtn').addEventListener('click', function () { restartPanelTimer(); $('fileInput').click(); });
+    $('fileInput').addEventListener('change', function () {
+      if (this.files && this.files.length) addFiles(this.files);
+      this.value = '';
+    });
+    $('clearBtn').addEventListener('click', function () {
+      if (!db || !photoKeys.length) return;
+      if (!window.confirm('Uygulamadaki tüm fotoğraflar silinsin mi? (iPad galerinizdekiler silinmez)')) return;
+      clearPhotos(function () { photoKeys = []; updateInfo(); stopSlides(); toast('Fotoğraflar silindi.'); });
+    });
+
+    /* Ekrana dokununca panel aç/kapat */
+    document.addEventListener('click', function (e) {
+      var p = $('panel');
+      var inside = false, n = e.target;
+      while (n) { if (n === p) { inside = true; break; } n = n.parentNode; }
+      if (inside) return;
+      if (p.className === 'open') closePanel(); else openPanel();
+    });
+    /* Sayfanın kaymasını engelle (kaydırıcı hariç) */
+    document.addEventListener('touchmove', function (e) {
+      if (e.target && e.target.type === 'range') return;
+      e.preventDefault();
+    }, { passive: false });
+
+    applyLook();
+    tick();
+    setInterval(tick, 1000);
+    fetchWeather();
+    setInterval(fetchWeather, 30 * 60 * 1000);
+
+    openDB(function () {
+      loadKeys(function () { updateInfo(); startSlides(true); });
+    });
+
+    if (!window.navigator.standalone) {
+      setTimeout(function () { toast('Tam ekran için: Paylaş ⬆︎ → “Ana Ekrana Ekle”, sonra ana ekrandaki simgeden açın.'); }, 1500);
+    }
+  }
+
+  window.onerror = function (msg) { toast('Hata: ' + msg); };
+  init();
+})();
+</script>
 </body>
 </html>
