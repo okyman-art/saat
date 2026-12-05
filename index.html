@@ -21,6 +21,7 @@
   body {
     font-family: "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif;
     color: #ffb000;
+    cursor: pointer;   /* iOS Safari dokunuşu "tıklama" saysın diye */
   }
 
   /* ---------- Fotoğraf katmanları ---------- */
@@ -151,7 +152,8 @@
     -webkit-appearance: none; width: 28px; height: 28px; border-radius: 14px; background: #fff;
   }
   #photoInfo { color: #aaa; font-size: 15px; }
-  #fileInput { display: none; }
+  #fileInput { position: absolute; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0; }
+  label.btn { display: inline-block; }
 
   /* ---------- Mesajlar ---------- */
   #toast {
@@ -218,7 +220,7 @@
   <div class="row">
     <span id="photoInfo">0 fotoğraf</span>
     <div>
-      <button class="btn" id="addBtn">Fotoğraf ekle</button>
+      <label class="btn" id="addBtn" for="fileInput">Fotoğraf ekle</label>
       <button class="btn" id="clearBtn">Tümünü sil</button>
     </div>
   </div>
@@ -519,7 +521,7 @@
     });
     $('bright').addEventListener('change', function () { restartPanelTimer(); });
 
-    $('addBtn').addEventListener('click', function () { restartPanelTimer(); $('fileInput').click(); });
+    $('addBtn').addEventListener('click', function () { restartPanelTimer(); });
     $('fileInput').addEventListener('change', function () {
       if (this.files && this.files.length) addFiles(this.files);
       this.value = '';
@@ -530,13 +532,27 @@
       clearPhotos(function () { photoKeys = []; updateInfo(); stopSlides(); toast('Fotoğraflar silindi.'); });
     });
 
-    /* Ekrana dokununca panel aç/kapat */
+    /* Ekrana dokununca panel aç/kapat.
+       iPad'de dokunuş (touchend), bilgisayarda tıklama (click) kullanılır. */
+    var lastTouch = 0;
+    function inPanel(t) {
+      var p = $('panel'), n = t;
+      while (n) { if (n === p) return true; n = n.parentNode; }
+      return false;
+    }
+    function togglePanel() {
+      if ($('panel').className === 'open') closePanel(); else openPanel();
+    }
+    document.addEventListener('touchend', function (e) {
+      if (inPanel(e.target)) return;
+      lastTouch = new Date().getTime();
+      e.preventDefault();               /* ardından gelen sahte tıklamayı engelle */
+      togglePanel();
+    }, { passive: false });
     document.addEventListener('click', function (e) {
-      var p = $('panel');
-      var inside = false, n = e.target;
-      while (n) { if (n === p) { inside = true; break; } n = n.parentNode; }
-      if (inside) return;
-      if (p.className === 'open') closePanel(); else openPanel();
+      if (new Date().getTime() - lastTouch < 800) return;
+      if (inPanel(e.target)) return;
+      togglePanel();
     });
     /* Sayfanın kaymasını engelle (kaydırıcı hariç) */
     document.addEventListener('touchmove', function (e) {
