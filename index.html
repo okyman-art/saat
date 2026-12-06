@@ -285,7 +285,7 @@
   function now() { return new Date(new Date().getTime() + TIME_OFFSET); }
 
   /* ---------- Seçenekler ---------- */
-  var MODES = [['clock', 'Saat'], ['photo', 'Fotoğraf'], ['char', 'Karakter']];
+  var MODES = [['clock', 'Saat'], ['photo', 'Fotoğraf'], ['char', 'Sahne 1']];
   var STYLES = [['modern', 'Modern'], ['digital', 'Dijital'], ['retro', 'Retro'], ['pixel', 'Piksel'], ['flip', 'Flip'], ['fallout', 'Fallout']];
   var STYLE_FONT = { modern: 'thin', digital: 'digital', retro: 'mono', pixel: 'pixel', flip: 'bold', fallout: 'term' };
   /* anahtar, ad, saat yazısı, tarih yazısı, kalınlık, saat boyu (vw), tarih çarpanı */
@@ -418,18 +418,18 @@
   }
 
   /* =====================================================================
-     KARAKTER SAHNESİ — Okan ve Filiz'in iki katlı evi
+     SAHNE 1 — Ormanda bahçeli, çatı katlı ev. Okan ve Filiz burada yaşıyor.
      Karakterler kodla, piksel piksel çiziliyor (40x56 piksel).
      ===================================================================== */
   var Scene = (function () {
     var cv = $('scene'), ctx = cv.getContext('2d');
-    var P = 3, dpr = 1, k = 3, LW = 341, LH = 256, ox = 0, yL = 0, yU = 0;
+    var P = 2, dpr = 1, k = 4, LW = 512, LH = 384, ox = 0, yL = 0, yU = 0, yA = 0;
+    var DW = 512;
     var bgCv = document.createElement('canvas'), bgCtx = bgCv.getContext('2d');
     var fgCv = document.createElement('canvas'), fgCtx = fgCv.getContext('2d');
     var bgKey = '', running = false, timer = null, frame = 0;
-    var wcode = -1, who = 'ikisi', chars = [], cache = {}, placed = [], stars = [], city = [];
+    var wcode = -1, who = 'ikisi', chars = [], cache = {}, placed = [], stars = [];
     var FEET = 53;
-
     /* ---------- Renk yardımcıları ---------- */
     function rgbOf(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
     function hexOf(r, g, b) {
@@ -524,11 +524,11 @@
       G.rect(hx - 2, hy + 5, 4, 4, p.skinS);
       G.ell(hx, hy, 5.7, 6.7, p.skinS);
       G.ell(hx - 0.4, hy - 0.4, 5.3, 6.3, p.skin);
-      var e = s.eyes || 'o', sh = e === 'r' ? 1 : e === 'l' ? -1 : 0;
+      var e = s.eyes || 'o', sh = e === 'r' ? 1 : e === 'l' ? -1 : 0, up = e === 'u' ? -1 : 0;
       if (e === 'c') { G.rect(hx - 4, hy + 1, 2, 1, p.eye); G.rect(hx + 2, hy + 1, 2, 1, p.eye); }
       else {
-        G.rect(hx - 4 + sh, hy, 2, 2, p.eye); G.rect(hx + 2 + sh, hy, 2, 2, p.eye);
-        G.put(hx - 4 + sh + (sh > 0 ? 1 : 0), hy, '#ffffff'); G.put(hx + 2 + sh + (sh > 0 ? 1 : 0), hy, '#ffffff');
+        G.rect(hx - 4 + sh, hy + up, 2, 2, p.eye); G.rect(hx + 2 + sh, hy + up, 2, 2, p.eye);
+        G.put(hx - 4 + sh + (sh > 0 ? 1 : 0), hy + up, '#ffffff'); G.put(hx + 2 + sh + (sh > 0 ? 1 : 0), hy + up, '#ffffff');
       }
       G.rect(hx - 4, hy - 2, 2, 1, p.hairD); G.rect(hx + 2, hy - 2, 2, 1, p.hairD);
       G.put(hx - 5, hy + 2, p.blush); G.put(hx + 4, hy + 2, p.blush);
@@ -722,7 +722,20 @@
       type0: function () { return with_(SSIT, { armB: [19, 29, 22, 35, 27, 35], armF: [19, 29, 23, 35, 28, 33] }); },
       type1: function () { return with_(SSIT, { armB: [19, 29, 22, 35, 27, 33], armF: [19, 29, 23, 35, 28, 35] }); },
       eat0: function () { return with_(SSIT, { armB: [19, 29, 22, 35, 27, 35], armF: [19, 29, 23, 35, 28, 35] }); },
-      eat1: function () { return with_(SSIT, { armB: [19, 29, 22, 35, 27, 35], armF: [19, 29, 24, 32, 23, 23], mouth: 'o' }); }
+      eat1: function () { return with_(SSIT, { armB: [19, 29, 22, 35, 27, 35], armF: [19, 29, 24, 32, 23, 23], mouth: 'o' }); },
+      lookUp: function () { return with_(FST, { eyes: 'u' }); },
+      point: function () { return with_(FST, { eyes: 'u', armR: [26, 23, 29, 17, 31, 10], mouth: 'o' }); },
+      paint0: function () { return with_(SST, { armB: [19, 23, 21, 29, 24, 30], armF: [19, 23, 24, 23, 28, 19], prop: ['paint', 28, 19] }); },
+      paint1: function () { return with_(SST, { armB: [19, 23, 21, 29, 24, 30], armF: [19, 23, 24, 25, 28, 24], prop: ['paint', 28, 24] }); },
+      stir0: function () { return with_(FST, { armR: [26, 23, 26, 29, 22, 31], eyes: 'o' }); },
+      stir1: function () { return with_(FST, { armR: [26, 23, 27, 29, 25, 32], eyes: 'o' }); },
+      scope: function () { return with_(SST, { armF: [19, 23, 23, 27, 27, 25], armB: [19, 23, 22, 28, 26, 27], eyes: 'c' }); },
+      recline: function () { return { view: 'S', hx: 12, hy: 27, sy: 0, hip: 0, lean: [19, 43, 14, 34], sit: true,
+        armB: [15, 35, 18, 40, 22, 43], armF: [15, 35, 18, 41, 23, 43],
+        legB: [19, 44, 27, 45, 35, 45], legF: [20, 44, 28, 44, 36, 43], eyes: 'c' }; },
+      reclineOpen: function () { return { view: 'S', hx: 12, hy: 27, sy: 0, hip: 0, lean: [19, 43, 14, 34], sit: true,
+        armB: [15, 35, 18, 40, 22, 43], armF: [15, 35, 18, 41, 23, 43],
+        legB: [19, 44, 27, 45, 35, 45], legF: [20, 44, 28, 44, 36, 43], eyes: 'o' }; }
     };
 
     function drawFigure(G, id, s) {
@@ -754,6 +767,10 @@
         if (q[0] === 'mug') mug(G, q[1], q[2] + dy, q[3]);
         if (q[0] === 'book') book(G, q[1], q[2] + dy, q[3]);
         if (q[0] === 'can') can(G, q[1], q[2] + dy, q[3], q[4]);
+        if (q[0] === 'paint') {
+          G.ell(23, 31, 3.2, 2.2, '#e9d7b0'); G.put(22, 30, '#e2483a'); G.put(24, 30, '#3d6fb8'); G.put(23, 32, '#f0c05a'); G.put(25, 31, '#5aa05a');
+          G.line(q[1], q[2], q[1] + 2, q[2] - 4, 1, '#8a5530'); G.put(q[1] + 2, q[2] - 5, '#e2483a');
+        }
       }
     }
 
@@ -785,11 +802,25 @@
       leg(1);
       armS(G, p, [22, 23, 27, 26, 31, 28], false);
     }
+    function lieFigure(G, id, withBook) {
+      var p = PAL[id];
+      limb(G, [24, 46, 31, 46, 38, 45], 4, p.pantsS);
+      limb(G, [24, 44, 31, 44, 38, 43], 4, p.pants);
+      G.rect(38, 38, 2, 6, p.shoe); G.rect(39, 38, 1, 6, p.shoeS);
+      G.rect(11, 40, 15, 7, p.top); G.rect(11, 46, 15, 1, p.topS);
+      if (id === 'filiz') G.rect(11, 40, 15, 2, p.shirt);
+      if (id === 'filiz') { G.rect(0, 35, 6, 12, p.hairD); }
+      headF(G, p, 6, 41, { eyes: 'c' });
+      hairFront(G, id, p, 6, 41, 'F');
+      if (withBook) { limb(G, [14, 41, 15, 37, 17, 35], 3, p.top); hand(G, p, 17, 35); book(G, 13, 31, 0); }
+      else { limb(G, [14, 41, 18, 43, 22, 42], 3, p.top); hand(G, p, 22, 42); }
+    }
     function sprite(id, key, f, flip) {
       var ck = id + '|' + key + '|' + (f || 0) + '|' + (flip ? 1 : 0);
       if (cache[ck]) return cache[ck];
       var G;
       if (key === 'ride') { G = new Grid(40, 56); rideFigure(G, id, f); }
+      else if (key === 'lie' || key === 'lieRead') { G = new Grid(42, 56); lieFigure(G, id, key === 'lieRead'); }
       else if (key === 'sleepHead') {
         G = new Grid(40, 30);
         var p = PAL[id];
@@ -803,30 +834,32 @@
       return c;
     }
 
-    /* ---------- Ev yerleşimi (tasarım genişliği 340) ---------- */
+
+    /* ---------- Yerleşim ---------- */
     function X(v) { return ox + v; }
+    function rand01(seed) { var x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); }
+    var forest = [];
     function layout() {
       var W = window.innerWidth, H = window.innerHeight;
       dpr = window.devicePixelRatio || 1;
-      P = Math.max(2, Math.floor(W / 340));
-      while (P > 2 && H / P < 250) P--;
-      k = P * dpr;
-      LW = Math.ceil(W / P); LH = Math.ceil(H / P);
+      k = Math.max(2, Math.floor(W * dpr / DW));
+      P = k / dpr;
+      LW = Math.ceil(W * dpr / k); LH = Math.ceil(H * dpr / k);
       cv.width = LW * k; cv.height = LH * k;
       cv.style.width = (LW * P) + 'px'; cv.style.height = (LH * P) + 'px';
       bgCv.width = fgCv.width = cv.width; bgCv.height = fgCv.height = cv.height;
-      ox = Math.floor((LW - 340) / 2);
-      yL = LH - 12; yU = yL - 92;
-      cache = {};
+      ox = Math.floor((LW - DW) / 2);
+      yL = LH - 26; yU = yL - 94; yA = yU - 94;
+      cache = {}; iconCv = {}; moonCv = null;
       stars = [];
-      for (var i = 0; i < 26; i++) stars.push([Math.floor(Math.random() * LW), Math.floor(Math.random() * (yU - 40))]);
-      city = [];
-      var x = 0;
-      while (x < LW) { var w = 8 + Math.floor(Math.random() * 14), h = 20 + Math.floor(Math.random() * 46); city.push([x, w, h]); x += w + 1; }
+      for (var i = 0; i < 60; i++) stars.push([Math.floor(rand01(i + 1) * LW), Math.floor(rand01(i + 101) * (yL - 150)), rand01(i + 201) > 0.8 ? 2 : 1]);
+      forest = [];
+      for (i = 0; i < 70; i++) forest.push([Math.floor(rand01(i + 301) * (LW + 20)) - 10, 26 + Math.floor(rand01(i + 401) * 34), rand01(i + 501)]);
+      forest.sort(function (a, b) { return a[1] - b[1]; });
       bgKey = '';
     }
 
-    /* ---------- Zaman / gökyüzü ---------- */
+    /* ---------- Zaman, gökyüzü, ay ---------- */
     function hourF() { var d = now(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; }
     function sunTimes() {
       var d = now(), start = new Date(d.getFullYear(), 0, 0);
@@ -844,10 +877,62 @@
       if (c < 0) return 'clear';
       if (c >= 71 && c <= 77 || c === 85 || c === 86) return 'snow';
       if (c >= 51 && c <= 67 || c >= 80 && c <= 82 || c >= 95) return 'rain';
-      if (c >= 2) return 'cloud';
+      if (c >= 3) return 'cloud';
       return 'clear';
     }
     function weekend() { var d = now().getDay(); return d === 0 || d === 6; }
+    function dayKey() { var d = now(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+    function dayRand(tag) { var h = 0; for (var i = 0; i < tag.length; i++) h = (h * 31 + tag.charCodeAt(i)) % 100000; return rand01(dayKey() * 0.001 + h); }
+    /* Ay evresi: 0 = yeni ay, 0.5 = dolunay (referans yeni ay: 6 Ocak 2000 18:14 UTC) */
+    function moonPhase() {
+      var days = (now().getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 86400000;
+      var p = (days / 29.530588853) % 1;
+      return p < 0 ? p + 1 : p;
+    }
+    function phaseName(p) {
+      if (p < 0.03 || p > 0.97) return 'yeni ay';
+      if (p < 0.22) return 'hilal';
+      if (p < 0.28) return 'ilk dördün';
+      if (p < 0.47) return 'şişkin ay';
+      if (p < 0.53) return 'dolunay';
+      if (p < 0.72) return 'şişkin ay';
+      if (p < 0.78) return 'son dördün';
+      return 'hilal';
+    }
+    function arcPos(frac) {
+      return [Math.round(14 + frac * (LW - 28)), Math.round(16 + 80 * (1 - Math.sin(Math.max(0, Math.min(1, frac)) * Math.PI)))];
+    }
+    function moonInfo() {
+      var p = moonPhase(), h = hourF(), T = 12 + p * 24;
+      var dh = ((h - T) % 24 + 36) % 24 - 12;
+      if (Math.abs(dh) > 6.3 || p < 0.03 || p > 0.97) return null;
+      var pos = arcPos((dh + 6.3) / 12.6);
+      return { p: p, x: pos[0], y: pos[1] };
+    }
+    var moonCv = null, moonKey = '';
+    function moonCanvas(p) {
+      var key = Math.round(p * 100) + '|' + k;
+      if (moonCv && moonKey === key) return moonCv;
+      var r = 7, G = new Grid(2 * r + 1, 2 * r + 1), wax = p < 0.5;
+      for (var y = -r; y <= r; y++) {
+        var w = Math.sqrt(r * r - y * y), xt = w * Math.cos(2 * Math.PI * p);
+        for (var x = -r; x <= r; x++) {
+          if (x * x + y * y > r * r + 0.5) continue;
+          var lit = wax ? x >= xt : x <= -xt;
+          G.put(x + r, y + r, lit ? '#f4f0d6' : '#2c3763');
+        }
+      }
+      var cr = [[-2, -3], [2, 1], [-3, 2], [1, -4], [3, -1]];
+      for (var i = 0; i < cr.length; i++) { var cx = cr[i][0] + r, cy = cr[i][1] + r; if (G.get(cx, cy) === '#f4f0d6') G.put(cx, cy, '#d8d1ad'); }
+      moonCv = { c: G.toCanvas(false), r: r }; moonKey = key;
+      return moonCv;
+    }
+    function sunInfo() {
+      var h = hourF(), st = sunTimes();
+      if (h < st[0] - 0.3 || h > st[1] + 0.3) return null;
+      var pos = arcPos((h - st[0] + 0.3) / (st[1] - st[0] + 0.6));
+      return { x: pos[0], y: pos[1] };
+    }
 
     /* ---------- Çizim yardımcıları ---------- */
     var G2 = null;
@@ -855,460 +940,647 @@
     function box(x, y, w, h, col) {
       fr(x, y, w, h, darken(col));
       fr(x + 1, y + 1, w - 2, h - 2, col);
-      fr(x + 1, y + 1, w - 2, 1, mix(col, '#ffffff', 0.25));
+      fr(x + 1, y + 1, w - 2, 1, mix(col, '#ffffff', 0.28));
       fr(x + 1, y + h - 2, w - 2, 1, mix(col, '#000000', 0.18));
+      fr(x + w - 2, y + 2, 1, h - 4, mix(col, '#000000', 0.10));
     }
-
-    /* ---------- Arka plan ---------- */
+    function seg(x0, y0, x1, y1) { G2.beginPath(); G2.moveTo((x0 + 0.5) * k, (y0 + 0.5) * k); G2.lineTo((x1 + 0.5) * k, (y1 + 0.5) * k); G2.stroke(); }
+    function disc(cx, cy, r, col) {
+      for (var y = -r; y <= r; y++) { var w = Math.floor(Math.sqrt(r * r - y * y) + 0.3); fr(cx - w, cy + y, 2 * w + 1, 1, col); }
+    }
     function skyColors(sky, wc) {
-      if (sky === 'night') return ['#0b1230', '#1d2a55'];
-      if (sky === 'dusk') return ['#5b4a8a', '#ff9a63'];
-      if (wc === 'rain') return ['#6f7f96', '#a3afbf'];
-      if (wc === 'cloud') return ['#7fb4e0', '#c3dcf0'];
-      return ['#5fb3f0', '#bfe6ff'];
+      if (sky === 'night') return ['#0a1030', '#22305e'];
+      if (sky === 'dusk') return ['#4d4588', '#ff9e66'];
+      if (wc === 'rain' || wc === 'snow') return ['#6c7c94', '#aab4c2'];
+      if (wc === 'cloud') return ['#78aedc', '#c6def0'];
+      return ['#58aef0', '#c4e8ff'];
     }
     function skyFill(x, y, w, h, sky, wc) {
-      var c = skyColors(sky, wc), n = 6;
+      var c = skyColors(sky, wc), n = 10;
       for (var i = 0; i < n; i++) fr(x, y + Math.floor(h * i / n), w, Math.ceil(h / n) + 1, mix(c[0], c[1], i / (n - 1)));
     }
+    function tone(col, sky) {
+      if (sky === 'night') return mix(col, '#0e1636', 0.6);
+      if (sky === 'dusk') return mix(col, '#6b4a6e', 0.25);
+      return col;
+    }
+
+    /* =================== ARKA PLAN =================== */
+    var PEAK = 0;
+    function roofEdge(y) { return Math.round((y - (yA - 90)) * 152 / 60); }
     function drawBg() {
       G2 = bgCtx;
       G2.clearRect(0, 0, bgCv.width, bgCv.height);
-      var sky = skyPeriod(), wc = wcat(), night = sky === 'night';
-      var top = yU - 92;
+      var sky = skyPeriod(), wc = wcat(), night = sky === 'night', i;
+      PEAK = yA - 90;
 
-      /* Gökyüzü ve şehir */
+      /* Gökyüzü */
       skyFill(0, 0, LW, yL, sky, wc);
-      if (night) for (var i = 0; i < stars.length; i++) fr(stars[i][0], stars[i][1], 1, 1, '#c9d4ff');
-      var sx = Math.max(10, ox + 12);
-      if (night) { fr(sx + 1, 14, 6, 8, '#f3efd0'); fr(sx, 15, 8, 6, '#f3efd0'); fr(sx + 4, 14, 3, 5, '#1a2550'); fr(sx + 5, 15, 3, 4, '#0b1230'); }
-      else if (wc !== 'rain') { var sc = sky === 'dusk' ? '#ffd27a' : '#fff1a0'; fr(sx, 14, 8, 8, sc); fr(sx - 1, 16, 10, 4, sc); fr(sx + 2, 13, 4, 10, sc); }
-      if (wc === 'cloud' || wc === 'rain' || wc === 'snow') {
-        var cc = night ? '#2f3a5e' : sky === 'dusk' ? '#e3b4a8' : '#f4f8ff';
-        var cl = [[ox + 40, 18], [ox + 150, 10], [ox + 260, 22], [8, 40], [LW - 50, 34]];
-        for (i = 0; i < cl.length; i++) { fr(cl[i][0], cl[i][1], 24, 5, cc); fr(cl[i][0] + 5, cl[i][1] - 3, 12, 3, cc); }
+      if (night) for (i = 0; i < stars.length; i++) fr(stars[i][0], stars[i][1], stars[i][2] > 1 ? 1 : 1, 1, stars[i][2] > 1 ? '#ffffff' : '#aab8ee');
+
+      /* Uzak dağlar */
+      var m1 = tone('#8fb7c9', sky), m2 = tone('#6f9f8a', sky);
+      for (var x = 0; x < LW; x++) {
+        var h1 = 120 + Math.round(Math.sin(x * 0.021) * 14 + Math.sin(x * 0.053 + 1) * 6);
+        fr(x, yL - h1, 1, h1, m1);
       }
-      var cityC = night ? '#141a33' : sky === 'dusk' ? '#6a4f74' : '#8fa6bf';
-      var winC = night ? '#ffd98a' : sky === 'dusk' ? '#f1c27d' : '#b5c7d9';
-      for (i = 0; i < city.length; i++) {
-        var b = city[i], by = yL - 4 - b[2];
-        fr(b[0], by, b[1], b[2] + 4, cityC);
-        for (var wy = by + 3; wy < yL - 6; wy += 5) for (var wx = b[0] + 2; wx < b[0] + b[1] - 2; wx += 4)
-          if (((wx * 7 + wy * 13) % 5) < (night ? 2 : 1)) fr(wx, wy, 2, 2, winC);
+      for (x = 0; x < LW; x++) {
+        var h2 = 92 + Math.round(Math.sin(x * 0.031 + 2) * 10 + Math.sin(x * 0.083) * 4);
+        fr(x, yL - h2, 1, h2, m2);
       }
-      /* Zemin */
-      fr(0, yL + 2, LW, LH - yL - 2, night ? '#2b3b2b' : '#5e8a4e');
-      fr(0, yL + 2, LW, 1, night ? '#3a4f39' : '#79a865');
+      /* Çam ormanı */
+      for (i = 0; i < forest.length; i++) pine(forest[i][0], yL - 40, forest[i][1], forest[i][2], sky);
 
-      /* Ev dış hatları */
-      fr(X(56), top, 288, 6, '#6b3b2b'); fr(X(56), top, 288, 1, '#8a4f3a');
-      fr(X(60), top + 6, 280, yL + 4 - top - 6, '#8a5a44');
+      /* Çimen */
+      var g1 = tone('#6aa84f', sky), g2 = tone('#5b9a43', sky), g3 = tone('#82bf5e', sky);
+      fr(0, yL - 2, LW, LH - yL + 2, g1);
+      for (x = 0; x < LW; x += 3) { var gh = (x * 7) % 5; fr(x, yL - 2 - (gh > 2 ? 1 : 0), 1, 1 + (gh > 3 ? 1 : 0), g3); }
+      for (var yy = yL + 4; yy < LH; yy += 5) for (x = (yy % 2) * 4; x < LW; x += 9) fr(x, yy, 2, 1, g2);
+      /* Ön patika */
+      fr(0, LH - 9, LW, 5, tone('#c9a272', sky)); fr(0, LH - 9, LW, 1, tone('#dcb88a', sky));
+      for (x = 3; x < LW; x += 11) fr(x, LH - 7, 3, 2, tone('#b08a5a', sky));
 
-      /* Üst kat odaları */
-      var uTop = top + 6, uBot = yU - 2;
-      wallpaper(X(63), uTop, 107, uBot - uTop, '#b9c8a3', '#aebd96', 'dots');
-      wallpaper(X(170), uTop, 167, uBot - uTop, '#e7c193', '#dcb385', 'stripe');
-      fr(X(169), uTop, 2, uBot - uTop, '#9c7a5a');
-      /* Alt kat */
-      var lTop = yU + 6, lBot = yL - 2;
-      wallpaper(X(63), lTop, 133, lBot - lTop, '#ead9b4', '#e0cca2', 'stripe');
-      wallpaper(X(196), lTop, 141, lBot - lTop, '#ece6d6', '#e2dbc8', 'plain');
-      fr(X(63), lBot - 16, 133, 16, '#c9a479'); fr(X(63), lBot - 17, 133, 1, '#e8cba0');
-      /* Mutfak fayansı */
-      for (var ty = lBot - 34; ty < lBot - 20; ty += 4) for (var tx = 240; tx < 272; tx += 4) { fr(X(tx), ty, 4, 4, '#cfe3e6'); fr(X(tx), ty, 4, 1, '#b9d0d4'); fr(X(tx), ty, 1, 4, '#b9d0d4'); }
-
-      /* Döşemeler */
-      floorBand(X(63), yU - 2, 233);
-      fr(X(60), yU + 3, 236, 3, '#6e4636');
-      floorBand(X(0), yL - 2, 337);
-      fr(X(60), yL + 3, 280, 2, '#5a3a2c');
-
-      drawBalcony(sky, wc);
-      drawLiving(sky, wc);
-      drawKitchen();
-      drawStairs();
-      drawBedroom(sky, wc);
-      drawStudy();
-
-      /* Gün ışığı huzmeleri */
-      if (sky !== 'night') {
-        G2.fillStyle = sky === 'dusk' ? 'rgba(255,170,100,0.10)' : 'rgba(255,240,190,0.10)';
-        beam(X(84), yU + 14, 52, yL - 2);
-        beam(X(80), yU - 76, 70, yU - 2);
-      }
+      drawGarden(sky, wc);
+      drawHouse(sky, wc);
+      drawGarage(sky);
       bgKey = sky + '|' + wc + '|' + LW + 'x' + LH;
     }
-    function beam(x, y, w, bottom) {
-      G2.beginPath();
-      G2.moveTo(x * k, y * k); G2.lineTo((x + w) * k, y * k);
-      G2.lineTo((x + w + 26) * k, bottom * k); G2.lineTo((x + 26) * k, bottom * k);
-      G2.closePath(); G2.fill();
+    function pine(x, base, h, r, sky) {
+      var c1 = tone(r > 0.5 ? '#3d7a50' : '#346c47', sky), c2 = tone('#2a5a3a', sky), c3 = tone('#4f9161', sky);
+      fr(x, base - 3, 2, 6, tone('#5a3a24', sky));
+      for (var j = 0; j < h; j++) {
+        var w = Math.round((j % 9) * 0.55 + j * 0.28);
+        fr(x - w, base - h + j, 2 * w + 2, 1, (j % 9) > 6 ? c2 : c1);
+        if ((j % 9) === 3) fr(x - w + 1, base - h + j, 2, 1, c3);
+      }
     }
-    function wallpaper(x, y, w, h, base, alt, kind) {
+    function bigTree(x, base, sky) {
+      var tr = tone('#6b4426', sky), trS = tone('#4f301a', sky);
+      fr(x - 3, base - 62, 7, 62, tr); fr(x + 2, base - 62, 2, 62, trS);
+      fr(x - 5, base - 3, 11, 3, tr);
+      var c1 = tone('#4f9a3f', sky), c2 = tone('#3e8034', sky), c3 = tone('#6cbb4f', sky);
+      var blobs = [[0, -80, 22], [-18, -66, 15], [18, -64, 16], [-8, -98, 14], [10, -95, 14], [0, -58, 12]];
+      for (var i = 0; i < blobs.length; i++) disc(x + blobs[i][0], base + blobs[i][1], blobs[i][2], c2);
+      for (i = 0; i < blobs.length; i++) disc(x + blobs[i][0] - 2, base + blobs[i][1] - 2, blobs[i][2] - 3, c1);
+      for (i = 0; i < 14; i++) fr(x - 18 + Math.round(rand01(x + i) * 34), base - 104 + Math.round(rand01(x + i + 50) * 46), 3, 2, c3);
+    }
+
+    /* ---------- Bahçe ---------- */
+    function drawGarden(sky, wc) {
+      /* Sol tarafta ek ağaçlar (geniş ekranlarda) */
+      for (var x = X(-40); x > -40; x -= 46) bigTree(x, yL, sky);
+      bigTree(X(8), yL, sky);
+      bigTree(X(58), yL, sky);
+      /* Kuş evi */
+      fr(X(60), yL - 52, 8, 7, tone('#c0623a', sky)); fr(X(59), yL - 54, 10, 2, tone('#7a3b2e', sky)); fr(X(63), yL - 50, 2, 2, '#1a1a1a');
+      /* Hamak (ipler + kumaş) */
+      G2.strokeStyle = tone('#d8c39a', sky); G2.lineWidth = k * 0.7;
+      seg(X(10), yL - 36, X(16), yL - 24); seg(X(56), yL - 36, X(50), yL - 24);
+      hammockCloth(G2, sky);
+      /* Şezlong */
+      var lc = tone('#a86b3c', sky);
+      fr(X(66), yL - 8, 30, 2, lc); fr(X(68), yL - 6, 2, 6, lc); fr(X(92), yL - 6, 2, 6, lc);
+      G2.strokeStyle = lc; G2.lineWidth = k * 1.5; seg(X(68), yL - 8, X(62), yL - 22);
+      for (var s = 0; s < 5; s++) { var cc = s % 2 ? tone('#f4efe6', sky) : tone('#3d8fd1', sky); fr(X(70 + s * 5), yL - 10, 5, 2, cc); }
+      G2.strokeStyle = tone('#3d8fd1', sky); G2.lineWidth = k * 2; seg(X(68), yL - 10, X(63), yL - 20);
+      /* Çiçek tarhı */
+      fr(X(98), yL - 4, 22, 4, tone('#6b4426', sky)); fr(X(98), yL - 4, 22, 1, tone('#8a5a34', sky));
+      var fl = ['#ff5d73', '#ffd23f', '#ff8c42', '#e05cff', '#ffffff', '#ff5d73', '#5bc0ff'];
+      for (var i = 0; i < 7; i++) {
+        var fx = X(100 + i * 3), fh = 6 + (i * 5) % 6;
+        fr(fx, yL - 4 - fh, 1, fh, tone('#3f8a3f', sky)); fr(fx - 1, yL - 3 - fh - 2, 3, 2, tone(fl[i], sky)); fr(fx, yL - 3 - fh - 3, 1, 1, tone(fl[i], sky));
+        fr(fx + 1, yL - 4 - Math.floor(fh / 2), 2, 1, tone('#4fa04a', sky));
+      }
+      /* Taşlar, mantar, çalı */
+      fr(X(30), yL - 1, 5, 2, tone('#9aa0a6', sky)); fr(X(42), yL, 4, 2, tone('#8a9096', sky));
+      disc(X(110), yL - 2, 4, tone('#3e8034', sky)); disc(X(-2), yL - 3, 5, tone('#3e8034', sky));
+    }
+    function hammockCloth(g, sky) {
+      var old = G2; G2 = g;
+      var c1 = tone('#e2735a', sky), c2 = tone('#f4c06b', sky);
+      for (var x = 16; x <= 50; x++) {
+        var t = (x - 16) / 34, sag = Math.round(Math.sin(t * Math.PI) * 7);
+        fr(X(x), yL - 24 + sag, 1, 4, ((x >> 2) % 2) ? c1 : c2);
+        fr(X(x), yL - 21 + sag, 1, 1, mix(c1, '#000000', 0.25));
+      }
+      G2 = old;
+    }
+
+    /* ---------- Ev ---------- */
+    function drawHouse(sky, wc) {
+      var night = sky === 'night', i, y;
+      /* Temel */
+      fr(X(116), yL + 1, 288, 5, '#8d8478'); fr(X(116), yL + 1, 288, 1, '#a39a8e');
+      /* Dış duvar gövdesi */
+      fr(X(118), yA - 30, 284, yL + 1 - (yA - 30), '#c9946a');
+      /* Çatı (kiremit) ve çatı katı iç duvarı */
+      for (y = PEAK; y <= yA - 28; y++) {
+        var e = roofEdge(y), xl = 260 - e - 4, xr = 260 + e + 4;
+        fr(X(xl), y, xr - xl, 1, ((y - PEAK) % 4 < 2) ? '#8f4636' : '#7a3b2e');
+        var inL = xl + 10, inR = xr - 10;
+        if (inR > inL && y > PEAK + 6) fr(X(inL), y, inR - inL, 1, '#c89a6c');
+      }
+      fr(X(104), yA - 30, 312, 3, '#5a2e24');
+      /* Çatı katı: diz duvarı bölgesi */
+      fr(X(124), yA - 27, 272, 25, '#c89a6c');
+      for (i = 130; i < 392; i += 12) fr(X(i), yA - 27, 1, 25, '#b5875b');
+      /* Kiriş çizgileri */
+      for (i = 0; i < 5; i++) { var bx = 150 + i * 55; fr(X(bx), yA - 27 - Math.max(0, 60 - Math.abs(bx - 260) * 60 / 152) + 8, 2, 30, '#a8784c'); }
+      fr(X(124), yA - 28, 272, 2, '#a8784c');
+      /* Baca */
+      fr(X(330), PEAK + 8, 12, 30, '#9c5a44'); fr(X(328), PEAK + 6, 16, 3, '#6b3b2b');
+      for (y = PEAK + 12; y < PEAK + 36; y += 4) fr(X(330), y, 12, 1, '#7c4532');
+      /* Yuvarlak pencere (çatı katı) */
+      roundWindow(X(260), yA - 52, 9, sky, wc);
+
+      /* Üst kat */
+      var uT = yA + 6, uB = yU - 3;
+      wall(X(124), uT, 46, uB - uT, '#d7dccb', '#cdd3bf', 'plain');
+      wall(X(170), uT, 92, uB - uT, '#bccaa6', '#aebd96', 'dots');
+      wall(X(262), uT, 134, uB - uT, '#ebc898', '#dfba88', 'stripe');
+      fr(X(169), uT, 2, uB - uT, '#9c7a5a'); fr(X(261), uT, 2, uB - uT, '#9c7a5a');
+      /* Alt kat */
+      var lT = yU + 6, lB = yL - 3;
+      wall(X(124), lT, 138, lB - lT, '#efe0bd', '#e5d3aa', 'stripe');
+      wall(X(262), lT, 82, lB - lT, '#eef1e8', '#e2e6dc', 'plain');
+      wall(X(344), lT, 52, lB - lT, '#e9d6b2', '#dfca9f', 'stripe');
+      fr(X(124), lB - 18, 138, 18, '#c9a479'); fr(X(124), lB - 19, 138, 1, '#ead0a4');
+      fr(X(261), lT, 2, lB - lT, '#b9a27e');
+      /* Döşemeler ve araları */
+      floorBand(X(190), yA - 3, 206);
+      fr(X(118), yA + 2, 6, 4, '#7c5038'); fr(X(186), yA + 2, 216, 4, '#7c5038');
+      fr(X(124), yA - 3, 62, 9, '#d7dccb');
+      floorBand(X(124), yU - 3, 228);
+      fr(X(118), yU + 2, 234, 4, '#7c5038');
+      fr(X(352), yU - 3, 44, 9, '#e9d6b2');
+      floorBand(X(124), yL - 3, 272);
+
+      drawAttic(sky);
+      drawUpper(sky, wc);
+      drawLower(sky, wc);
+      drawStairsAll();
+      drawBalcony(sky);
+      /* Kapılar (cam) */
+      glassDoor(X(118), yL - 58, 58);
+      glassDoor(X(118), yU - 58, 58);
+      fr(X(396), yL - 58, 6, 55, '#8a6040'); fr(X(397), yL - 57, 4, 54, '#6b4a30');
+      /* Gün ışığı huzmeleri */
+      if (sky !== 'night') {
+        G2.fillStyle = sky === 'dusk' ? 'rgba(255,170,100,0.10)' : 'rgba(255,240,190,0.11)';
+        beam(X(172), yU + 16, 58, yL - 3);
+        beam(X(190), yA + 14, 56, yU - 3);
+      }
+    }
+    function beam(x, y, w, bottom) {
+      G2.beginPath(); G2.moveTo(x * k, y * k); G2.lineTo((x + w) * k, y * k);
+      G2.lineTo((x + w + 30) * k, bottom * k); G2.lineTo((x + 30) * k, bottom * k); G2.closePath(); G2.fill();
+    }
+    function wall(x, y, w, h, base, alt, kind) {
       fr(x, y, w, h, base);
-      if (kind === 'stripe') for (var i = 2; i < w; i += 6) fr(x + i, y, 2, h, alt);
-      if (kind === 'dots') for (var yy = 3; yy < h; yy += 6) for (var xx = (yy % 12 === 3 ? 2 : 5); xx < w; xx += 6) fr(x + xx, y + yy, 1, 1, alt);
-      fr(x, y, w, 2, mix(base, '#000000', 0.15));
+      if (kind === 'stripe') for (var i = 2; i < w; i += 8) fr(x + i, y, 3, h, alt);
+      if (kind === 'dots') for (var yy = 4; yy < h; yy += 8) for (var xx = (yy % 16 === 4 ? 3 : 7); xx < w; xx += 8) { fr(x + xx, y + yy, 1, 1, alt); fr(x + xx + 1, y + yy + 1, 1, 1, alt); }
+      fr(x, y, w, 3, mix(base, '#000000', 0.12));
     }
     function floorBand(x, y, w) {
-      fr(x, y, w, 5, '#a8714a');
-      fr(x, y, w, 1, '#c48a5c');
-      for (var i = 3; i < w; i += 14) fr(x + i, y + 1, 1, 4, '#8f5d3c');
-      fr(x, y + 4, w, 1, '#7c4f33');
+      fr(x, y, w, 6, '#a8714a'); fr(x, y, w, 1, '#c99062');
+      for (var i = 3; i < w; i += 16) fr(x + i, y + 1, 1, 5, '#8f5d3c');
+      for (i = 11; i < w; i += 16) fr(x + i, y + 3, 1, 3, '#8f5d3c');
+      fr(x, y + 5, w, 1, '#7c4f33');
     }
-    function windowBox(x, y, w, h, sky, wc, curtains) {
-      fr(x - 2, y - 2, w + 4, h + 4, '#e9dcc0');
-      fr(x - 2, y - 2, w + 4, 1, '#ffffff');
+    function glassDoor(x, y, h) {
+      fr(x, y, 6, h, '#e9dcc0');
+      G2.fillStyle = 'rgba(190,225,255,0.45)'; G2.fillRect((x + 1) * k, (y + 2) * k, 4 * k, (h - 4) * k);
+      fr(x + 2, y + 3, 1, h - 10, 'rgba(255,255,255,0.7)');
+      fr(x + 1, y + Math.floor(h / 2), 4, 1, '#e9dcc0');
+    }
+    function windowBox(x, y, w, h, sky, wc, cur) {
+      fr(x - 3, y - 3, w + 6, h + 6, '#efe3c8'); fr(x - 3, y - 3, w + 6, 1, '#ffffff');
       skyFill(x, y, w, h, sky, wc);
       var night = sky === 'night';
-      /* Dışarıdaki şehir */
-      var cityC = night ? '#141a33' : sky === 'dusk' ? '#6a4f74' : '#8fa6bf';
-      for (var i = 0; i < w; i += 9) { var bh = 6 + ((i * 7) % 11); fr(x + i, y + h - bh, 8, bh, cityC); if (night) fr(x + i + 2, y + h - bh + 2, 2, 2, '#ffd98a'); }
-      fr(x + Math.floor(w / 2) - 1, y, 2, h, '#e9dcc0');
-      fr(x, y + Math.floor(h / 2), w, 1, '#e9dcc0');
-      fr(x - 4, y + h + 2, w + 8, 2, '#d8c39a');
-      if (curtains) {
-        fr(x - 7, y - 4, 7, h + 9, '#d8774f'); fr(x + w, y - 4, 7, h + 9, '#d8774f');
-        for (var c = 0; c < 7; c += 3) { fr(x - 7 + c, y - 4, 1, h + 9, '#b95c3a'); fr(x + w + c, y - 4, 1, h + 9, '#b95c3a'); }
-        fr(x - 9, y - 5, w + 18, 1, '#5a4030');
+      /* Dışarıdaki orman */
+      for (var i = 0; i < w; i += 6) {
+        var th = 6 + Math.round(rand01(x + i) * 8);
+        for (var j = 0; j < th; j++) { var ww = Math.round(j * 0.4); fr(x + i + 2 - ww, y + h - th + j, 2 * ww + 1, 1, tone('#3d7a50', sky)); }
+      }
+      if (night) for (i = 0; i < 4; i++) fr(x + 3 + Math.round(rand01(x + i * 3) * (w - 6)), y + 2 + Math.round(rand01(y + i) * (h / 2)), 1, 1, '#ffffff');
+      fr(x + Math.floor(w / 2) - 1, y, 2, h, '#efe3c8'); fr(x, y + Math.floor(h / 2), w, 1, '#efe3c8');
+      fr(x - 5, y + h + 3, w + 10, 2, '#dcc69a');
+      if (cur) {
+        var cc = cur;
+        for (var c = 0; c < 8; c++) { fr(x - 9 + c, y - 5, 1, h + 12, c % 3 === 0 ? mix(cc, '#000000', 0.2) : cc); fr(x + w + 1 + c, y - 5, 1, h + 12, c % 3 === 0 ? mix(cc, '#000000', 0.2) : cc); }
+        fr(x - 11, y - 6, w + 22, 1, '#5a4030');
       }
     }
-
-    function drawBalcony(sky, wc) {
-      /* Tente */
-      for (var i = 0; i < 58; i += 6) { fr(X(2 + i), yU + 1, 3, 5, '#d9534f'); fr(X(5 + i), yU + 1, 3, 5, '#f4efe6'); }
-      fr(X(2), yU + 6, 58, 1, '#9e3a37');
-      /* Zemin ve altı */
-      fr(X(0), yL + 3, 60, 3, '#7c4f33');
-      /* Korkuluk */
-      fr(X(1), yL - 19, 58, 2, '#3d3d48');
-      for (i = 2; i < 58; i += 5) fr(X(i), yL - 17, 1, 15, '#4b4b58');
-      /* Saksıdaki çiçekler (korkuluk üstü) */
-      fr(X(4), yL - 25, 22, 6, '#a0522d'); fr(X(4), yL - 25, 22, 1, '#c06a3c');
-      var fl = ['#ff5d73', '#ffd23f', '#ff8c42', '#e05cff', '#ff5d73', '#ffffff'];
-      for (i = 0; i < 6; i++) { fr(X(6 + i * 3), yL - 29, 1, 4, '#3f8a3f'); fr(X(5 + i * 3), yL - 31, 3, 2, fl[i]); }
-      /* Yer saksıları */
-      pot(X(2), yL - 2, 7, '#c0623a', '#3fa04a', ['#ff5d73', '#ffd23f']);
-      /* Bisiklet (antrenman sehpasında) */
-      bike(X(19));
-      /* Cam kapı (balkon kapısı) */
-      fr(X(58), yU + 6, 6, yL - yU - 8, '#e9dcc0');
-      G2.fillStyle = 'rgba(190,225,255,0.35)';
-      G2.fillRect(X(59) * k, (yU + 8) * k, 4 * k, (yL - yU - 12) * k);
-      fr(X(60), yU + 8, 1, yL - yU - 12, 'rgba(255,255,255,0.6)');
-    }
-    function pot(x, bottom, w, pc, lc, flowers) {
-      fr(x, bottom - 6, w, 6, pc); fr(x - 1, bottom - 7, w + 2, 2, mix(pc, '#ffffff', 0.15));
-      fr(x + 1, bottom - 13, 2, 6, lc); fr(x + w - 3, bottom - 11, 2, 4, lc); fr(x + 2, bottom - 15, w - 4, 3, lc);
-      for (var i = 0; i < flowers.length; i++) fr(x + 1 + i * 3, bottom - 17 + (i % 2), 3, 2, flowers[i]);
-    }
-    function bike(bx) {
-      var g = '#2b2b30', yb = yL - 8;
-      ring(bx + 5, yb, 8, g); ring(bx + 33, yb, 8, g);
-      G2.strokeStyle = '#c0392b'; G2.lineWidth = k * 1.3;
-      seg(bx + 5, yb, bx + 18, yL - 10); seg(bx + 18, yL - 10, bx + 14, yL - 21); seg(bx + 14, yL - 20, bx + 5, yb);
-      seg(bx + 14, yL - 21, bx + 29, yL - 22); seg(bx + 18, yL - 10, bx + 29, yL - 20); seg(bx + 29, yL - 23, bx + 33, yb);
-      fr(bx + 10, yL - 23, 6, 2, '#1e1e22');
-      fr(bx + 29, yL - 25, 1, 3, '#1e1e22'); fr(bx + 28, yL - 26, 5, 1, '#1e1e22');
-      fr(bx + 17, yL - 11, 3, 3, '#999');
-      G2.strokeStyle = '#555'; G2.lineWidth = k;
-      seg(bx + 5, yb, bx, yL + 1); seg(bx + 5, yb, bx + 10, yL + 1);
-    }
-    function seg(x0, y0, x1, y1) { G2.beginPath(); G2.moveTo((x0 + 0.5) * k, (y0 + 0.5) * k); G2.lineTo((x1 + 0.5) * k, (y1 + 0.5) * k); G2.stroke(); }
-    function ring(cx, cy, r, col) {
-      for (var a = 0; a < 64; a++) { var t = a / 64 * 2 * Math.PI; fr(Math.round(cx + r * Math.cos(t)), Math.round(cy + r * Math.sin(t)), 1, 1, col); }
-      fr(cx, cy, 1, 1, '#999');
-      for (a = 0; a < 4; a++) { var u = a / 4 * Math.PI; G2.strokeStyle = '#777'; G2.lineWidth = k * 0.5; seg(cx - r * Math.cos(u) * 0.9, cy - r * Math.sin(u) * 0.9, cx + r * Math.cos(u) * 0.9, cy + r * Math.sin(u) * 0.9); }
+    function roundWindow(cx, cy, r, sky, wc) {
+      disc(cx, cy, r + 2, '#efe3c8');
+      var c = skyColors(sky, wc);
+      disc(cx, cy, r, c[0]);
+      for (var y = 0; y < r; y++) fr(cx - Math.floor(Math.sqrt(r * r - y * y)), cy + y, 2 * Math.floor(Math.sqrt(r * r - y * y)) + 1, 1, mix(c[0], c[1], y / r));
+      if (sky === 'night') { fr(cx - 4, cy - 3, 1, 1, '#ffffff'); fr(cx + 3, cy - 5, 1, 1, '#ffffff'); fr(cx + 1, cy + 2, 1, 1, '#aab8ee'); }
+      fr(cx, cy - r, 1, 2 * r + 1, '#efe3c8'); fr(cx - r, cy, 2 * r + 1, 1, '#efe3c8');
     }
 
-    function drawLiving(sky, wc) {
-      windowBox(X(94), yU + 14, 46, 30, sky, wc, true);
-      /* Yoga matı */
-      fr(X(66), yL - 1, 22, 2, '#8e6ad8'); fr(X(66), yL - 1, 22, 1, '#a88cf0');
+    /* Çatı katı: resim sehpası, puf, teleskop, ışık zinciri */
+    function drawAttic(sky) {
       /* Halı */
-      fr(X(94), yL - 1, 48, 3, '#b4546a'); fr(X(96), yL, 44, 1, '#e7b26a');
-      /* Kanepe */
-      var sx = X(86);
-      box(sx + 3, yL - 26, 56, 15, '#7d8f5a');
-      box(sx + 3, yL - 13, 56, 7, '#8fa268');
-      fr(sx + 31, yL - 12, 1, 5, '#6e7f4e');
-      box(sx, yL - 19, 7, 14, '#6e7f4e'); box(sx + 55, yL - 19, 7, 14, '#6e7f4e');
-      fr(sx + 4, yL - 6, 2, 4, '#4f3a28'); fr(sx + 56, yL - 6, 2, 4, '#4f3a28');
-      box(sx + 8, yL - 22, 9, 8, '#e3b867'); box(sx + 45, yL - 22, 9, 8, '#d9775a');
-      /* Ayaklı lamba */
-      fr(X(152), yL - 40, 1, 38, '#3a3a3a'); fr(X(149), yL - 2, 7, 1, '#2a2a2a');
-      fr(X(147), yL - 46, 11, 6, '#f0d08a'); fr(X(148), yL - 47, 9, 1, '#f6e2b0');
-      /* TV ünitesi */
-      box(X(158), yL - 14, 34, 12, '#9c6b43');
-      fr(X(174), yL - 12, 1, 8, '#7c5233');
-      fr(X(165), yL - 9, 3, 1, '#d9b48a'); fr(X(181), yL - 9, 3, 1, '#d9b48a');
-      fr(X(169), yL - 17, 4, 3, '#333');
-      box(X(160), yL - 34, 24, 18, '#1f1f24');
-      fr(X(162), yL - 32, 20, 14, '#2c3440');
-      /* Pikap */
-      box(X(185), yL - 18, 7, 4, '#5a3d2b'); fr(X(186), yL - 19, 4, 1, '#111');
-      /* Duvar tablosu */
-      box(X(72), yU + 18, 14, 18, '#c98a52'); fr(X(74), yU + 20, 10, 14, '#e8a07a'); fr(X(76), yU + 26, 6, 6, '#f7d26a');
-      /* Duvar rafı + bitki */
-      fr(X(152), yU + 30, 30, 2, '#8f5d3c');
-      fr(X(154), yU + 25, 6, 5, '#c0623a'); fr(X(153), yU + 20, 8, 5, '#3fa04a');
-      fr(X(166), yU + 24, 3, 6, '#3d6fb8'); fr(X(169), yU + 23, 3, 7, '#d9534f'); fr(X(172), yU + 25, 3, 5, '#f0c05a');
-    }
-    function drawKitchen() {
-      /* Üst dolaplar */
-      box(X(238), yU + 10, 36, 16, '#d8cdb5');
-      fr(X(255), yU + 12, 1, 12, '#b8ab90'); fr(X(250), yU + 22, 3, 1, '#7a6a50'); fr(X(259), yU + 22, 3, 1, '#7a6a50');
-      /* Tezgâh */
-      box(X(238), yL - 20, 36, 18, '#d8cdb5');
-      fr(X(237), yL - 21, 38, 3, '#5d6b73');
-      fr(X(255), yL - 17, 1, 14, '#b8ab90');
-      /* Kahve makinesi, su ısıtıcı */
-      box(X(242), yL - 32, 9, 11, '#3a3a40'); fr(X(244), yL - 26, 4, 3, '#1a1a1a'); fr(X(244), yL - 30, 5, 1, '#e74c3c');
-      box(X(262), yL - 28, 7, 7, '#c9c9c9'); fr(X(263), yL - 30, 5, 2, '#9a9a9a');
-      /* Buzdolabı */
-      box(X(275), yL - 50, 17, 48, '#e8eef2'); fr(X(276), yL - 34, 15, 1, '#b5c0c7'); fr(X(289), yL - 46, 1, 8, '#9aa6ad'); fr(X(289), yL - 30, 1, 10, '#9aa6ad');
-      fr(X(279), yL - 46, 3, 3, '#ff6b6b'); fr(X(283), yL - 44, 3, 3, '#4ecdc4');
-      /* Sarkıt lamba */
-      fr(X(216), yU + 6, 1, 16, '#333'); fr(X(212), yU + 22, 9, 4, '#e0a43a'); fr(X(213), yU + 26, 7, 1, '#ffe7a8');
-      /* Yemek sandalyeleri */
-      chair(X(190), yL, 1); chair(X(234), yL, -1);
-    }
-    function chair(x, floorY, dir) {
-      var c = '#8a5530';
-      fr(x, floorY - 12, 8, 2, c);
-      fr(x + 1, floorY - 10, 1, 8, c); fr(x + 6, floorY - 10, 1, 8, c);
-      var bx = dir > 0 ? x : x + 6;
-      fr(bx, floorY - 30, 2, 18, c);
-      fr(bx, floorY - 30, 2, 1, '#a86b3c');
-    }
-    function drawStairs() {
-      var x0 = X(336), x1 = X(296), n = 15;
-      for (var i = 0; i < n; i++) {
-        var t = i / n, sx = Math.round(x0 - (x0 - x1) * t) - 6, sy = Math.round(yL - 2 - (yL - 2 - yU) * t);
-        fr(sx, sy - 6, 9, 6, '#9c6b43'); fr(sx, sy - 6, 9, 1, '#c48a5c');
+      fr(X(210), yA - 4, 90, 2, '#7d5ba6'); fr(X(212), yA - 3, 86, 1, '#a88cf0');
+      /* Resim sehpası */
+      var ex = X(196);
+      fr(ex + 6, yA - 40, 2, 38, '#8a5530');
+      G2.strokeStyle = '#8a5530'; G2.lineWidth = k * 1.5;
+      seg(ex + 7, yA - 38, ex, yA - 3); seg(ex + 7, yA - 38, ex + 14, yA - 3);
+      fr(ex - 1, yA - 20, 16, 2, '#a86b3c');
+      /* Duvara dayalı tuvaller */
+      fr(X(176), yA - 16, 10, 13, '#f4ecd8'); fr(X(177), yA - 15, 8, 6, '#9fd0e8'); fr(X(177), yA - 9, 8, 5, '#7fbf6a');
+      fr(X(184), yA - 13, 8, 10, '#f4ecd8'); fr(X(185), yA - 12, 6, 8, '#f2b45a');
+      /* Boya masası */
+      fr(X(160), yA - 10, 14, 2, '#a86b3c'); fr(X(161), yA - 8, 1, 6, '#7c4f33'); fr(X(172), yA - 8, 1, 6, '#7c4f33');
+      fr(X(162), yA - 14, 2, 4, '#e2483a'); fr(X(165), yA - 13, 2, 3, '#3d6fb8'); fr(X(168), yA - 15, 2, 5, '#f0c05a');
+      /* Puf */
+      var bx = X(236);
+      fr(bx, yA - 12, 22, 10, '#e2735a'); fr(bx + 2, yA - 15, 18, 4, '#e2735a'); fr(bx + 2, yA - 14, 18, 1, '#f09a80');
+      fr(bx, yA - 4, 22, 2, '#b9553e');
+      /* Teleskop */
+      var tx = X(292);
+      G2.strokeStyle = '#3a3a44'; G2.lineWidth = k * 1.2;
+      seg(tx, yA - 26, tx - 6, yA - 3); seg(tx, yA - 26, tx + 6, yA - 3); seg(tx, yA - 26, tx, yA - 3);
+      G2.strokeStyle = '#e8e8ef'; G2.lineWidth = k * 3.5; seg(tx + 4, yA - 26, tx - 18, yA - 44);
+      G2.strokeStyle = '#3a3a44'; G2.lineWidth = k * 1.5; seg(tx + 5, yA - 25, tx + 8, yA - 23);
+      fr(tx - 20, yA - 47, 4, 4, '#3a3a44');
+      /* Kutular, bitki */
+      box(X(354), yA - 14, 16, 12, '#c9a06a'); box(X(358), yA - 22, 12, 8, '#b88f5c');
+      fr(X(376), yA - 8, 6, 6, '#c0623a'); disc(X(379), yA - 13, 5, '#3fa04a');
+      /* Işık zinciri */
+      for (var x = 200; x < 330; x += 6) {
+        var yy = PEAK + 10 + Math.round(Math.abs(x - 260) * 60 / 152) + Math.round(Math.sin(x * 0.4) * 2) + 4;
+        fr(X(x), yy, 2, 2, ['#ffd23f', '#ff5d73', '#5bc0ff', '#7ed37e'][Math.floor(x / 6) % 4]);
       }
-      /* Üst kat korkuluğu */
-      fr(X(296), yU - 16, 41, 2, '#6b4530');
-      for (var b = 298; b < 337; b += 5) fr(X(b), yU - 14, 1, 12, '#7c5233');
-      /* Merdiven altı boşluğun duvarı */
-      fr(X(296), yU + 6, 1, 4, '#8a5a44');
+      /* Çatı katı korkuluğu (merdiven boşluğu) */
+      fr(X(190), yA - 16, 2, 14, '#6b4530'); fr(X(190), yA - 17, 10, 2, '#6b4530');
     }
-    function drawBedroom(sky, wc) {
-      windowBox(X(82), yU - 78, 66, 34, sky, wc, true);
-      /* Komodinler ve lambalar */
-      box(X(76), yU - 14, 12, 12, '#a86b3c'); box(X(142), yU - 14, 12, 12, '#a86b3c');
-      fr(X(80), yU - 20, 4, 6, '#e8d4a6'); fr(X(79), yU - 24, 6, 4, '#f2b45a');
-      fr(X(146), yU - 20, 4, 6, '#e8d4a6'); fr(X(145), yU - 24, 6, 4, '#f2b45a');
+
+    /* Üst kat: yatak odası ve çalışma odası */
+    function drawUpper(sky, wc) {
+      windowBox(X(194), yA + 16, 52, 30, sky, wc, '#d8774f');
+      /* Komodinler + lambalar */
+      box(X(174), yU - 15, 12, 12, '#a86b3c'); fr(X(176), yU - 10, 8, 1, '#7c4f33');
+      box(X(252), yU - 15, 12, 12, '#a86b3c'); fr(X(254), yU - 10, 8, 1, '#7c4f33');
+      fr(X(178), yU - 21, 4, 6, '#e8d4a6'); fr(X(176), yU - 26, 8, 5, '#f2b45a'); fr(X(177), yU - 27, 6, 1, '#f6cd85');
+      fr(X(256), yU - 21, 4, 6, '#e8d4a6'); fr(X(254), yU - 26, 8, 5, '#f2b45a'); fr(X(255), yU - 27, 6, 1, '#f6cd85');
+      fr(X(256), yU - 17, 5, 2, '#3d6fb8');
       /* Yatak */
-      box(X(88), yU - 36, 54, 22, '#8a5530'); fr(X(91), yU - 33, 48, 16, '#a86b3c');
-      box(X(91), yU - 21, 22, 7, '#ffffff'); box(X(117), yU - 21, 22, 7, '#ffffff');
+      box(X(188), yU - 40, 62, 26, '#7c4a2a'); fr(X(191), yU - 37, 56, 18, '#a86b3c');
+      for (var i = 194; i < 246; i += 8) fr(X(i), yU - 35, 4, 14, '#9a5f35');
+      box(X(191), yU - 22, 25, 8, '#ffffff'); box(X(222), yU - 22, 25, 8, '#ffffff');
       blanket(G2);
-      /* Halı */
-      fr(X(96), yU - 1, 40, 2, '#6c8cbf');
+      fr(X(196), yU - 1, 46, 2, '#6c8cbf');
+      /* Çalışma odası: kitaplık */
+      box(X(266), yU - 72, 30, 70, '#7c5233');
+      var cols = ['#d9534f', '#3d6fb8', '#f0c05a', '#5aa05a', '#8e6ad8', '#e8946f', '#2f4f6f', '#c98a52', '#e0e0e0'];
+      for (var sh = 0; sh < 4; sh++) {
+        var y = yU - 69 + sh * 17;
+        fr(X(268), y + 15, 26, 2, '#5a3a24');
+        for (var b = 0; b < 9; b++) {
+          var h = 10 + ((b * 5 + sh * 3) % 5), col = cols[(b + sh * 4) % cols.length];
+          if ((b + sh) % 7 === 6) { fr(X(269 + b * 3), y + 15 - 3, 6, 3, col); continue; }
+          fr(X(269 + b * 3), y + 15 - h, 2, h, col); fr(X(269 + b * 3), y + 15 - h + 2, 2, 1, mix(col, '#ffffff', 0.4));
+        }
+      }
+      fr(X(272), yU - 79, 8, 7, '#c0623a'); disc(X(276), yU - 82, 5, '#3fa04a');
+      /* Duvar panosu, saat */
+      box(X(312), yU - 74, 28, 20, '#c9a479');
+      fr(X(315), yU - 71, 6, 5, '#fff59d'); fr(X(323), yU - 70, 7, 6, '#9fd0e8'); fr(X(332), yU - 72, 6, 6, '#ff9e9e'); fr(X(318), yU - 63, 8, 5, '#c5e1a5');
+      /* Çalışma sandalyesi */
+      fr(X(298), yU - 13, 12, 2, '#333'); fr(X(298), yU - 34, 3, 21, '#333'); fr(X(299), yU - 33, 1, 19, '#555');
+      fr(X(303), yU - 11, 2, 6, '#555'); fr(X(299), yU - 5, 10, 1, '#555'); fr(X(299), yU - 4, 2, 1, '#222'); fr(X(307), yU - 4, 2, 1, '#222');
+      /* Merdiven boşluğu korkuluğu */
+      fr(X(350), yU - 18, 46, 2, '#6b4530');
+      for (var r = 352; r < 396; r += 5) fr(X(r), yU - 16, 1, 13, '#7c5233');
+      fr(X(372), yU - 26, 7, 8, '#c0623a'); disc(X(375), yU - 30, 5, '#3fa04a');
     }
     function blanket(g) {
       var old = G2; G2 = g;
-      fr(X(88), yU - 15, 54, 2, '#f1ece0');
-      box(X(88), yU - 13, 54, 11, '#d9775a');
-      for (var i = 92; i < 140; i += 8) fr(X(i), yU - 10, 4, 4, '#e8946f');
+      fr(X(188), yU - 15, 62, 2, '#f1ece0');
+      box(X(188), yU - 13, 62, 11, '#d9775a');
+      for (var i = 192; i < 246; i += 9) { fr(X(i), yU - 10, 5, 5, '#e8946f'); fr(X(i + 1), yU - 9, 3, 3, '#f2b08c'); }
       G2 = old;
     }
-    function drawStudy() {
-      /* Kitaplık */
-      box(X(174), yU - 66, 28, 64, '#7c5233');
-      var cols = ['#d9534f', '#3d6fb8', '#f0c05a', '#5aa05a', '#8e6ad8', '#e8946f', '#2f4f6f', '#c98a52'];
-      for (var sh = 0; sh < 4; sh++) {
-        var y = yU - 63 + sh * 15;
-        fr(X(176), y + 13, 24, 2, '#5a3a24');
-        for (var b = 0; b < 8; b++) { var h = 9 + ((b * 5 + sh * 3) % 4); fr(X(177 + b * 3), y + 13 - h, 2, h, cols[(b + sh * 3) % cols.length]); }
-      }
-      fr(X(180), yU - 72, 8, 6, '#c0623a'); fr(X(178), yU - 77, 12, 5, '#3fa04a');
+
+    /* Alt kat: salon ve mutfak */
+    function drawLower(sky, wc) {
+      windowBox(X(176), yU + 18, 54, 32, sky, wc, '#7d8f5a');
+      /* Tablo */
+      box(X(130), yU + 22, 18, 22, '#c98a52'); fr(X(132), yU + 24, 14, 18, '#9fd0e8'); fr(X(132), yU + 34, 14, 8, '#7fbf6a'); disc(X(141), yU + 29, 2, '#fff176');
       /* Okuma koltuğu */
-      box(X(206), yU - 30, 26, 18, '#b85c38');
-      box(X(206), yU - 14, 26, 8, '#c96d47');
-      box(X(203), yU - 22, 6, 16, '#a24f2f'); box(X(229), yU - 22, 6, 16, '#a24f2f');
-      fr(X(207), yU - 6, 2, 4, '#4f3a28'); fr(X(229), yU - 6, 2, 4, '#4f3a28');
-      /* Okuma lambası */
-      fr(X(238), yU - 44, 1, 42, '#3a3a3a'); fr(X(235), yU - 2, 7, 1, '#2a2a2a');
-      fr(X(233), yU - 48, 9, 5, '#2e6b5e'); fr(X(234), yU - 43, 7, 1, '#ffe7a8');
-      /* Duvar çerçeveleri */
-      box(X(208), yU - 66, 10, 12, '#5a3a24'); fr(X(210), yU - 64, 6, 8, '#9fd0e8');
-      box(X(221), yU - 62, 10, 8, '#5a3a24'); fr(X(223), yU - 60, 6, 4, '#f2b45a');
-      /* Çalışma sandalyesi */
-      fr(X(244), yU - 12, 10, 2, '#333');
-      fr(X(244), yU - 32, 2, 20, '#333');
-      fr(X(248), yU - 10, 2, 6, '#555'); fr(X(245), yU - 4, 8, 1, '#555');
-      /* Pano */
-      box(X(258), yU - 70, 30, 20, '#c9a479');
-      fr(X(261), yU - 67, 6, 5, '#fff59d'); fr(X(270), yU - 66, 7, 6, '#9fd0e8'); fr(X(279), yU - 68, 6, 6, '#ff9e9e'); fr(X(264), yU - 59, 8, 5, '#c5e1a5');
+      box(X(130), yL - 30, 26, 18, '#b85c38'); box(X(130), yL - 14, 26, 8, '#c96d47');
+      box(X(127), yL - 22, 6, 16, '#a24f2f'); box(X(153), yL - 22, 6, 16, '#a24f2f');
+      fr(X(131), yL - 6, 2, 3, '#4f3a28'); fr(X(153), yL - 6, 2, 3, '#4f3a28');
+      fr(X(140), yL - 20, 7, 5, '#f0c05a');
+      /* Ayaklı lamba */
+      fr(X(162), yL - 44, 1, 41, '#3a3a3a'); fr(X(159), yL - 4, 7, 1, '#2a2a2a');
+      fr(X(157), yL - 50, 11, 6, '#f0d08a'); fr(X(158), yL - 51, 9, 1, '#f6e2b0');
+      /* Halı */
+      fr(X(170), yL - 2, 64, 3, '#b4546a'); fr(X(172), yL - 1, 60, 1, '#e7b26a');
+      /* Kanepe */
+      var sx = X(168);
+      box(sx + 3, yL - 28, 60, 17, '#7d8f5a');
+      for (var i = 0; i < 3; i++) fr(sx + 6 + i * 19, yL - 26, 1, 13, '#6e7f4e');
+      box(sx + 3, yL - 13, 60, 8, '#8fa268'); fr(sx + 33, yL - 12, 1, 6, '#6e7f4e');
+      box(sx, yL - 20, 7, 16, '#6e7f4e'); box(sx + 59, yL - 20, 7, 16, '#6e7f4e');
+      fr(sx + 4, yL - 5, 2, 3, '#4f3a28'); fr(sx + 60, yL - 5, 2, 3, '#4f3a28');
+      box(sx + 8, yL - 24, 10, 9, '#e3b867'); box(sx + 48, yL - 24, 10, 9, '#d9775a');
+      /* TV ünitesi */
+      box(X(238), yL - 16, 24, 13, '#9c6b43'); fr(X(249), yL - 14, 1, 9, '#7c5233');
+      fr(X(243), yL - 10, 3, 1, '#d9b48a'); fr(X(254), yL - 10, 3, 1, '#d9b48a');
+      fr(X(248), yL - 19, 4, 3, '#333');
+      box(X(238), yL - 40, 24, 21, '#1f1f24'); fr(X(240), yL - 38, 20, 17, '#2c3440');
+      fr(X(240), yL - 38, 7, 1, '#3c4656');
+      /* Duvar rafı */
+      fr(X(236), yU + 30, 26, 2, '#8f5d3c');
+      fr(X(238), yU + 25, 6, 5, '#c0623a'); disc(X(241), yU + 22, 4, '#3fa04a');
+      fr(X(248), yU + 23, 3, 7, '#3d6fb8'); fr(X(251), yU + 22, 3, 8, '#d9534f'); fr(X(254), yU + 24, 3, 6, '#f0c05a');
+      /* Mutfak: buzdolabı */
+      box(X(310), yL - 56, 14, 53, '#e8eef2'); fr(X(311), yL - 38, 12, 1, '#b5c0c7');
+      fr(X(321), yL - 52, 1, 9, '#9aa6ad'); fr(X(321), yL - 34, 1, 12, '#9aa6ad');
+      fr(X(313), yL - 52, 3, 3, '#ff6b6b'); fr(X(316), yL - 48, 3, 3, '#4ecdc4'); fr(X(313), yL - 45, 4, 3, '#fff59d');
+      /* Tezgâh, ocak, kahve makinesi */
+      box(X(324), yL - 22, 20, 19, '#d8cdb5'); fr(X(323), yL - 23, 22, 3, '#5d6b73');
+      fr(X(333), yL - 19, 1, 15, '#b8ab90'); fr(X(328), yL - 13, 3, 1, '#7a6a50'); fr(X(337), yL - 13, 3, 1, '#7a6a50');
+      fr(X(325), yL - 24, 8, 1, '#222'); fr(X(326), yL - 25, 2, 1, '#444'); fr(X(330), yL - 25, 2, 1, '#444');
+      box(X(336), yL - 33, 8, 10, '#3a3a40'); fr(X(338), yL - 28, 4, 3, '#1a1a1a'); fr(X(338), yL - 31, 4, 1, '#e74c3c');
+      /* Fayans */
+      for (var ty = yL - 40; ty < yL - 23; ty += 4) for (var tx = 324; tx < 344; tx += 4) { fr(X(tx), ty, 4, 4, '#d6e8ea'); fr(X(tx), ty, 4, 1, '#bfd5d8'); fr(X(tx), ty, 1, 4, '#bfd5d8'); }
+      /* Üst dolap + davlumbaz */
+      box(X(310), yU + 10, 34, 16, '#d8cdb5'); fr(X(327), yU + 12, 1, 12, '#b8ab90');
+      fr(X(320), yU + 22, 3, 1, '#7a6a50'); fr(X(331), yU + 22, 3, 1, '#7a6a50');
+      fr(X(325), yL - 48, 10, 6, '#9aa6ad');
+      /* Sarkıt lamba */
+      fr(X(285), yU + 6, 1, 18, '#333'); fr(X(280), yU + 24, 11, 5, '#e0a43a'); fr(X(281), yU + 29, 9, 1, '#ffe7a8');
+      /* Sandalyeler */
+      chair(X(262), yL, 1); chair(X(300), yL, -1);
+      /* Merdiven altı: dolap */
+      box(X(366), yL - 20, 26, 17, '#b88f5c'); fr(X(378), yL - 18, 1, 13, '#8f6a3e');
+    }
+    function chair(x, fy, dir) {
+      var c = '#8a5530';
+      fr(x, fy - 13, 9, 2, c); fr(x, fy - 13, 9, 1, '#a86b3c');
+      fr(x + 1, fy - 11, 1, 8, c); fr(x + 7, fy - 11, 1, 8, c);
+      var bx = dir > 0 ? x : x + 7;
+      fr(bx, fy - 32, 2, 19, c); fr(bx, fy - 32, 2, 1, '#a86b3c');
+      fr(dir > 0 ? x : x + 3, fy - 26, 6, 1, c);
+    }
+    function drawStairsAll() {
+      stairs(392, yL, 350, yU, 16);
+      stairs(132, yU, 192, yA, 16);
+    }
+    function stairs(x0, y0, x1, y1, n) {
+      for (var i = 0; i < n; i++) {
+        var t = i / n, sx = Math.round(x0 + (x1 - x0) * t), sy = Math.round(y0 - 3 + (y1 - y0) * t);
+        var w = 10, lx = x1 < x0 ? sx - 6 : sx - 4;
+        fr(X(lx), sy - 6, w, 6, '#9c6b43'); fr(X(lx), sy - 6, w, 1, '#c99062'); fr(X(lx), sy - 1, w, 1, '#7c4f33');
+      }
+      G2.strokeStyle = '#6b4530'; G2.lineWidth = k * 1.2;
+      seg(X(x0), y0 - 26, X(x1), y1 - 26);
+    }
+    /* Üst kat balkonu */
+    function drawBalcony(sky) {
+      fr(X(70), yU - 3, 50, 5, tone('#a8714a', sky)); fr(X(70), yU - 3, 50, 1, tone('#c99062', sky));
+      G2.strokeStyle = tone('#5a3a24', sky); G2.lineWidth = k * 1.5;
+      seg(X(118), yU + 14, X(80), yU + 2); seg(X(118), yU + 10, X(100), yU + 2);
+      fr(X(70), yU - 20, 50, 2, tone('#6b4530', sky));
+      for (var i = 71; i < 118; i += 4) fr(X(i), yU - 18, 1, 15, tone('#7c5233', sky));
+      /* Korkuluk üstü çiçek kutusu */
+      fr(X(84), yU - 26, 22, 6, tone('#a0522d', sky)); fr(X(84), yU - 26, 22, 1, tone('#c06a3c', sky));
+      var fl = ['#ff5d73', '#ffd23f', '#e05cff', '#ff8c42', '#ffffff', '#ff5d73', '#5bc0ff'];
+      for (i = 0; i < 7; i++) { fr(X(86 + i * 3), yU - 30, 1, 4, tone('#3f8a3f', sky)); fr(X(85 + i * 3), yU - 32, 3, 2, tone(fl[i], sky)); }
+      /* Saksı */
+      fr(X(72), yU - 10, 7, 7, tone('#c0623a', sky)); disc(X(75), yU - 15, 5, tone('#3fa04a', sky)); fr(X(74), yU - 19, 2, 2, tone('#ff5d73', sky));
+      /* Balkon tentesi */
+      for (i = 0; i < 48; i += 6) { fr(X(70 + i), yU - 60, 3, 5, tone('#d9534f', sky)); fr(X(73 + i), yU - 60, 3, 5, tone('#f4efe6', sky)); }
+      fr(X(70), yU - 55, 48, 1, tone('#9e3a37', sky));
     }
 
-    /* Ön plan: masalar karakterlerin önünde */
+    /* ---------- Garaj ---------- */
+    function drawGarage(sky) {
+      fr(X(400), yL - 62, 80, 4, '#6b3b2b'); fr(X(400), yL - 62, 80, 1, '#8a4f3a');
+      fr(X(400), yL - 58, 80, 59, '#a9a39a');
+      fr(X(402), yL - 56, 74, 53, '#8f8f97');
+      for (var i = 404; i < 476; i += 8) fr(X(i), yL - 56, 1, 53, '#86868e');
+      /* Alet panosu */
+      box(X(452), yL - 52, 20, 14, '#c9a06a');
+      fr(X(455), yL - 50, 1, 8, '#555'); fr(X(458), yL - 49, 3, 1, '#555'); fr(X(458), yL - 48, 1, 6, '#555'); fr(X(464), yL - 50, 4, 2, '#d9534f'); fr(X(465), yL - 48, 1, 6, '#777');
+      /* Raf */
+      fr(X(404), yL - 30, 14, 2, '#7c5233'); fr(X(405), yL - 36, 5, 6, '#3d6fb8'); fr(X(411), yL - 35, 5, 5, '#e8b04a');
+      /* Garaj zemini ve araba yolu */
+      fr(X(400), yL - 3, 80, 4, '#7d7d84');
+      fr(X(480), yL - 2, Math.max(0, LW - X(480)), 4, '#8a8a90'); fr(X(480), yL - 2, Math.max(0, LW - X(480)), 1, '#a0a0a6');
+      for (var x = X(484); x < LW; x += 10) fr(x, yL, 5, 1, '#e8e8e8');
+      /* Sağdaki ağaçlar */
+      for (x = X(530); x < LW + 30; x += 44) bigTree(x, yL, sky);
+    }
+
+    /* =================== ÖN PLAN =================== */
     function drawFg() {
       G2 = fgCtx;
       G2.clearRect(0, 0, fgCv.width, fgCv.height);
       /* Yemek masası */
-      fr(X(200), yL - 21, 32, 3, '#a86b3c'); fr(X(200), yL - 21, 32, 1, '#c98a52');
-      fr(X(202), yL - 18, 2, 16, '#7c4f33'); fr(X(228), yL - 18, 2, 16, '#7c4f33');
+      fr(X(269), yL - 22, 32, 3, '#a86b3c'); fr(X(269), yL - 22, 32, 1, '#c98a52');
+      fr(X(271), yL - 19, 2, 16, '#7c4f33'); fr(X(297), yL - 19, 2, 16, '#7c4f33');
       /* Sehpa */
-      fr(X(100), yL - 9, 36, 2, '#9c6b43'); fr(X(100), yL - 9, 36, 1, '#c48a5c');
-      fr(X(102), yL - 7, 2, 5, '#7c4f33'); fr(X(132), yL - 7, 2, 5, '#7c4f33');
-      fr(X(112), yL - 11, 5, 2, '#f0c05a'); fr(X(121), yL - 11, 4, 2, '#d9534f');
-      /* Çalışma masası */
-      fr(X(256), yU - 21, 36, 3, '#c98a52'); fr(X(256), yU - 21, 36, 1, '#e0a870');
-      fr(X(258), yU - 18, 2, 16, '#8a5a3a'); fr(X(288), yU - 18, 2, 16, '#8a5a3a');
-      box(X(278), yU - 18, 10, 12, '#8a5a3a');
-      fr(X(260), yU - 22, 8, 1, '#444');
-      fr(X(278), yU - 24, 2, 3, '#333'); fr(X(275), yU - 22, 8, 1, '#333');
-      box(X(270), yU - 38, 16, 15, '#222');
-      fr(X(287), yU - 30, 3, 9, '#f2b45a'); fr(X(286), yU - 31, 5, 2, '#d68a2a');
+      fr(X(178), yL - 10, 44, 2, '#9c6b43'); fr(X(178), yL - 10, 44, 1, '#c48a5c');
+      fr(X(180), yL - 8, 2, 5, '#7c4f33'); fr(X(218), yL - 8, 2, 5, '#7c4f33');
+      fr(X(190), yL - 12, 6, 2, '#f0c05a'); fr(X(200), yL - 13, 3, 3, '#ffffff'); fr(X(208), yL - 12, 5, 2, '#d9534f');
+      /* Çalışma masası + monitör */
+      fr(X(312), yU - 22, 34, 3, '#c98a52'); fr(X(312), yU - 22, 34, 1, '#e0a870');
+      fr(X(314), yU - 19, 2, 16, '#8a5a3a'); fr(X(342), yU - 19, 2, 16, '#8a5a3a');
+      box(X(330), yU - 19, 12, 13, '#8a5a3a');
+      fr(X(315), yU - 23, 9, 1, '#444');
+      fr(X(327), yU - 25, 2, 3, '#333'); fr(X(324), yU - 23, 8, 1, '#333');
+      box(X(318), yU - 40, 18, 16, '#222');
+      fr(X(338), yU - 31, 3, 9, '#f2b45a'); fr(X(337), yU - 32, 5, 2, '#d68a2a');
     }
 
-    /* ---------- Program ve aktiviteler ---------- */
-    var SPOTS = {
-      bed: { okan: [1, 104], filiz: [1, 126] },
-      sofa: { okan: [0, 106], filiz: [0, 130] },
-      dine: { okan: [0, 195, 1], filiz: [0, 238, -1] },
-      desk: [1, 249, 1],
-      armchair: [1, 219],
-      coffeeK: { okan: [0, 250], filiz: [0, 262] },
-      coffeeB: { okan: [0, 52], filiz: [0, 44] },
-      water: [0, 22, -1],
-      yoga: [0, 77],
-      bike: [0, 24],
-      gazeU: { okan: [1, 105], filiz: [1, 127] },
-      music: { okan: [0, 109], filiz: [0, 127] }
-    };
-    var RES = { work: 'desk', pc: 'desk', read: 'armchair', bike: 'bike', yoga: 'mat', water: 'water' };
-    var LINES = {
-      wake: { okan: ['Günaydın Filiz!'], filiz: ['Günaydın Okan!'] },
-      coffeeK: ['Ohh, kahve…', 'Kahve zamanı'], coffeeB: ['Ohh, kahve…', 'Ne güzel manzara'],
-      coffeeSofa: ['Kahve molası!', 'Çok güzel olmuş'],
-      breakfast: { okan: ['Afiyet olsun!', 'Simit taze mi?'], filiz: ['Çay ister misin?', 'Afiyet olsun!'] },
-      lunch: ['Afiyet olsun!'],
-      dinner: { okan: ['Ellerine sağlık!', 'Çok lezzetli'], filiz: ['Afiyet olsun!', 'Bugün nasıldı?'] },
-      work: ['Hmm…', 'Bir e-posta daha…', 'Toplantı vakti'], pc: ['Hmm…', 'Şuna bir bakayım'],
-      read: ['Ne güzel kitap', 'Bir sayfa daha…'], tv: ['Hahaha!', 'Şuna bak!', 'Sonra ne olacak?'],
-      yoga: ['Nefes al…', 'Ve ver…'], bike: ['Hadi bakalım!', 'Az kaldı!', 'Tempo!'],
-      water: ['Büyüyün çiçeklerim', 'Su içme vakti'], yawn: ['Uaaah…'],
-      gaze: ['Ne güzel hava'], music: ['♪']
-    };
+    /* =================== PROGRAM =================== */
+    var ST = [{ lo: 0, loX: 392, hiX: 350 }, { lo: 1, loX: 132, hiX: 192 }];
+    function levelY(f) { return f === 0 ? yL : f === 1 ? yU : yA; }
     var SCHED = {
       okan: {
-        wd: [[0, 'sleep'], [7, 'wake'], [7.2, 'coffeeB'], [7.6, 'free'], [8, 'breakfast'], [8.75, 'work'], [12.5, 'lunch'], [13.2, 'read'], [14, 'work'], [15.5, 'coffeeSofa'], [16, 'bike'], [17, 'free'], [19.5, 'dinner'], [20.25, 'tv'], [22.75, 'yawn'], [23, 'sleep']],
-        we: [[0, 'sleep'], [8, 'wake'], [8.2, 'coffeeB'], [8.75, 'breakfast'], [10.5, 'bike'], [11.75, 'free'], [13, 'lunch'], [13.75, 'free'], [16, 'coffeeSofa'], [16.5, 'free'], [19.5, 'dinner'], [20.25, 'tv'], [23.25, 'yawn'], [23.5, 'sleep']]
+        wd: [[0, 'sleep'], [7, 'wake'], [7.25, 'coffeeBal'], [7.6, 'free'], [8, 'breakfast'], [8.7, 'work'], [10.2, 'free'], [10.5, 'work'], [12.5, 'lunch'], [13.2, 'free'], [13.6, 'work'], [15.4, 'coffeeSofa'], [15.8, 'free'], [17.2, 'trip'], [18.2, 'free'], [19.5, 'dinner'], [20.25, 'tv'], [21.4, 'evening'], [22.75, 'yawn'], [23, 'sleep']],
+        we: [[0, 'sleep'], [8, 'wake'], [8.25, 'coffeeBal'], [8.6, 'free'], [9, 'breakfast'], [10.1, 'free'], [10.75, 'outing'], [12.25, 'free'], [13, 'lunch'], [13.7, 'free'], [16, 'coffeeSofa'], [16.4, 'free'], [18.7, 'cook'], [19.5, 'dinner'], [20.25, 'tv'], [21.4, 'evening'], [23.25, 'yawn'], [23.5, 'sleep']]
       },
       filiz: {
-        wd: [[0, 'sleep'], [7, 'wake'], [7.2, 'water'], [7.5, 'coffeeK'], [8, 'breakfast'], [8.75, 'read'], [10, 'yoga'], [11, 'music'], [11.75, 'free'], [12.5, 'lunch'], [13.2, 'free'], [15.5, 'coffeeSofa'], [16, 'free'], [17, 'water'], [17.4, 'free'], [19.5, 'dinner'], [20.25, 'tv'], [22.75, 'yawn'], [23, 'sleep']],
-        we: [[0, 'sleep'], [8, 'wake'], [8.2, 'water'], [8.75, 'breakfast'], [10.5, 'yoga'], [11.5, 'free'], [13, 'lunch'], [13.75, 'free'], [16, 'coffeeSofa'], [16.5, 'free'], [19.5, 'dinner'], [20.25, 'tv'], [23.25, 'yawn'], [23.5, 'sleep']]
+        wd: [[0, 'sleep'], [7, 'wake'], [7.2, 'waterG'], [7.45, 'coffeeK'], [8, 'breakfast'], [8.7, 'free'], [12.5, 'lunch'], [13.2, 'free'], [15.4, 'coffeeSofa'], [15.8, 'free'], [18.7, 'cook'], [19.5, 'dinner'], [20.25, 'tv'], [21.4, 'evening'], [22.75, 'yawn'], [23, 'sleep']],
+        we: [[0, 'sleep'], [8, 'wake'], [8.3, 'waterG'], [8.6, 'free'], [9, 'breakfast'], [10.1, 'free'], [10.75, 'outing'], [12.25, 'free'], [13, 'lunch'], [13.7, 'free'], [16, 'coffeeSofa'], [16.4, 'free'], [19.5, 'dinner'], [20.25, 'tv'], [21.4, 'evening'], [23.25, 'yawn'], [23.5, 'sleep']]
       }
     };
-    var FREE = { okan: ['read', 'music', 'pc', 'gaze', 'coffeeK'], filiz: ['read', 'music', 'pc', 'yoga', 'gaze', 'coffeeK'] };
-
-    function block(c) {
-      var h = hourF(), list = SCHED[c.id][weekend() ? 'we' : 'wd'], b = list[0];
-      for (var i = 0; i < list.length; i++) if (list[i][0] <= h) b = list[i];
-      return b;
+    var POOL = {
+      okan: [['read', 2], ['music', 1], ['pc', 2], ['gaze', 1], ['coffeeK', 1], ['hammock', 2, 'out'], ['lounge', 1, 'out'], ['waterBal', 1], ['beanRead', 1], ['bikeOut', 2, 'bike'], ['scope', 1, 'night']],
+      filiz: [['paint', 4], ['read', 2], ['music', 1], ['pc', 1], ['yoga', 2], ['hammock', 2, 'out'], ['lounge', 1, 'out'], ['waterBal', 1], ['coffeeK', 1], ['beanRead', 1], ['gaze', 1], ['scope', 1, 'night']]
+    };
+    var RES = { work: 'desk', pc: 'desk', read: 'armchair', hammock: 'hammock', lounge: 'lounger', paint: 'easel', scope: 'scope', beanRead: 'bean', music: 'bean', yoga: 'yoga', waterBal: 'balcony', coffeeBal: 'balcony', gaze: 'gaze' };
+    function okCond(c) {
+      var sky = skyPeriod(), w = wcat(), h = hourF();
+      if (c === 'out') return sky === 'day' && w !== 'rain' && w !== 'snow';
+      if (c === 'night') return sky === 'night' && w !== 'rain';
+      if (c === 'bike') return sky === 'day' && w !== 'rain' && w !== 'snow' && h > 9 && h < 18 && !bikeDone;
+      return true;
+    }
+    var bikeDone = false, bikeDay = 0;
+    function blockOf(c, h) {
+      var list = SCHED[c.id][weekend() ? 'we' : 'wd'], b = list[0], next = null;
+      for (var i = 0; i < list.length; i++) { if (list[i][0] <= h) b = list[i]; else if (!next) next = list[i]; }
+      return { b: b, next: next };
     }
     function otherChar(c) { for (var i = 0; i < chars.length; i++) if (chars[i] !== c) return chars[i]; return null; }
-    function resBusy(c, act) {
-      var r = RES[act], o = otherChar(c);
-      if (!r || !o) return false;
-      return RES[o.act] === r;
-    }
+    function resBusy(c, act) { var r = RES[act], o = otherChar(c); return !!(r && o && RES[o.act] === r); }
     function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
     function pickFree(c) {
-      var list = FREE[c.id], opts = [];
-      for (var i = 0; i < list.length; i++) if (list[i] !== c.lastFree && !resBusy(c, list[i])) opts.push(list[i]);
-      if (!opts.length) opts = ['gaze'];
-      var a = opts[Math.floor(Math.random() * opts.length)];
-      c.lastFree = a;
-      c.freeEnd = new Date().getTime() + rnd(15, 35) * 60000;
-      return a;
+      var pool = POOL[c.id], opts = [], tot = 0, i;
+      for (i = 0; i < pool.length; i++) {
+        var e = pool[i];
+        if (e[0] === c.lastFree || resBusy(c, e[0])) continue;
+        if (e[2] && !okCond(e[2])) continue;
+        opts.push(e); tot += e[1];
+      }
+      if (!opts.length) return 'gaze';
+      var r = Math.random() * tot;
+      for (i = 0; i < opts.length; i++) { r -= opts[i][1]; if (r <= 0) return opts[i][0]; }
+      return opts[0][0];
+    }
+    function resolve(c, act, bkey) {
+      if (act === 'trip') return dayRand('trip') < 0.45 ? 'drive' : 'free';
+      if (act === 'outing') return dayRand('outing') < 0.6 && wcat() !== 'snow' ? 'drive' : 'free';
+      if (act === 'evening') {
+        var r = dayRand('evening' + bkey);
+        if (skyPeriod() === 'night' && wcat() !== 'rain' && wcat() !== 'snow' && r < 0.45) return 'skygaze';
+        return r < 0.8 ? 'tv' : 'free';
+      }
+      return act;
     }
     function desired(c) {
       if (c.force) return c.force;
-      var b = block(c), act = b[1], key = 'b' + b[0];
+      var h = hourF(), bo = blockOf(c, h), b = bo.b, key = 'b' + b[0];
+      var act = resolve(c, b[1], key);
       if (act === 'free') {
-        if (!c.freeAct || c.freeBlock !== key || new Date().getTime() > c.freeEnd) { c.freeAct = pickFree(c); c.freeBlock = key; c.freeKey = key + ':' + c.freeAct + ':' + c.freeEnd; }
+        if (!c.freeAct || c.freeBlock !== key || new Date().getTime() > c.freeEnd || (RES[c.freeAct] && resBusy(c, c.freeAct) && otherChar(c) && otherChar(c).key.indexOf(':') < 0)) {
+          c.freeAct = pickFree(c); c.lastFree = c.freeAct; c.freeBlock = key;
+          c.freeEnd = new Date().getTime() + rnd(8, 20) * 60000;
+          c.freeKey = key + ':' + c.freeAct + ':' + c.freeEnd;
+        }
         return { act: c.freeAct, key: c.freeKey };
       }
-      if (resBusy(c, act) && RES[act] === 'armchair') return { act: 'readSofa', key: key };
-      return { act: act, key: key };
+      if (act === 'read' && resBusy(c, 'read')) act = 'beanRead';
+      return { act: act, key: key + act };
     }
-    function spotFor(c, act) {
-      var id = c.id, s;
-      switch (act) {
-        case 'sleep': case 'wake': case 'yawn': s = SPOTS.bed[id]; return { f: s[0], x: s[1], dir: 1 };
-        case 'coffeeK': s = SPOTS.coffeeK[id]; return { f: 0, x: s[1], dir: 1 };
-        case 'coffeeB': s = SPOTS.coffeeB[id]; return { f: 0, x: s[1], dir: -1 };
-        case 'coffeeSofa': case 'tv': case 'music': case 'readSofa': s = SPOTS.sofa[id]; return { f: 0, x: s[1], dir: 1 };
-        case 'breakfast': case 'lunch': case 'dinner': s = SPOTS.dine[id]; return { f: 0, x: s[1], dir: s[2] };
-        case 'work': case 'pc': return { f: 1, x: 249, dir: 1 };
-        case 'read': return { f: 1, x: 219, dir: 1 };
-        case 'water': return { f: 0, x: 13, dir: -1 };
-        case 'yoga': return { f: 0, x: 77, dir: 1 };
-        case 'bike': return { f: 0, x: 36, dir: 1 };
-        case 'gaze': s = SPOTS.gazeU[id]; return id === 'okan' ? { f: 0, x: 40, dir: -1 } : { f: 1, x: 130, dir: 1 };
-      }
-      return { f: 0, x: 150, dir: 1 };
+    function nextPlan(c) {
+      var bo = blockOf(c, hourF()), n = bo.next;
+      if (!n) return null;
+      var hh = Math.floor(n[0]), mm = Math.round((n[0] - hh) * 60);
+      return { act: n[1], time: (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm };
     }
 
-    function newChar(id, slot) { return { id: id, slot: slot, f: 0, x: 150, dir: 1, path: [], state: 'do', act: 'gaze', key: '', t: 0, bubble: null, talkAt: 0 }; }
-    function stairFoot(f) { return f === 0 ? 332 : 294; }
+    /* Aktivite yerleri: [kat, x, yön] */
+    function spotFor(c, act) {
+      var O = c.id === 'okan';
+      switch (act) {
+        case 'sleep': case 'wake': case 'yawn': return [1, O ? 206 : 232, 1];
+        case 'coffeeK': return [0, O ? 340 : 330, 1];
+        case 'cook': return [0, 320, 1];
+        case 'coffeeBal': case 'waterBal': return [1, O ? 98 : 88, -1];
+        case 'coffeeSofa': case 'tv': return [0, O ? 190 : 214, 1];
+        case 'breakfast': case 'lunch': case 'dinner': return O ? [0, 267, 1] : [0, 304, -1];
+        case 'work': case 'pc': return [1, 305, 1];
+        case 'read': return [0, 143, 1];
+        case 'beanRead': case 'music': return [2, 247, 1];
+        case 'waterG': return [0, 90, 1];
+        case 'yoga': return okCond('out') ? [0, 110, 1] : [2, 270, 1];
+        case 'paint': return [2, 220, -1];
+        case 'scope': return [2, 302, -1];
+        case 'hammock': return [0, 34, 1];
+        case 'lounge': return [0, 80, 1];
+        case 'gaze': return O ? [1, 100, -1] : [0, 46, 1];
+        case 'skygaze': return [0, O ? 40 : 56, 1];
+        case 'drive': case 'bikeOut': return [0, 436, 1];
+      }
+      return [0, 200, 1];
+    }
+
+    /* =================== KARAKTERLER =================== */
+    function newChar(id) { return { id: id, f: 0, x: 200, dir: 1, path: [], state: 'do', act: 'gaze', key: '', t: 0, bubble: null, talkAt: 0, talkIdx: 0 }; }
     function planTo(c, sp) {
       c.path = [];
-      if (c.f !== sp.f) { c.path.push({ x: stairFoot(c.f) }); c.path.push({ stairs: sp.f }); }
-      c.path.push({ x: sp.x, dir: sp.dir });
-      c.state = 'walk'; c.t = 0;
-    }
-    function say(c, kind, text, ticks) { c.bubble = { kind: kind, text: text || '', ttl: ticks || 40 }; }
-    function lineFor(c, act) {
-      var L2 = LINES[act === 'readSofa' ? 'read' : act];
-      if (!L2) return null;
-      if (!L2.length) L2 = L2[c.id];
-      if (!L2) return null;
-      if (act === 'gaze') {
-        var w = wcat(), sky = skyPeriod();
-        return w === 'rain' ? 'Yağmur yağıyor' : w === 'snow' ? 'Kar yağıyor!' : sky === 'night' ? 'Yıldızlar…' : sky === 'dusk' ? 'Gün batımı…' : 'Ne güzel hava';
+      var f = c.f;
+      while (f !== sp[0]) {
+        if (sp[0] > f) { c.path.push({ x: ST[f].loX }); c.path.push({ st: f, up: true }); f++; }
+        else { c.path.push({ x: ST[f - 1].hiX }); c.path.push({ st: f - 1, up: false }); f--; }
       }
-      return L2[Math.floor(Math.random() * L2.length)];
+      c.path.push({ x: sp[1] });
+      c.state = 'walk'; c.t = 0; c.sp = undefined;
     }
+    function say(c, kind, text, ticks) { c.bubble = { kind: kind, text: text || '', ttl: ticks || 48 }; }
+
+    var CAR = { state: 'home', off: 0 }, BIKE = { state: 'home', x: 0, rider: null };
     function arrive(c) {
       c.state = 'do'; c.t = 0;
       var sp = spotFor(c, c.act);
-      c.dir = sp.dir;
-      if (c.act === 'sleep') { c.inBed = true; say(c, 'text', 'İyi geceler', 30); return; }
-      if (c.act === 'music') { say(c, 'note', '', 40); return; }
-      var l = lineFor(c, c.act);
-      if (l && Math.random() < 0.8) say(c, 'text', l, 40);
-      c.talkAt = frame + rnd(300, 700);
+      c.dir = sp[2];
+      if (c.act === 'sleep') { c.inBed = true; say(c, 'text', 'İyi geceler', 36); return; }
+      if (c.act === 'drive') { c.inCar = true; return; }
+      if (c.act === 'bikeOut') { BIKE.state = 'out'; BIKE.x = X(436); BIKE.rider = c.id; c.biking = true; bikeDone = true; say(c, 'text', 'Bisiklet turuna çıkıyorum!', 40); return; }
+      var l = ambient(c);
+      if (l) say(c, l[0], l[1], 48);
+      c.talkAt = frame + rnd(400, 900);
     }
     function setAct(c, d, teleport) {
-      c.inBed = false;
+      if (c.inBed) c.inBed = false;
       c.act = d.act; c.key = d.key;
       var sp = spotFor(c, c.act);
-      if (teleport) { c.f = sp.f; c.x = sp.x; c.dir = sp.dir; c.path = []; arrive(c); c.bubble = null; if (c.act === 'sleep') c.inBed = true; return; }
-      if (c.act === 'wake' && c.f === 1) { c.x = sp.x; arrive(c); return; }
+      if (teleport) {
+        c.f = sp[0]; c.x = sp[1]; c.dir = sp[2]; c.path = [];
+        c.state = 'do'; c.t = rnd(0, 400); c.talkAt = frame + rnd(160, 480); c.bubble = null;
+        if (c.act === 'sleep') c.inBed = true;
+        if (c.act === 'drive') { c.inCar = true; CAR.state = 'away'; CAR.off = 140; }
+        if (c.act === 'bikeOut') { c.biking = true; BIKE.state = 'away'; BIKE.rider = c.id; }
+        return;
+      }
+      if (c.act === 'wake' && c.f === 1) { c.x = sp[1]; arrive(c); return; }
       planTo(c, sp);
     }
     var SPEED = 1.5;
     function stepChar(c) {
       c.t++;
       if (c.bubble) { c.bubble.ttl--; if (c.bubble.ttl <= 0) c.bubble = null; }
-      if (c.waveT) { c.waveT--; }
+      if (c.pending && frame >= c.pending.at) { say(c, c.pending.kind, c.pending.text, 56); c.pending = null; }
+      if (c.waveT) c.waveT--;
       var d = desired(c);
-      if (d.key !== c.key && !c.waveT) { setAct(c, d, false); }
+      if (d.key !== c.key && !c.waveT) {
+        /* Dışarıdaysa önce eve dönmeli */
+        if (c.inCar) {
+          if (CAR.state === 'away') CAR.state = 'in';
+          if (CAR.state !== 'home') return;
+          c.inCar = false; c.f = 0; c.x = 436;
+          var o = otherChar(c); if (o && o.inCar && o.act === 'drive' && desired(o).key !== o.key) { o.inCar = false; o.f = 0; o.x = 444; }
+          say(c, 'text', 'Eve döndük!', 40);
+        }
+        if (c.biking) {
+          if (BIKE.state === 'away') BIKE.state = 'back';
+          if (BIKE.state !== 'home') return;
+          c.biking = false; c.f = 0; c.x = 436;
+          say(c, 'text', 'Harika bir turdu!', 40);
+        }
+        setAct(c, d, false);
+      }
       if (c.state === 'walk') {
         var st = c.path[0];
         if (!st) { arrive(c); return; }
-        if (st.stairs !== undefined) {
-          var fromX = stairFoot(c.f), toX = stairFoot(st.stairs);
+        if (st.st !== undefined) {
+          var S0 = ST[st.st], len = Math.sqrt(Math.pow(S0.loX - S0.hiX, 2) + 94 * 94);
           if (c.sp === undefined) c.sp = 0;
-          c.sp += SPEED / 60;
-          c.dir = toX > fromX ? 1 : -1;
-          if (c.sp >= 1) { c.f = st.stairs; c.x = toX; c.sp = undefined; c.path.shift(); }
-          else c.x = fromX + (toX - fromX) * c.sp;
+          c.sp += SPEED / len;
+          var a = st.up ? S0.loX : S0.hiX, b = st.up ? S0.hiX : S0.loX;
+          c.dir = b > a ? 1 : -1;
+          if (c.sp >= 1) { c.f = st.up ? S0.lo + 1 : S0.lo; c.x = b; c.sp = undefined; c.path.shift(); }
+          else c.x = a + (b - a) * c.sp;
           return;
         }
         if (Math.abs(c.x - st.x) <= SPEED) { c.x = st.x; c.path.shift(); if (!c.path.length) arrive(c); return; }
@@ -1316,46 +1588,282 @@
         c.x += c.dir * SPEED;
         return;
       }
-      if (c.act === 'sleep') { if (c.t % 48 === 0) say(c, 'z', '', 40); return; }
-      if (frame >= c.talkAt && c.act !== 'sleep') {
-        var l = lineFor(c, c.act);
-        if (c.act === 'music') say(c, 'note', '', 40);
-        else if (l) say(c, 'text', l, 40);
-        c.talkAt = frame + rnd(500, 1200);
+      if (c.act === 'sleep') { if (c.t % 56 === 0) say(c, 'z', '', 48); return; }
+      if (c.act === 'drive' && c.inCar) {
+        var all = true;
+        for (var i = 0; i < chars.length; i++) if (chars[i].act === 'drive' && !chars[i].inCar) all = false;
+        if (all && CAR.state === 'home') CAR.state = 'out';
+        return;
+      }
+      if (c.biking) return;
+      if (frame >= c.talkAt) {
+        var l = ambient(c);
+        if (l) say(c, l[0], l[1], 48);
+        c.talkAt = frame + rnd(500, 1100);
       }
     }
     function walkY(c) {
-      if (c.state === 'walk' && c.path[0] && c.path[0].stairs !== undefined && c.sp !== undefined) {
-        var a = c.f === 0 ? yL : yU, b = c.f === 0 ? yU : yL;
+      var st = c.path[0];
+      if (c.state === 'walk' && st && st.st !== undefined && c.sp !== undefined) {
+        var S0 = ST[st.st], a = levelY(st.up ? S0.lo : S0.lo + 1), b = levelY(st.up ? S0.lo + 1 : S0.lo);
         return a + (b - a) * c.sp;
       }
-      return c.f === 0 ? yL : yU;
+      return levelY(c.f);
     }
     function frameOf(c) {
-      var t = c.t, id = c.id, a = c.act;
-      if (c.waveT) return { key: Math.floor(t / 4) % 2 ? 'wave1' : 'wave2', flip: false };
-      if (c.state === 'walk') return { key: 'walk' + (Math.floor(t / 3) % 4), flip: c.dir < 0 };
+      var t = c.t, a = c.act, fl = c.dir < 0;
+      if (c.waveT) return { key: Math.floor(t / 4) % 2 ? 'wave1' : 'wave2' };
+      if (c.state === 'walk') return { key: 'walk' + (Math.floor(t / 3) % 4), flip: fl };
       switch (a) {
         case 'wake': return { key: t < 40 ? 'up' : (t % 50 > 47 ? 'blink' : 'stand') };
         case 'yawn': return { key: (t % 60) < 30 ? 'yawn' : 'stand' };
         case 'coffeeK': return { key: (t % 80) < 16 ? 'sip' : 'mug', f: Math.floor(t / 6) % 3 };
-        case 'coffeeB': return { key: (t % 80) < 16 ? 'sip' : 'mugL', f: Math.floor(t / 6) % 3 };
+        case 'coffeeBal': return { key: (t % 80) < 16 ? 'sip' : 'mugL', f: Math.floor(t / 6) % 3 };
         case 'coffeeSofa': return { key: (t % 90) < 16 ? 'sitSip' : 'sitMug', f: Math.floor(t / 6) % 3 };
         case 'tv': return { key: (t % 200) < 14 ? 'tvLaugh' : 'tv' };
         case 'music': return { key: Math.floor(t / 5) % 2 ? 'music1' : 'music0' };
-        case 'read': case 'readSofa': return { key: (t % 160) < 10 ? 'read1' : 'read0' };
-        case 'breakfast': case 'lunch': case 'dinner':
-          return { key: (t % 40) < 12 ? 'eat1' : (t % 40) < 30 ? 'eat0' : 'ssit', flip: c.dir < 0 };
-        case 'work': case 'pc': return { key: Math.floor(t / 2) % 2 ? 'type1' : 'type0', flip: false };
-        case 'water': return { key: 'water1', f: Math.floor(t / 2) % 2, flip: true };
+        case 'read': case 'beanRead': return { key: (t % 160) < 10 ? 'read1' : 'read0' };
+        case 'breakfast': case 'lunch': case 'dinner': return { key: (t % 40) < 12 ? 'eat1' : (t % 40) < 30 ? 'eat0' : 'ssit', flip: fl };
+        case 'work': case 'pc': return { key: Math.floor(t / 2) % 2 ? 'type1' : 'type0' };
+        case 'waterG': return { key: 'water1', f: Math.floor(t / 2) % 2 };
+        case 'waterBal': return { key: 'water1', f: Math.floor(t / 2) % 2, flip: true };
         case 'yoga': var y = Math.floor(t / 40) % 4; return { key: y === 0 ? 'tree' : y === 1 ? 'up' : Math.floor(t / 4) % 2 ? 'jackA' : 'stand' };
-        case 'bike': return { key: 'ride', f: Math.floor(t / 1) % 8 };
-        case 'gaze': return { key: c.f === 0 ? 'sstand' : (t % 50 > 47 ? 'blink' : 'stand'), flip: c.dir < 0 };
+        case 'paint': return { key: Math.floor(t / 6) % 2 ? 'paint1' : 'paint0', flip: true };
+        case 'cook': return { key: Math.floor(t / 4) % 2 ? 'stir1' : 'stir0' };
+        case 'scope': return { key: 'scope', flip: true };
+        case 'hammock': return { key: (t % 400) < 200 ? 'lie' : 'lieRead', lie: true };
+        case 'lounge': return { key: (t % 300) < 250 ? 'recline' : 'reclineOpen' };
+        case 'gaze': return { key: 'sstand', flip: fl };
+        case 'skygaze': return { key: (t % 120) < 20 ? 'point' : 'lookUp' };
       }
       return { key: 'stand' };
     }
 
-    /* ---------- Çizim döngüsü ---------- */
+    /* =================== KONUŞMALAR =================== */
+    var NOW = {
+      sleep: 'Uyuyorum…', wake: 'Yeni uyandım, günaydın!', yawn: 'Uykum geldi, birazdan yatıyorum.',
+      coffeeK: 'Kahvemi içiyorum.', coffeeBal: 'Balkonda kahvemi içiyorum.', coffeeSofa: 'Kahve molası veriyoruz.',
+      breakfast: 'Kahvaltı yapıyoruz.', lunch: 'Öğle yemeği yiyoruz.', dinner: 'Akşam yemeği yiyoruz.',
+      cook: 'Akşam yemeğini hazırlıyorum.', work: 'Çalışıyorum, biraz yoğunum.', pc: 'Bilgisayarda bir şeylere bakıyorum.',
+      read: 'Kitap okuyorum.', beanRead: 'Çatı katında kitap okuyorum.', music: 'Müzik dinliyorum.',
+      tv: 'Dizi izliyoruz.', yoga: 'Yoga yapıyorum.', paint: 'Resim yapıyorum.', waterG: 'Bahçedeki çiçekleri suluyorum.',
+      waterBal: 'Balkondaki çiçekleri suluyorum.', hammock: 'Hamakta dinleniyorum.', lounge: 'Şezlongda güneşleniyorum.',
+      scope: 'Teleskopla gökyüzüne bakıyorum.', skygaze: 'Gökyüzünü izliyoruz.', gaze: 'Manzarayı seyrediyorum.',
+      drive: 'Arabayla dışarı çıktık.', bikeOut: 'Bisiklet turundayım.'
+    };
+    var NEXTNAME = {
+      sleep: 'uyku', wake: 'kalkış', yawn: 'yatma vakti', coffeeK: 'kahve', coffeeBal: 'balkonda kahve', coffeeSofa: 'kahve molası',
+      breakfast: 'kahvaltı', lunch: 'öğle yemeği', dinner: 'akşam yemeği', cook: 'yemek hazırlığı', work: 'iş', tv: 'dizi saati',
+      evening: 'akşam keyfi', trip: 'belki markete gideriz', outing: 'belki arabayla gezmeye çıkarız', free: 'biraz boş vakit', waterG: 'çiçek sulama'
+    };
+    var LOVE = {
+      okan: ['Filiz\'i çok seviyorum!', 'Filiz hayatımın anlamı.', 'Filiz\'in resimleri harika.', 'Onunla her gün bir bayram.', 'Filiz gülünce dünya güzelleşiyor.'],
+      filiz: ['Okan\'ı çok seviyorum!', 'Okan benim her şeyim.', 'Okan en güzel kahveyi yapar.', 'Onunla yıldızlara bakmaya bayılıyorum.', 'Okan\'la her an çok güzel.']
+    };
+    var REPLY = { okan: ['Ben de seni çok seviyorum Filiz!', 'Sen benim her şeyimsin.'], filiz: ['Ben de seni çok seviyorum Okan!', 'Canım benim!'] };
+    function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+    function moodLine() {
+      var w = wcat(), sky = skyPeriod(), m = moonInfo();
+      if (sky === 'night' && m) return 'Bu gece gökyüzünde ' + phaseName(m.p) + ' var.';
+      if (sky === 'night') return 'Gece ne kadar sessiz.';
+      if (w === 'rain') return 'Yağmur sesi ne güzel.';
+      if (w === 'snow') return 'Kar yağıyor, her yer bembeyaz!';
+      if (CAT.on) return 'Bahçede yine kedi var!';
+      if (sky === 'dusk') return 'Gün batımı çok güzel.';
+      return 'Bugün hava çok güzel.';
+    }
+    function talkLines(c) {
+      var n = nextPlan(c), L = [];
+      L.push(NOW[c.act] || 'Biraz dinleniyorum.');
+      if (n) L.push('Sırada ' + (NEXTNAME[n.act] || 'başka bir şey') + ' var (' + n.time + ').');
+      L.push(pick(LOVE[c.id]));
+      L.push(moodLine());
+      return L;
+    }
+    function ambient(c) {
+      var a = c.act, O = c.id === 'okan';
+      switch (a) {
+        case 'wake': return ['text', O ? 'Günaydın Filiz!' : 'Günaydın Okan!'];
+        case 'breakfast': return ['text', pick(O ? ['Afiyet olsun!', 'Simit taze mi?'] : ['Çay ister misin?', 'Afiyet olsun!'])];
+        case 'lunch': return ['text', 'Afiyet olsun!'];
+        case 'dinner': return ['text', pick(O ? ['Ellerine sağlık!', 'Çok lezzetli olmuş'] : ['Afiyet olsun!', 'Bugün nasıldı?'])];
+        case 'cook': return ['text', pick(['Mmm, güzel kokuyor', 'Biraz daha tuz…'])];
+        case 'coffeeK': case 'coffeeBal': case 'coffeeSofa': return ['text', pick(['Ohh, kahve…', 'Tam kıvamında'])];
+        case 'work': return ['text', pick(['Hmm…', 'Bir e-posta daha…', 'Toplantı vakti'])];
+        case 'pc': return ['text', pick(['Şuna bir bakayım', 'Hmm…'])];
+        case 'read': case 'beanRead': return ['text', pick(['Ne güzel kitap', 'Bir sayfa daha…'])];
+        case 'tv': return ['text', pick(['Hahaha!', 'Şuna bak!', 'Sonra ne olacak?'])];
+        case 'music': return ['note', ''];
+        case 'yoga': return ['text', pick(['Nefes al…', 'Ve ver…'])];
+        case 'paint': return ['text', pick(['Biraz daha mavi…', 'Bu tablo güzel olacak', 'Ormanı çiziyorum'])];
+        case 'waterG': case 'waterBal': return ['text', pick(['Büyüyün çiçeklerim', 'Su içme vakti'])];
+        case 'hammock': return ['text', pick(['Ohh, ne rahat', 'Kuş sesleri…'])];
+        case 'lounge': return ['text', pick(['Güneş ne güzel', 'Biraz kestireyim'])];
+        case 'scope': var m = moonInfo(); return ['text', m ? 'Ay\'ın kraterlerini görüyorum!' : pick(['Satürn orada mı?', 'Ne çok yıldız var'])];
+        case 'skygaze': var m2 = moonInfo(); return ['text', m2 ? 'Bak, ' + phaseName(m2.p) + '!' : pick(['Bak, kayan yıldız!', 'Samanyolu görünüyor'])];
+        case 'gaze': return ['text', moodLine()];
+      }
+      return null;
+    }
+
+    /* =================== KEDİ VE KUŞLAR =================== */
+    var CAT_ROWS = {
+      walk0: ['..a..........a.a', '..a..........aaa', '..a.........aaaa', '..a.........aeap', '..ab........aaaa', '...abaaaaaaaaww.', '....aabaabaaaaw.', '....aaaaaaaaaa..', '....a..a...a..a.', '....w..w...w..w.'],
+      walk1: ['..a..........a.a', '..a..........aaa', '..a.........aaaa', '..a.........aeap', '..ab........aaaa', '...abaaaaaaaaww.', '....aabaabaaaaw.', '....aaaaaaaaaa..', '.....a.a....aa..', '.....w.w....ww..'],
+      sit: ['...........a.a..', '...........aaa..', '..........aaaa..', '..........aeap..', '..........aaaa..', '..a.......aaww..', '..a......aaaw...', '..aa....aabaa...', '...aaaaaaabaa...', '....aaaaaawwa...'],
+      sleep: ['................', '................', '................', '................', '................', '......aaaaaa....', '....aaabaabaa...', '...aaaaaaaaaaa..', '...aaabaaaaaba..', '....wwaaaaaaww..']
+    };
+    var CAT_PAL = { a: '#e8913a', b: '#b8651f', w: '#fff3e0', e: '#2a6a2a', p: '#f2a0a0' };
+    var BIRD_ROWS = {
+      up: ['a...a..', '.a.a...', '.aaaab.', '..cc...'],
+      down: ['.......', '.aaaab.', '.a.a...', 'a...a..'],
+      sit: ['...aa..', '..aaab.', '.aaac..', '..cc...', '..d.d..']
+    };
+    var BIRD_PAL = { a: '#6b4a32', b: '#f0a030', c: '#e8d4b0', d: '#3a2a20' };
+    function pixSprite(rows, pal, outline, flip) {
+      var G = new Grid(rows[0].length + (outline ? 2 : 0), rows.length + (outline ? 2 : 0)), o = outline ? 1 : 0;
+      for (var y = 0; y < rows.length; y++) for (var x = 0; x < rows[y].length; x++) { var ch = rows[y].charAt(x); if (ch !== '.') G.put(x + o, y + o, pal[ch]); }
+      if (outline) G.outline();
+      return { c: G.toCanvas(flip), w: G.w, h: G.h };
+    }
+    var iconCv = {};
+    function cached(name, fn) { var key = name + '|' + k; if (!iconCv[key]) iconCv[key] = fn(); return iconCv[key]; }
+
+    var CAT = { on: false, x: 0, dir: 1, state: 'walk', t: 0, tx: 0, plan: [], y: 0 };
+    function catSpawn() {
+      CAT.on = true; CAT.t = 0;
+      var left = Math.random() < 0.7;
+      CAT.x = left ? -16 : LW + 2; CAT.dir = left ? 1 : -1;
+      CAT.front = Math.random() < 0.35;
+      if (CAT.front) CAT.plan = [{ walk: left ? LW + 20 : -30 }];
+      else CAT.plan = [{ walk: X(rnd(14, 100)) }, { sit: rnd(200, 400) }, Math.random() < 0.5 ? { sleep: rnd(500, 1200) } : { sit: rnd(80, 200) }, { walk: -30 }];
+      if (!CAT.front && !left) CAT.plan[CAT.plan.length - 1] = { walk: LW + 20 };
+      CAT.state = 'walk';
+    }
+    function catStep() {
+      var sky = skyPeriod(), w = wcat();
+      if (!CAT.on) { if (sky !== 'night' && w !== 'rain' && w !== 'snow' && Math.random() < 1 / 1600) catSpawn(); return; }
+      CAT.t++;
+      var p = CAT.plan[0];
+      if (!p) { CAT.on = false; return; }
+      if (p.walk !== undefined) {
+        CAT.state = 'walk';
+        CAT.dir = p.walk > CAT.x ? 1 : -1;
+        CAT.x += CAT.dir * 0.8;
+        if (Math.abs(CAT.x - p.walk) < 1) { CAT.plan.shift(); CAT.t = 0; }
+      } else {
+        CAT.state = p.sit ? 'sit' : 'sleep';
+        if (CAT.t > (p.sit || p.sleep)) { CAT.plan.shift(); CAT.t = 0; }
+      }
+      if (CAT.x < -40 || CAT.x > LW + 40) CAT.on = false;
+    }
+    function catDraw() {
+      if (!CAT.on) return;
+      var name = CAT.state === 'walk' ? (Math.floor(frame / 3) % 2 ? 'walk1' : 'walk0') : CAT.state;
+      var sp = cached('cat' + name + (CAT.dir < 0 ? 'L' : 'R'), function () { return pixSprite(CAT_ROWS[name], CAT_PAL, true, CAT.dir < 0); });
+      var y = CAT.front ? LH - 5 : yL + 1;
+      blit(sp.c, Math.round(CAT.x), y - sp.h);
+      if (CAT.state === 'sleep' && frame % 60 < 40) blit(icon('z').c, Math.round(CAT.x) + 12, y - sp.h - 6 - Math.floor((frame % 60) / 10));
+    }
+
+    var BIRDS = [];
+    function perches() {
+      return [[X(78), yU - 21], [X(90), yU - 27], [X(108), yU - 21], [X(260), PEAK - 1], [X(240), PEAK + 7], [X(420), yL - 63], [X(450), yL - 63], [X(336), PEAK + 5]];
+    }
+    function birdStep() {
+      var sky = skyPeriod(), w = wcat();
+      if (BIRDS.length < 4 && sky !== 'night' && w !== 'rain' && Math.random() < 1 / 420) {
+        var left = Math.random() < 0.5, b = { x: left ? -8 : LW + 8, y: 30 + Math.random() * 90, vx: (left ? 1 : -1) * (0.9 + Math.random() * 0.6), state: 'fly', t: 0, ph: Math.random() * 6 };
+        if (Math.random() < 0.45) { var pr = perches(); b.perch = pr[Math.floor(Math.random() * pr.length)]; }
+        BIRDS.push(b);
+      }
+      for (var i = BIRDS.length - 1; i >= 0; i--) {
+        var bd = BIRDS[i]; bd.t++;
+        if (bd.state === 'fly') {
+          bd.x += bd.vx; bd.y += Math.sin(bd.t * 0.15 + bd.ph) * 0.4;
+          if (bd.perch && Math.abs(bd.x - bd.perch[0]) < 30) bd.state = 'land';
+          if (bd.x < -20 || bd.x > LW + 20) BIRDS.splice(i, 1);
+        } else if (bd.state === 'land') {
+          bd.x += (bd.perch[0] - bd.x) * 0.08; bd.y += (bd.perch[1] - 5 - bd.y) * 0.08;
+          if (Math.abs(bd.x - bd.perch[0]) < 0.6 && Math.abs(bd.y - bd.perch[1] + 5) < 0.6) { bd.state = 'sit'; bd.t = 0; bd.stay = rnd(240, 900); bd.x = bd.perch[0]; bd.y = bd.perch[1] - 5; }
+        } else if (bd.state === 'sit') {
+          if (bd.t > bd.stay) { bd.state = 'leave'; bd.vx = Math.random() < 0.5 ? -1.3 : 1.3; }
+        } else {
+          bd.x += bd.vx; bd.y -= 0.7;
+          if (bd.y < -10 || bd.x < -20 || bd.x > LW + 20) BIRDS.splice(i, 1);
+        }
+      }
+    }
+    function birdDraw() {
+      for (var i = 0; i < BIRDS.length; i++) {
+        var b = BIRDS[i], fl = b.vx < 0, nm = b.state === 'sit' ? 'sit' : (Math.floor((frame + i * 3) / 3) % 2 ? 'up' : 'down');
+        if (b.state === 'sit' && (frame + i * 7) % 70 < 8) nm = 'sit';
+        var sp = cached('bird' + nm + (fl ? 'L' : 'R'), function () { return pixSprite(BIRD_ROWS[nm], BIRD_PAL, nm === 'sit', fl); });
+        blit(sp.c, Math.round(b.x) - 3, Math.round(b.y));
+      }
+    }
+
+    /* =================== ARABA VE BİSİKLET =================== */
+    function carStep() {
+      if (CAR.state === 'out') { CAR.off += 1.3; if (CAR.off >= 140) { CAR.off = 140; CAR.state = 'away'; } }
+      if (CAR.state === 'in') { CAR.off -= 1.3; if (CAR.off <= 0) { CAR.off = 0; CAR.state = 'home'; } }
+      if (BIKE.state === 'out') { BIKE.x += 1.6; if (BIKE.x > LW + 50) BIKE.state = 'away'; }
+      if (BIKE.state === 'back') { if (BIKE.x > X(436) + 60) BIKE.x = Math.min(BIKE.x, LW + 50); BIKE.x -= 1.6; if (BIKE.x <= X(436)) { BIKE.state = 'home'; BIKE.rider = null; } }
+    }
+    function carDraw() {
+      var x = X(408) + Math.round(CAR.off), y = yL - 2, old = G2;
+      G2 = ctx;
+      var body = '#b3262e', dark = '#7d1a20', light = '#d9434b';
+      fr(x + 2, y - 14, 56, 9, body); fr(x + 2, y - 14, 56, 1, light); fr(x + 2, y - 6, 56, 1, dark);
+      fr(x + 13, y - 22, 30, 8, body); fr(x + 14, y - 23, 28, 1, light);
+      fr(x + 15, y - 21, 12, 6, '#9fd0ef'); fr(x + 29, y - 21, 12, 6, '#9fd0ef'); fr(x + 28, y - 21, 1, 6, dark);
+      fr(x + 56, y - 12, 2, 3, '#fff59d'); fr(x + 2, y - 12, 2, 3, '#ff5d5d');
+      fr(x + 26, y - 11, 4, 1, dark); fr(x + 42, y - 11, 4, 1, dark);
+      /* Yolcular */
+      var heads = [];
+      for (var i = 0; i < chars.length; i++) if (chars[i].inCar) heads.push(chars[i].id);
+      for (i = 0; i < heads.length; i++) {
+        var hx = x + (heads[i] === 'okan' ? 33 : 20), p = PAL[heads[i]];
+        fr(hx, y - 19, 5, 4, p.skin); fr(hx, y - 21, 5, 2, p.hair);
+        if (heads[i] === 'filiz') fr(hx - 1, y - 20, 2, 5, p.hair);
+      }
+      wheel(x + 13, y - 3); wheel(x + 46, y - 3);
+      G2 = old;
+    }
+    function wheel(cx, cy) {
+      disc(cx, cy, 5, '#1e1e22'); disc(cx, cy, 3, '#5a5a62'); fr(cx - 1, cy - 1, 2, 2, '#c9c9cf');
+      fr(cx + (frame % 4 < 2 ? 2 : -2), cy, 1, 1, '#c9c9cf');
+    }
+    function garageDoorDraw() {
+      var open = CAR.state !== 'home' || BIKE.state !== 'home', old = G2; G2 = ctx;
+      if (open) fr(X(476), yL - 58, 4, 8, '#c9c9cf');
+      else { fr(X(476), yL - 58, 4, 55, '#c9c9cf'); for (var y = yL - 56; y < yL - 3; y += 5) fr(X(476), y, 4, 1, '#a0a0a8'); }
+      G2 = old;
+    }
+    function bikeAt(bx, yb, fl) {
+      var old = G2; G2 = ctx;
+      function m(dx) { return fl ? bx + 38 - dx : bx + dx; }
+      G2.strokeStyle = '#2b2b30'; G2.lineWidth = k;
+      ringC(m(5), yb - 8, 8); ringC(m(33), yb - 8, 8);
+      G2.strokeStyle = '#c0392b'; G2.lineWidth = k * 1.3;
+      seg(m(5), yb - 8, m(18), yb - 10); seg(m(18), yb - 10, m(14), yb - 21); seg(m(14), yb - 20, m(5), yb - 8);
+      seg(m(14), yb - 21, m(29), yb - 22); seg(m(18), yb - 10, m(29), yb - 20); seg(m(29), yb - 23, m(33), yb - 8);
+      fr(Math.min(m(10), m(16)), yb - 23, 6, 2, '#1e1e22'); fr(m(29), yb - 25, 1, 3, '#1e1e22'); fr(Math.min(m(28), m(33)), yb - 26, 5, 1, '#1e1e22');
+      G2 = old;
+    }
+    function ringC(cx, cy, r) { G2.beginPath(); G2.arc((cx + 0.5) * k, (cy + 0.5) * k, r * k, 0, 2 * Math.PI); G2.stroke(); }
+    function bikeWallDraw() {
+      if (BIKE.state !== 'home') return;
+      var old = G2; G2 = ctx;
+      G2.strokeStyle = '#2b2b30'; G2.lineWidth = k * 0.8;
+      ringC(X(418), yL - 40, 7); ringC(X(444), yL - 40, 7);
+      G2.strokeStyle = '#c0392b'; G2.lineWidth = k * 1.2;
+      seg(X(418), yL - 40, X(429), yL - 42); seg(X(429), yL - 42, X(426), yL - 51); seg(X(426), yL - 51, X(439), yL - 51); seg(X(439), yL - 51, X(444), yL - 40); seg(X(429), yL - 42, X(439), yL - 49);
+      fr(X(429), yL - 57, 1, 6, '#555'); fr(X(436), yL - 57, 1, 6, '#555');
+      G2 = old;
+    }
+
+    /* =================== ÇİZİM =================== */
     function blit(cvs, x, y) { ctx.drawImage(cvs, Math.round(x) * k, Math.round(y) * k); }
     function frm(x, y, w, h, col) { ctx.fillStyle = col; ctx.fillRect(x * k, y * k, w * k, h * k); }
     var ICONS = {
@@ -1363,151 +1871,212 @@
       z: { pal: { a: '#7d8ff0' }, rows: ['aaaa', '..a.', '.a..', 'aaaa'] },
       note: { pal: { a: '#2b1b14' }, rows: ['..aaa', '..a.a', '..a..', '..a..', 'aaa..', 'aaa..'] }
     };
-    var iconCv = {};
-    function icon(n) {
-      if (iconCv[n + k]) return iconCv[n + k];
-      var d = ICONS[n], G = new Grid(d.rows[0].length, d.rows.length);
-      for (var y = 0; y < d.rows.length; y++) for (var x = 0; x < d.rows[y].length; x++) { var ch = d.rows[y].charAt(x); if (ch !== '.') G.put(x, y, d.pal[ch]); }
-      iconCv[n + k] = { c: G.toCanvas(false), w: G.w, h: G.h };
-      return iconCv[n + k];
+    function icon(n) { return cached('icon' + n, function () { return pixSprite(ICONS[n].rows, ICONS[n].pal, false, false); }); }
+    function wrapText(text, maxW) {
+      var words = text.split(' '), lines = [], cur = '';
+      for (var i = 0; i < words.length; i++) {
+        var t = cur ? cur + ' ' + words[i] : words[i];
+        if (cur && ctx.measureText(t).width / k > maxW) { lines.push(cur); cur = words[i]; } else cur = t;
+      }
+      if (cur) lines.push(cur);
+      return lines;
     }
     function drawBubble(cx, bottom, b) {
       if (b.kind === 'z') {
-        var a = 40 - b.ttl, z = icon('z');
+        var a = 48 - b.ttl, z = icon('z');
         blit(z.c, cx + 6 + Math.floor(a / 8), bottom - 4 - Math.floor(a / 3));
-        if (a > 12) blit(z.c, cx + 10 + Math.floor(a / 10), bottom - 10 - Math.floor(a / 4));
+        if (a > 14) blit(z.c, cx + 11 + Math.floor(a / 10), bottom - 11 - Math.floor(a / 4));
         return;
       }
-      var ic = b.kind !== 'text' ? icon(b.kind) : null, text = b.text, tw = 0, fs = 5;
-      if (text) { ctx.font = (fs * k) + 'px PS2P, "Courier New", monospace'; tw = Math.ceil(ctx.measureText(text).width / k); }
+      var ic = b.kind !== 'text' ? icon(b.kind) : null, fs = 5, lh = 7, lines = [], tw = 0, i;
+      ctx.font = (fs * k) + 'px PS2P, "Courier New", monospace';
+      if (b.text) { lines = wrapText(b.text, 104); for (i = 0; i < lines.length; i++) tw = Math.max(tw, Math.ceil(ctx.measureText(lines[i]).width / k)); }
       var iw = ic ? ic.w : 0, ih = ic ? ic.h : 0;
-      var w = tw + iw + (tw && iw ? 2 : 0) + 6, h = Math.max(text ? fs : 0, ih) + 6;
+      var th = lines.length ? lines.length * lh - 2 : 0;
+      var w = tw + iw + (tw && iw ? 3 : 0) + 8, h = Math.max(th, ih) + 8;
       var x = Math.round(cx - w / 2), y = Math.round(bottom - h - 3);
       if (x < 1) x = 1; if (x + w > LW - 1) x = LW - 1 - w;
       for (var q = 0; q < placed.length; q++) {
         var pr = placed[q];
         if (x < pr[0] + pr[2] + 1 && x + w + 1 > pr[0] && y < pr[1] + pr[3] + 2 && y + h + 2 > pr[1]) y = pr[1] - h - 3;
       }
+      if (y < 2) y = 2;
       placed.push([x, y, w, h]);
       frm(x + 1, y, w - 2, h, '#2b1b14'); frm(x, y + 1, w, h - 2, '#2b1b14');
-      frm(x + 1, y + 1, w - 2, h - 2, '#ffffff');
+      frm(x + 1, y + 1, w - 2, h - 2, '#ffffff'); frm(x + 1, y + h - 2, w - 2, 1, '#e6e0d6');
       var tx = Math.min(Math.max(Math.round(cx) - 1, x + 2), x + w - 4);
       frm(tx, y + h, 3, 1, '#2b1b14'); frm(tx + 1, y + h - 1, 1, 1, '#ffffff'); frm(tx + 1, y + h + 1, 1, 1, '#2b1b14');
-      var px = x + 3;
-      if (ic) { blit(ic.c, px, y + Math.round((h - ih) / 2)); px += iw + 2; }
-      if (text) { ctx.fillStyle = '#2b1b14'; ctx.textBaseline = 'top'; ctx.fillText(text, px * k, (y + 3.5) * k); }
+      var px = x + 4;
+      if (ic) { blit(ic.c, px, y + Math.round((h - ih) / 2)); px += iw + 3; }
+      ctx.fillStyle = '#2b1b14'; ctx.textBaseline = 'top';
+      for (i = 0; i < lines.length; i++) ctx.fillText(lines[i], px * k, (y + 4 + i * lh) * k);
     }
-    function anyAct(a) { for (var i = 0; i < chars.length; i++) if (chars[i].act === a && chars[i].state === 'do') return true; return false; }
-    function anyActs(list) { for (var i = 0; i < list.length; i++) if (anyAct(list[i])) return true; return false; }
+    function anyDo(list) {
+      for (var i = 0; i < chars.length; i++) if (chars[i].state === 'do' && list.indexOf(chars[i].act) >= 0) return chars[i];
+      return null;
+    }
+    var clouds = [[40, 30, 1], [200, 18, 0.7], [380, 40, 1.2]];
+    function glow(x, y, r, col) {
+      var g = ctx.createRadialGradient(x * k, y * k, 1, x * k, y * k, r * k);
+      g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect((x - r) * k, (y - r) * k, 2 * r * k, 2 * r * k);
+    }
+    function sitting(c) { return c.state === 'do' && /Sofa|tv|music|read|beanRead|breakfast|lunch|dinner|work|pc/.test(c.act); }
 
     function draw() {
-      var sky = skyPeriod(), wc = wcat(), night = sky === 'night';
+      var sky = skyPeriod(), wc = wcat(), night = sky === 'night', i, c;
       if (bgKey !== sky + '|' + wc + '|' + LW + 'x' + LH) { drawBg(); drawFg(); }
       ctx.imageSmoothingEnabled = false; ctx.webkitImageSmoothingEnabled = false;
       ctx.drawImage(bgCv, 0, 0);
 
-      /* Yağmur / kar (dış mekân) */
-      if (wc === 'rain' || wc === 'snow') {
-        for (var i = 0; i < 40; i++) {
-          var rx = (i * 37 + (wc === 'snow' ? frame * 0.3 : frame * 0.6)) % LW, ry = (i * 23 + frame * (wc === 'rain' ? 4 : 0.8)) % (yL - 2);
-          if (rx > X(56) && rx < X(344) && ry > yU - 92) continue;
-          frm(Math.floor(rx), Math.floor(ry), 1, wc === 'rain' ? 3 : 1, wc === 'rain' ? '#cfe0ff' : '#ffffff');
+      /* Güneş, ay, bulutlar, parlayan yıldızlar */
+      var sun = sunInfo(), moon = moonInfo();
+      if (sun && wc !== 'rain' && wc !== 'snow' && !night) {
+        var sc = sky === 'dusk' ? '#ffc070' : '#fff3a8';
+        G2 = ctx; disc(sun.x, sun.y, 8, mix(sc, '#ffffff', 0.2)); disc(sun.x, sun.y, 6, sc);
+      }
+      if (moon && sky !== 'day') { var mc = moonCanvas(moon.p); blit(mc.c, moon.x - mc.r, moon.y - mc.r); }
+      if (night && frame % 8 < 4) { var s = stars[Math.floor(frame / 8) % stars.length]; frm(s[0], s[1], 1, 1, '#ffffff'); }
+      if (wc !== 'clear') {
+        var ccol = night ? '#38436e' : sky === 'dusk' ? '#e6b6a6' : (wc === 'rain' ? '#d9dde3' : '#ffffff');
+        for (i = 0; i < clouds.length; i++) {
+          var cl = clouds[i], cxp = Math.round((cl[0] + frame * 0.04 * cl[2]) % (LW + 80)) - 40;
+          G2 = ctx; disc(cxp, cl[1], 6, ccol); disc(cxp + 9, cl[1] - 3, 8, ccol); disc(cxp + 19, cl[1], 6, ccol); frm(cxp, cl[1], 20, 6, ccol);
         }
       }
-      /* TV ekranı */
-      if (anyAct('tv')) {
+      birdDraw();
+
+      /* Ekranlar ve tencere */
+      if (anyDo(['tv'])) {
         var cols = ['#5fb3f0', '#f0c05a', '#ff7b6b', '#7ed37e', '#c38cff'];
-        for (i = 0; i < 4; i++) frm(X(162) + i * 5, yL - 32, 5, 14, cols[(Math.floor(frame / 10) + i) % cols.length]);
-        frm(X(164), yL - 26, 6, 6, '#ffffff');
+        for (i = 0; i < 4; i++) frm(X(240) + i * 5, yL - 38, 5, 17, cols[(Math.floor(frame / 10) + i) % cols.length]);
+        frm(X(244), yL - 31, 6, 6, '#ffffff');
       }
-      /* Bilgisayar ekranı */
-      var pcOn = anyActs(['work', 'pc']);
+      /* Resim sehpasındaki tuval: Filiz resim yaptıkça dolar */
+      var painter = anyDo(['paint']);
+      var prog = painter ? Math.min(1, painter.t / 2400) : 1;
+      var ex = X(193);
+      frm(ex, yA - 38, 22, 18, '#f7f0e0');
+      var cw = Math.round(20 * prog);
+      if (cw > 0) {
+        frm(ex + 1, yA - 37, cw, 8, '#8fc8ea'); frm(ex + 1, yA - 29, cw, 4, '#4f9a5f'); frm(ex + 1, yA - 25, cw, 4, '#6fbf6a');
+        if (cw > 14) frm(ex + 14, yA - 35, 3, 3, '#ffd23f');
+        if (cw > 6) { frm(ex + 4, yA - 31, 3, 2, '#2f6b4c'); frm(ex + 5, yA - 33, 1, 2, '#2f6b4c'); }
+      }
 
       /* Yataktakiler */
-      var sleepers = [];
-      for (i = 0; i < chars.length; i++) if (chars[i].inBed) sleepers.push(chars[i]);
-      if (sleepers.length) {
-        for (i = 0; i < sleepers.length; i++) {
-          var sc = sleepers[i], hxp = sc.id === 'okan' ? 102 : 128;
-          blit(sprite(sc.id, 'sleepHead', 0, false), X(hxp) - 20, yU - 34);
-        }
-        G2 = ctx; blanket(ctx);
+      var inBed = [];
+      for (i = 0; i < chars.length; i++) if (chars[i].inBed) inBed.push(chars[i]);
+      if (inBed.length) {
+        for (i = 0; i < inBed.length; i++) blit(sprite(inBed[i].id, 'sleepHead', 0, false), X(inBed[i].id === 'okan' ? 203 : 234) - 20, yU - 37);
+        blanket(ctx);
       }
+      garageDoorDraw();
+      bikeWallDraw();
+      carDraw();
 
       /* Karakterler */
       for (i = 0; i < chars.length; i++) {
-        var c = chars[i];
-        if (c.inBed) continue;
-        var fo = frameOf(c), cvs = sprite(c.id, fo.key, fo.f || 0, !!fo.flip);
-        var cx = X(c.x), wy = walkY(c);
-        if (fo.key === 'ride') blit(cvs, X(19) - 3, yL - 54);
-        else blit(cvs, cx - 20, wy - FEET);
+        c = chars[i];
+        if (c.inBed || c.inCar) continue;
+        if (c.biking) {
+          if (BIKE.state === 'away') continue;
+          var bfl = BIKE.state === 'back', bx0 = Math.round(BIKE.x) - 18;
+          bikeAt(bx0, yL, bfl);
+          blit(sprite(c.id, 'ride', frame % 8, bfl), bfl ? bx0 + 2 : bx0 - 3, yL - 54);
+          continue;
+        }
+        var fo = frameOf(c), wy = walkY(c);
+        if (fo.lie) { blit(sprite(c.id, fo.key, 0, false), X(12), yL - 66); G2 = ctx; hammockCloth(ctx, sky); continue; }
+        var cvs = sprite(c.id, fo.key, fo.f || 0, !!fo.flip);
+        blit(cvs, X(c.x) - 20, wy - FEET);
       }
+      catDraw();
 
       /* Ön plan */
       ctx.drawImage(fgCv, 0, 0);
-      if (pcOn) { frm(X(271), yU - 37, 14, 13, '#9fd0ff'); for (i = 0; i < 4; i++) frm(X(273), yU - 35 + i * 3, 6 + ((frame / 4 + i) % 4), 1, '#3d6fb8'); }
-      else frm(X(271), yU - 37, 14, 13, '#2c3440');
-      /* Yemek masasında tabaklar */
-      var meal = null;
-      for (i = 0; i < chars.length; i++) if (chars[i].state === 'do' && /breakfast|lunch|dinner/.test(chars[i].act)) meal = chars[i].act;
+      var pcOn = anyDo(['work', 'pc']);
+      if (pcOn) { frm(X(319), yU - 39, 16, 14, '#9fd0ff'); for (i = 0; i < 4; i++) frm(X(321), yU - 37 + i * 3, 6 + ((Math.floor(frame / 4) + i) % 5), 1, '#3d6fb8'); }
+      else frm(X(319), yU - 39, 16, 14, '#2c3440');
+      var meal = anyDo(['breakfast', 'lunch', 'dinner']);
       if (meal) {
-        frm(X(203), yL - 22, 9, 1, '#ffffff'); frm(X(220), yL - 22, 9, 1, '#ffffff');
-        if (meal === 'breakfast') {
-          frm(X(205), yL - 25, 5, 3, '#c98a52'); frm(X(206), yL - 24, 3, 1, '#a86b3c');
-          frm(X(213), yL - 26, 2, 4, '#e2483a'); frm(X(213), yL - 27, 2, 1, '#ffffff');
-          frm(X(217), yL - 26, 2, 4, '#e2483a'); frm(X(217), yL - 27, 2, 1, '#ffffff');
-          frm(X(222), yL - 24, 5, 2, '#fff59d'); frm(X(222), yL - 25, 2, 1, '#6a9a3a');
+        var mm = meal.act;
+        frm(X(272), yL - 23, 9, 1, '#ffffff'); frm(X(289), yL - 23, 9, 1, '#ffffff');
+        if (mm === 'breakfast') {
+          frm(X(273), yL - 26, 5, 3, '#c98a52'); frm(X(274), yL - 25, 3, 1, '#a86b3c');
+          frm(X(282), yL - 27, 2, 4, '#e2483a'); frm(X(282), yL - 28, 2, 1, '#ffffff');
+          frm(X(286), yL - 27, 2, 4, '#e2483a'); frm(X(286), yL - 28, 2, 1, '#ffffff');
+          frm(X(291), yL - 25, 5, 2, '#fff59d'); frm(X(291), yL - 26, 2, 1, '#6a9a3a');
         } else {
-          frm(X(204), yL - 24, 6, 2, meal === 'dinner' ? '#c0623a' : '#e8b04a');
-          frm(X(221), yL - 24, 6, 2, meal === 'dinner' ? '#c0623a' : '#e8b04a');
-          frm(X(215), yL - 27, 2, 5, '#bfe3ff');
+          frm(X(273), yL - 25, 6, 2, mm === 'dinner' ? '#c0623a' : '#e8b04a');
+          frm(X(290), yL - 25, 6, 2, mm === 'dinner' ? '#c0623a' : '#e8b04a');
+          frm(X(284), yL - 28, 2, 5, '#bfe3ff');
+        }
+      }
+      if (anyDo(['cook'])) {
+        frm(X(326), yL - 28, 8, 4, '#5a5a62'); frm(X(326), yL - 28, 8, 1, '#8a8a92');
+        if (frame % 12 < 6) { frm(X(327), yL - 31, 1, 2, '#ffffff'); frm(X(330), yL - 33, 1, 2, '#ffffff'); }
+        else { frm(X(328), yL - 32, 1, 2, '#ffffff'); frm(X(331), yL - 31, 1, 2, '#ffffff'); }
+      }
+
+      /* Yağmur / kar */
+      if (wc === 'rain' || wc === 'snow') {
+        for (i = 0; i < 70; i++) {
+          var rx = (i * 37 + (wc === 'snow' ? frame * 0.3 : frame * 0.6)) % LW, ry = (i * 23 + frame * (wc === 'rain' ? 4 : 0.8)) % (yL - 2);
+          if (rx > X(104) && rx < X(416) && ry > PEAK + Math.abs(rx - X(260)) * 0.4 - 10) continue;
+          if (rx > X(400) && rx < X(480) && ry > yL - 62) continue;
+          frm(Math.floor(rx), Math.floor(ry), 1, wc === 'rain' ? 3 : 1, wc === 'rain' ? '#cfe0ff' : '#ffffff');
         }
       }
 
-      /* Işık ve karanlık */
+      /* Işık */
       var asleep = 0;
       for (i = 0; i < chars.length; i++) if (chars[i].inBed) asleep++;
-      var allAsleep = asleep === chars.length;
-      var dark = night ? (allAsleep ? 0.58 : 0.34) : sky === 'dusk' ? 0.12 : 0;
+      var allAsleep = chars.length && asleep === chars.length;
+      var dark = night ? (allAsleep ? 0.56 : 0.4) : sky === 'dusk' ? 0.12 : 0;
       if (dark) { ctx.fillStyle = 'rgba(8,10,35,' + dark + ')'; ctx.fillRect(0, 0, cv.width, cv.height); }
+      if (moon && night) glow(moon.x, moon.y, 26, 'rgba(240,240,210,0.18)');
       if (sky !== 'day' && !allAsleep) {
-        glow(X(152), yL - 44, 40, 'rgba(255,214,120,0.32)');
-        glow(X(216), yU + 25, 30, 'rgba(255,214,120,0.28)');
-        if (anyActs(['read'])) glow(X(237), yU - 44, 30, 'rgba(255,230,160,0.35)');
-        if (pcOn) glow(X(278), yU - 30, 24, 'rgba(150,200,255,0.30)');
-        if (anyAct('tv')) glow(X(172), yL - 26, 34, 'rgba(140,190,255,0.30)');
-        if (anyAct('yawn')) { glow(X(82), yU - 22, 18, 'rgba(255,200,120,0.35)'); glow(X(148), yU - 22, 18, 'rgba(255,200,120,0.35)'); }
+        glow(X(162), yL - 48, 40, 'rgba(255,214,120,0.30)');
+        glow(X(285), yU + 28, 34, 'rgba(255,214,120,0.28)');
+        glow(X(260), PEAK + 40, 60, 'rgba(255,200,140,0.16)');
+        glow(X(180), yU - 26, 22, 'rgba(255,200,120,0.28)'); glow(X(258), yU - 26, 22, 'rgba(255,200,120,0.28)');
+        if (pcOn) glow(X(326), yU - 32, 26, 'rgba(150,200,255,0.30)');
+        if (anyDo(['tv'])) glow(X(250), yL - 30, 36, 'rgba(140,190,255,0.30)');
+        glow(X(98), yU - 52, 18, 'rgba(255,220,150,0.22)');
       }
 
       /* Balonlar */
       placed = [];
       for (i = 0; i < chars.length; i++) {
         c = chars[i];
-        if (!c.bubble) continue;
-        if (c.inBed) drawBubble(X(c.id === 'okan' ? 102 : 128), yU - 30, c.bubble);
-        else if (c.act === 'bike' && c.state === 'do') drawBubble(X(44), yL - 56, c.bubble);
-        else {
-          var sit = /Sofa|tv|music|read|breakfast|lunch|dinner|work|pc/.test(c.act) && c.state === 'do';
-          drawBubble(X(c.x), walkY(c) - (sit ? 44 : 52), c.bubble);
-        }
+        if (!c.bubble || c.inCar) continue;
+        if (c.biking) { if (BIKE.state !== 'away') drawBubble(Math.round(BIKE.x), yL - 58, c.bubble); continue; }
+        if (c.inBed) { drawBubble(X(c.id === 'okan' ? 203 : 234), yU - 34, c.bubble); continue; }
+        var fo2 = frameOf(c);
+        if (fo2.lie) { drawBubble(X(22), yL - 30, c.bubble); continue; }
+        if (c.act === 'lounge' && c.state === 'do') { drawBubble(X(c.x) - 6, yL - 36, c.bubble); continue; }
+        drawBubble(X(c.x), walkY(c) - (sitting(c) ? 46 : 54), c.bubble);
+      }
+      if (CAT.on && CAT.say && CAT.say.ttl-- > 0) drawBubble(Math.round(CAT.x) + 8, (CAT.front ? LH - 5 : yL + 1) - 12, CAT.say);
+      if (CAR.state !== 'home' && CAR.state !== 'away') {
+        var rider = null; for (i = 0; i < chars.length; i++) if (chars[i].inCar) rider = chars[i];
+        if (rider && rider.bubble) drawBubble(X(438) + Math.round(CAR.off), yL - 26, rider.bubble);
       }
     }
-    function glow(x, y, r, col) {
-      var g = ctx.createRadialGradient(x * k, y * k, 1, x * k, y * k, r * k);
-      g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g; ctx.fillRect((x - r) * k, (y - r) * k, 2 * r * k, 2 * r * k);
-    }
 
+    /* =================== DÖNGÜ =================== */
     function loop() {
       frame++;
+      if (bikeDay !== dayKey()) { bikeDay = dayKey(); bikeDone = false; }
       for (var i = 0; i < chars.length; i++) stepChar(chars[i]);
+      carStep(); catStep(); birdStep();
       draw();
     }
     function setupChars() {
       var ids = who === 'ikisi' ? ['okan', 'filiz'] : [who === 'kadin' ? 'filiz' : 'okan'];
-      chars = [];
-      for (var i = 0; i < ids.length; i++) chars.push(newChar(ids[i], i));
+      chars = []; CAR.state = 'home'; CAR.off = 0; BIKE.state = 'home'; BIKE.rider = null;
+      for (var i = 0; i < ids.length; i++) chars.push(newChar(ids[i]));
       for (i = 0; i < chars.length; i++) setAct(chars[i], desired(chars[i]), true);
     }
     function startScene() {
@@ -1525,26 +2094,43 @@
       clearInterval(timer); timer = null;
       cv.style.display = 'none';
     }
+
+    /* Dokunma: karakter konuşur, kedi miyavlar, kuş uçar */
     function hit(px, py) {
       if (!running) return false;
-      var lx = px / P, ly = py / P;
-      for (var i = 0; i < chars.length; i++) {
-        var c = chars[i];
-        if (c.inBed) {
-          var hxp = X(c.id === 'okan' ? 102 : 128);
-          if (Math.abs(lx - hxp) < 10 && ly > yU - 34 && ly < yU - 8) { say(c, 'text', 'Şşş… uyuyorum', 30); return true; }
-          continue;
-        }
-        var cx = c.act === 'bike' && c.state === 'do' ? X(40) : X(c.x), wy = walkY(c);
-        if (Math.abs(lx - cx) < 10 && ly > wy - 52 && ly < wy + 2) {
-          if (c.state === 'do' && c.act !== 'gaze' && c.act !== 'wake' && c.act !== 'coffeeK' && c.act !== 'coffeeB') say(c, 'heart', 'Ben ' + NAME[c.id] + '!', 30);
-          else { c.waveT = 24; c.t = 0; say(c, 'heart', 'Merhaba, ben ' + NAME[c.id] + '!', 30); }
-          return true;
-        }
+      var lx = px / P, ly = py / P, i, c;
+      for (i = 0; i < chars.length; i++) {
+        c = chars[i];
+        var cx, top, bot;
+        if (c.inCar) continue;
+        if (c.inBed) { cx = X(c.id === 'okan' ? 203 : 234); top = yU - 36; bot = yU - 10; }
+        else if (c.biking) { if (BIKE.state === 'away') continue; cx = BIKE.x; top = yL - 52; bot = yL; }
+        else if (frameOf(c).lie) { cx = X(30); top = yL - 34; bot = yL - 12; }
+        else { cx = X(c.x); var wy = walkY(c); top = wy - 52; bot = wy + 2; }
+        if (Math.abs(lx - cx) < 12 && ly > top && ly < bot) { talk(c); return true; }
+      }
+      if (CAT.on) {
+        var cy = CAT.front ? LH - 5 : yL + 1;
+        if (lx > CAT.x - 2 && lx < CAT.x + 18 && ly > cy - 16 && ly < cy + 2) { CAT.say = { kind: 'heart', text: 'Miyav!', ttl: 32 }; return true; }
+      }
+      for (i = 0; i < BIRDS.length; i++) {
+        var b = BIRDS[i];
+        if (b.state === 'sit' && Math.abs(lx - b.x) < 8 && Math.abs(ly - b.y - 3) < 8) { b.state = 'leave'; b.vx = Math.random() < 0.5 ? -1.4 : 1.4; return true; }
       }
       return false;
     }
-    window.addEventListener('resize', function () { if (running) { layout(); } });
+    function talk(c) {
+      if (c.inBed) { say(c, 'text', pick(['Şşş… uyuyorum', 'Zzz… beş dakika daha…', 'Rüyamda ormandaydım…']), 40); return; }
+      var L = talkLines(c), idx = c.talkIdx % L.length;
+      c.talkIdx++;
+      var line = L[idx];
+      say(c, idx === 2 ? 'heart' : 'text', line, 64);
+      c.talkAt = frame + 600;
+      if (!c.state || c.state === 'do') { if (!sitting(c) && !c.biking && c.act !== 'hammock' && c.act !== 'lounge' && c.act !== 'paint' && c.act !== 'scope') { c.waveT = 20; } }
+      var o = otherChar(c);
+      if (idx === 2 && o && !o.inBed && !o.inCar && !(o.biking && BIKE.state === 'away')) o.pending = { at: frame + 20, kind: 'heart', text: pick(REPLY[o.id]) };
+    }
+    window.addEventListener('resize', function () { if (running) layout(); });
 
     return {
       start: startScene,
@@ -1552,7 +2138,7 @@
       hit: hit,
       setWeather: function (c) { wcode = c; },
       setWho: function (w) { if (w !== who) { who = w; if (running) setupChars(); } },
-      debug: function () { return { chars: chars, setAct: setAct, sprite: sprite, k: function () { return k; } }; }
+      debug: function () { return { chars: chars, setAct: setAct, sprite: sprite, k: function () { return k; }, CAT: CAT, catSpawn: catSpawn, BIRDS: BIRDS, CAR: CAR, BIKE: BIKE, moon: moonInfo, phase: moonPhase }; }
     };
   })();
   window.__saat = Scene;
@@ -1697,7 +2283,7 @@
 
     /* Yazı tipi ve boyutlar */
     var fk = fontKey(), F = FONTS[fk];
-    var factor = S.mode === 'photo' ? 0.5 : S.mode === 'char' ? 0.36 : 1;
+    var factor = S.mode === 'photo' ? 0.5 : S.mode === 'char' ? 0.31 : 1;
     if (S.style === 'flip') factor *= 0.82;
     if (S.style === 'fallout' && S.mode === 'clock') factor *= 0.85;
     var t = $('time'), d = $('date'), w = $('weather'), x = $('extra');
@@ -1705,7 +2291,7 @@
     t.style.fontSize = (F[4] * factor) + 'vw';
     var small = F[2] || F[1];
     var dw = fk === 'thin' ? 300 : F[3] === 700 && fk !== 'mono' ? 500 : F[3];
-    var ds = 3.6 * F[5] * (S.mode === 'clock' ? 1 : S.mode === 'char' ? 0.55 : 0.75);
+    var ds = 3.6 * F[5] * (S.mode === 'clock' ? 1 : S.mode === 'char' ? 0.5 : 0.75);
     d.style.fontFamily = w.style.fontFamily = x.style.fontFamily = small;
     d.style.fontWeight = w.style.fontWeight = dw;
     d.style.fontSize = ds + 'vw';
