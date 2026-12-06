@@ -147,9 +147,9 @@
   /* Karakter modunda saat üstte */
   body.m-char #clock {
     -webkit-box-pack: start; -webkit-justify-content: flex-start; justify-content: flex-start;
-    padding-top: 3vh;
+    padding-top: 1.5vh;
   }
-  body.m-char #clock { text-shadow: 0 3px 0 rgba(0,0,0,0.35), 0 0 16px var(--g); }
+  body.m-char #clock { text-shadow: 0 2px 0 rgba(0,0,0,0.55), 0 0 4px rgba(0,0,0,0.6), 0 0 14px var(--g); }
 
   /* ---------- Karartma ---------- */
   #dimmer {
@@ -307,7 +307,7 @@
     ['purple', '#a970ff'], ['pink', '#ff4fd8'], ['red', '#ff3b30'], ['peach', '#ffb38a'],
     ['cream', '#f5e6c4'], ['white', '#f2f2f2']
   ];
-  var WHO = [['erkek', 'Erkek'], ['kadin', 'Kadın'], ['ikisi', 'İkisi']];
+  var WHO = [['erkek', 'Okan'], ['kadin', 'Filiz'], ['ikisi', 'İkisi']];
 
   /* ---------- Ayarlar ---------- */
   var defaults = { mode: 'clock', style: 'retro', font: 'auto', theme: 'amber', bright: 100, night: 'on', interval: '60', who: 'ikisi' };
@@ -418,458 +418,419 @@
   }
 
   /* =====================================================================
-     KARAKTER SAHNESİ — piksel oda ve içinde yaşayan karakter(ler)
+     KARAKTER SAHNESİ — Okan ve Filiz'in iki katlı evi
+     Karakterler kodla, piksel piksel çiziliyor (40x56 piksel).
      ===================================================================== */
   var Scene = (function () {
     var cv = $('scene'), ctx = cv.getContext('2d');
-    var P = 6, dpr = 1, k = 6, LW = 170, LH = 128;
-    var floorY, base, bedX, tableX, tableW, winX, winY, lampX;
+    var P = 3, dpr = 1, k = 3, LW = 341, LH = 256, ox = 0, yL = 0, yU = 0;
     var bgCv = document.createElement('canvas'), bgCtx = bgCv.getContext('2d');
-    var bgKey = '';
-    var running = false, timer = null, frame = 0, lastT = 0;
-    var wcode = -1;
-    var chars = [];
-    var who = 'ikisi';
-    var SPR = {};
-    var stars = [];
-    var placed = [];
+    var fgCv = document.createElement('canvas'), fgCtx = fgCv.getContext('2d');
+    var bgKey = '', running = false, timer = null, frame = 0;
+    var wcode = -1, who = 'ikisi', chars = [], cache = {}, placed = [], stars = [], city = [];
+    var FEET = 53;
 
-    /* ---------- Piksel çizimleri ----------
-       Her satır 4'lü gruplar halinde yazıldı (boşluklar atılır). '.' = boş. */
-    function R(s) { return s.replace(/ /g, ''); }
-    function L(y, rows, x) { var o = []; for (var i = 0; i < rows.length; i++) o.push(R(rows[i])); return { y: y, x: x || 0, rows: o }; }
-    function mirrorL(l) { var o = []; for (var i = 0; i < l.rows.length; i++) o.push(l.rows[i].split('').reverse().join('')); return { y: l.y, x: l.x, rows: o }; }
-    function shiftL(l, dy) { return { y: l.y + dy, x: l.x, rows: l.rows }; }
+    /* ---------- Renk yardımcıları ---------- */
+    function rgbOf(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+    function hexOf(r, g, b) {
+      function t(v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }
+      return '#' + t(r) + t(g) + t(b);
+    }
+    function mix(a, b, f) { var A = rgbOf(a), B = rgbOf(b); return hexOf(A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f); }
+    var darkMemo = {};
+    function darken(c) { if (!darkMemo[c]) darkMemo[c] = mix(c, '#140c12', 0.66); return darkMemo[c]; }
 
-    var BASEPAL = { o: '#2b1b14', s: '#f6c9a0', S: '#dea07a', e: '#2b1b14', r: '#b5523f', m: '#f0937f', w: '#ffffff', g: '#151515', x: '#ece8e0' };
-    var PALS = {
-      erkek: { h: '#7a4423', H: '#4e2914', t: '#2d2d33', T: '#1b1b20', k: '#e8e8e8', a: '#e8742c', A: '#a84c16', b: '#6f7d3c', B: '#525e29', f: '#d8342c', F: '#9c1f1a' },
-      kadin: { h: '#6e3a22', H: '#47230f', t: '#c93a2e', T: '#962a21', k: '#e25a4c', b: '#3d6fb8', B: '#2b538f', f: '#5c3522', F: '#3c2215' }
+    /* ---------- Piksel ızgarası ---------- */
+    function Grid(w, h) { this.w = w; this.h = h; this.c = []; for (var i = 0; i < w * h; i++) this.c.push(null); }
+    Grid.prototype.put = function (x, y, col) {
+      x = Math.round(x); y = Math.round(y);
+      if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+      this.c[y * this.w + x] = col;
     };
-
-    var FACE_F = L(2, [
-      '.... oooo oooo ....',
-      '...o ssss ssss o...',
-      '..os ssss ssss so..',
-      '..os ssss ssss so..',
-      '..os sess sses so..',
-      '..os sess sses so..',
-      '..om ssss ssss mo..',
-      '..os sssr rsss so..',
-      '...o ssss ssss o...',
-      '.... oooo oooo ....'
-    ]);
-    var FACE_F_SHUT = L(2, [
-      '.... oooo oooo ....',
-      '...o ssss ssss o...',
-      '..os ssss ssss so..',
-      '..os ssss ssss so..',
-      '..os ssss ssss so..',
-      '..os eess ssee so..',
-      '..om ssss ssss mo..',
-      '..os sssr rsss so..',
-      '...o ssss ssss o...',
-      '.... oooo oooo ....'
-    ]);
-    var FACE_F_YAWN = L(2, [
-      '.... oooo oooo ....',
-      '...o ssss ssss o...',
-      '..os ssss ssss so..',
-      '..os ssss ssss so..',
-      '..os ssss ssss so..',
-      '..os eess ssee so..',
-      '..om ssss ssss mo..',
-      '..os ssso osss so..',
-      '...o ssso osss o...',
-      '.... oooo oooo ....'
-    ]);
-    var FACE_F_BORED = L(2, [
-      '.... oooo oooo ....',
-      '...o ssss ssss o...',
-      '..os ssss ssss so..',
-      '..os ssss ssss so..',
-      '..os eess ssee so..',
-      '..os sess sses so..',
-      '..om ssss ssss mo..',
-      '..os ssrr rrss so..',
-      '...o ssss ssss o...',
-      '.... oooo oooo ....'
-    ]);
-    var LEGS_FLOOR = L(21, [
-      '..ob bbbb bbbb bo..',
-      '.oxf fsss sssf fxo.',
-      '..oo oooo oooo oo..'
-    ]);
-    var HAIR_F = {
-      erkek: L(0, [
-        '.... H.HH .HH. ....',
-        '...H hHhh hhHh H...',
-        '..Hh hhhh hhhh hH..',
-        '.Hhh hhhh hhhh hhH.',
-        '.Hhh Hhhh hhHh hhH.',
-        '.Hh. h.hh .h.. hhH.',
-        '.H.. .... .... ..H.'
-      ]),
-      kadin: L(1, [
-        '.... .Hhh hhH. ....',
-        '...H hhhh hhhh H...',
-        '..Hh hhhh hhhh hH..',
-        '.Hhh hhhh hhhh hhH.',
-        '.Hhh .hhh hhh. hhH.',
-        '.Hh. .... .... .hH.',
-        '.Hh. .... .... .hH.',
-        '.Hh. .... .... .hH.',
-        '.Hh. .... .... .hH.',
-        '.HH. .... .... .HH.',
-        '..H. .... .... .H..'
-      ])
+    Grid.prototype.get = function (x, y) {
+      if (x < 0 || y < 0 || x >= this.w || y >= this.h) return null;
+      return this.c[y * this.w + x];
     };
-    var GLASSES_F = L(5, [
-      '...g ggg. .ggg g...',
-      '...g ..gg gg.. g...',
-      '...g ..g. .g.. g...',
-      '...g ggg. .ggg g...'
-    ]);
-    var BODY_F = {
-      erkek: L(12, [
-        '...o tttt tttt o...',
-        '...o ttkt tktt o...',
-        '...o ttkt tktt o...',
-        '...o tttt tttt o...',
-        '...o tttt tttt o...',
-        '...o TTTT TTTT o...'
-      ]),
-      kadin: L(12, [
-        '...o tttt tttt o...',
-        '...o tttt tttt o...',
-        '...o tttt tttt o...',
-        '...o tttt tttt o...',
-        '...o TTTT TTTT o...'
-      ])
+    Grid.prototype.rect = function (x, y, w, h, col) {
+      for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) this.put(x + i, y + j, col);
     };
-    var BAG_F = L(12, [
-      '.... .... ..a. ....',
-      '.... .... .a.. ....',
-      '.... .aaa a... ....',
-      '.... .AAA A... ....'
-    ]);
-    var ARM_L_DOWN = L(12, [
-      '.ot. .... .... ....',
-      '.ot. .... .... ....',
-      '.ot. .... .... ....',
-      '.oT. .... .... ....',
-      '.oT. .... .... ....',
-      '.os. .... .... ....',
-      '.oo. .... .... ....'
-    ]);
-    var ARM_R_DOWN = mirrorL(ARM_L_DOWN);
-    var ARM_L_UP = L(6, [
-      '.os. .... .... ....',
-      '.ot. .... .... ....',
-      '.ot. .... .... ....',
-      '.ot. .... .... ....',
-      '.ot. .... .... ....',
-      '.ot. .... .... ....',
-      '..ot .... .... ....'
-    ]);
-    var ARM_R_UP = mirrorL(ARM_L_UP);
-    var ARM_R_WAVE = L(6, [
-      '.... .... .... ..so',
-      '.... .... .... .to.',
-      '.... .... .... .to.',
-      '.... .... .... .to.',
-      '.... .... .... .to.',
-      '.... .... .... .to.',
-      '.... .... .... to..'
-    ]);
-    var LOWER_F = {
-      erkek: L(18, [
-        '...o bbbb bbbb o...',
-        '...o bbbo obbb o...'
-      ]),
-      kadin: L(17, [
-        '...o bbbb bbbb o...',
-        '..ob bbbb bbbb bo..',
-        '..oB BBBB BBBB Bo..'
-      ])
-    };
-    var LEGS_F = L(20, [
-      '.... osso osso ....',
-      '.... owwo owwo ....',
-      '...o fffo offf o...',
-      '...o xxxo oxxx o...'
-    ]);
-
-    /* Yan görünüş (sağa bakıyor) */
-    var FACE_S = L(2, [
-      '.... oooo ooo. ....',
-      '...o ssss ssss o...',
-      '...o ssss ssss so..',
-      '...o ssss ssss so..',
-      '...o ssss ssse so..',
-      '...o ssss ssse sso.',
-      '...o ssss ssms so..',
-      '...o ssss ssss ro..',
-      '.... osss ssss o...',
-      '.... .ooo oooo ....'
-    ]);
-    var HAIR_S = {
-      erkek: L(0, [
-        '.... H.HH .H.. ....',
-        '...H hHhh hhH. ....',
-        '..Hh hhhh hhhh H...',
-        '.Hhh hhhh hhhh hh..',
-        '.Hhh hhhh hhh. h...',
-        '.Hhh hhh. .... ....',
-        '.Hhh hh.. .... ....',
-        '..Hh h... .... ....',
-        '..HH .... .... ....'
-      ]),
-      kadin: L(1, [
-        '.... Hhhh hH.. ....',
-        '...H hhhh hhhh ....',
-        '..Hh hhhh hhhh hh..',
-        '..Hh hhhh hhhh h...',
-        '..Hh hhhh h.h. ....',
-        '..Hh hhh. .... ....',
-        '..Hh hhh. .... ....',
-        '..Hh hhh. .... ....',
-        '..Hh hhh. .... ....',
-        '..HH HH.. .... ....'
-      ])
-    };
-    var GLASSES_S = L(5, [
-      '.... .... .ggg g...',
-      '.... ..gg gg.. g...',
-      '.... .... .g.. g...',
-      '.... .... .ggg g...'
-    ]);
-    var BODY_S = {
-      erkek: L(12, [
-        '.... .ott tto. ....',
-        '.... ottt ttto ....',
-        '.... ottt ttto ....',
-        '.... ottt ttto ....',
-        '.... ottt ttto ....',
-        '.... oTTT TTTo ....'
-      ]),
-      kadin: L(12, [
-        '.... .ott tto. ....',
-        '.... ottt ttto ....',
-        '.... ottt ttto ....',
-        '.... ottt ttto ....',
-        '.... oTTT TTTo ....'
-      ])
-    };
-    var BAG_S = L(12, [
-      '.... ..a. .... ....',
-      '.... ...a .... ....',
-      '.... .... a... ....',
-      '.... .... aaa. ....',
-      '.... .... AAA. ....'
-    ]);
-    var ARM_S = {
-      down: L(13, [
-        '.... ..oT o... ....',
-        '.... ..oT o... ....',
-        '.... ..oT o... ....',
-        '.... ..os o... ....',
-        '.... ...o .... ....'
-      ]),
-      fwd: L(13, [
-        '.... ...o To.. ....',
-        '.... .... oTo. ....',
-        '.... .... .oTo ....',
-        '.... .... ..os o...',
-        '.... .... ...o ....'
-      ]),
-      back: L(13, [
-        '.... .oTo .... ....',
-        '.... oTo. .... ....',
-        '...o To.. .... ....',
-        '..os o... .... ....',
-        '...o .... .... ....'
-      ]),
-      reach: L(13, [
-        '.... ..oT TTTs o...',
-        '.... ..oo oooo ....'
-      ]),
-      mouth: L(10, [
-        '.... .... ..os o...',
-        '.... .... .oTo ....',
-        '.... .... oTo. ....',
-        '.... ..oT To.. ....',
-        '.... ..oo o... ....'
-      ])
-    };
-    var LEGS_S = {
-      stand: L(18, [
-        '.... .obb bbo. ....',
-        '.... .obb bbo. ....',
-        '.... ..os so.. ....',
-        '.... ..ow wo.. ....',
-        '.... ..of fffo ....',
-        '.... ..ox xxxo ....'
-      ]),
-      stride: L(18, [
-        '.... .obb bbo. ....',
-        '.... obbo obbo ....',
-        '...o sso. .oss o...',
-        '..ow wo.. ..ow wo..',
-        '.off fo.. ..of fffo',
-        '.oxx xo.. ..ox xxxo'
-      ]),
-      sit: L(18, [
-        '.... .obb bbbb o...',
-        '.... .obb bbbb bo..',
-        '.... ..oo oooo so..',
-        '.... .... ...o wo..',
-        '.... .... ...o ffo.',
-        '.... .... ...o xxo.'
-      ])
-    };
-    var SKIRT_S = {
-      stand: L(17, [
-        '.... obbb bbbo ....',
-        '...o bbbb bbbb o...',
-        '...o BBBB BBBB o...'
-      ]),
-      sit: L(17, [
-        '.... obbb bbbo ....',
-        '.... obbb bbbb bo..',
-        '.... oBBB BBBB Bo..'
-      ])
-    };
-
-    /* Simgeler */
-    var ICONS = {
-      heart: { pal: { a: '#ff4d6d', b: '#ffffff' }, rows: ['.aa.aa.', 'abaaaaa', 'aaaaaaa', '.aaaaa.', '..aaa..', '...a...'] },
-      z: { pal: { a: '#5b6ee1' }, rows: ['aaaa', '..a.', '.a..', 'aaaa'] },
-      apple: { pal: { a: '#e0302a', b: '#ffffff', g: '#3a9a3a', n: '#6b3a1a' }, rows: ['..ng.', '.aaa.', 'aabaa', 'aaaaa', '.a.a.'] },
-      note: { pal: { a: '#2b1b14' }, rows: ['..aaa', '..a.a', '..a..', '..a..', 'aaa..', 'aaa..'] },
-      dots: { pal: { a: '#2b1b14' }, rows: ['a.a.a'] },
-      excl: { pal: { a: '#e0302a' }, rows: ['a', 'a', 'a', '.', 'a'] },
-      sun: { pal: { a: '#ffd23f' }, rows: ['.a.a.', 'aaaaa', '.aaa.', 'aaaaa', '.a.a.'] }
-    };
-
-    /* ---------- Sprite üretimi ---------- */
-    function compose(layers, w, h, pal) {
-      var c = document.createElement('canvas');
-      c.width = w * k; c.height = h * k;
-      var g = c.getContext('2d');
-      var grid = [];
-      for (var y = 0; y < h; y++) { grid.push([]); for (var x = 0; x < w; x++) grid[y].push(null); }
-      for (var i = 0; i < layers.length; i++) {
-        var l = layers[i];
-        if (!l) continue;
-        for (var r = 0; r < l.rows.length; r++) {
-          var row = l.rows[r], yy = l.y + r;
-          if (yy < 0 || yy >= h) continue;
-          for (var q = 0; q < row.length; q++) {
-            var ch = row.charAt(q), xx = l.x + q;
-            if (ch === '.' || xx < 0 || xx >= w) continue;
-            grid[yy][xx] = ch;
-          }
+    Grid.prototype.ell = function (cx, cy, rx, ry, col, ymax) {
+      for (var y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+        if (ymax !== undefined && y > ymax) continue;
+        for (var x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+          var dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry;
+          if (dx * dx + dy * dy <= 1) this.put(x, y, col);
         }
       }
-      for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
-        var key = grid[y][x];
-        if (!key) continue;
-        g.fillStyle = pal[key] || BASEPAL[key] || '#ff00ff';
-        g.fillRect(x * k, y * k, k, k);
+    };
+    Grid.prototype.line = function (x0, y0, x1, y1, th, col) {
+      var d = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)), n = Math.max(1, Math.ceil(d * 2));
+      var h0 = Math.floor((th - 1) / 2);
+      for (var i = 0; i <= n; i++) {
+        var t = i / n, bx = Math.round(x0 + (x1 - x0) * t) - h0, by = Math.round(y0 + (y1 - y0) * t) - h0;
+        for (var j = 0; j < th; j++) for (var q = 0; q < th; q++) this.put(bx + q, by + j, col);
       }
-      return { c: c, w: w, h: h };
-    }
-    function flipped(sp) {
+    };
+    Grid.prototype.outline = function () {
+      var add = [];
+      for (var y = 0; y < this.h; y++) for (var x = 0; x < this.w; x++) {
+        if (this.c[y * this.w + x]) continue;
+        var n = this.get(x - 1, y) || this.get(x + 1, y) || this.get(x, y - 1) || this.get(x, y + 1);
+        if (n) add.push([x, y, darken(n)]);
+      }
+      for (var i = 0; i < add.length; i++) this.put(add[i][0], add[i][1], add[i][2]);
+    };
+    Grid.prototype.toCanvas = function (flip) {
       var c = document.createElement('canvas');
-      c.width = sp.c.width; c.height = sp.c.height;
+      c.width = this.w * k; c.height = this.h * k;
       var g = c.getContext('2d');
-      g.translate(c.width, 0); g.scale(-1, 1);
-      g.drawImage(sp.c, 0, 0);
-      return { c: c, w: sp.w, h: sp.h };
-    }
-    function buildChar(id) {
-      var pal = PALS[id], boy = id === 'erkek';
-      var hairF = HAIR_F[id], hairS = HAIR_S[id];
-      var glF = boy ? GLASSES_F : null, glS = boy ? GLASSES_S : null;
-      var bagF = boy ? BAG_F : null, bagS = boy ? BAG_S : null;
-      function front(face, armL, armR, dy) {
-        dy = dy || 0;
-        return compose([LEGS_F, LOWER_F[id], BODY_F[id], bagF, face, hairF, glF, armL, armR], 16, 24, pal);
+      for (var y = 0; y < this.h; y++) {
+        var x = 0;
+        while (x < this.w) {
+          var col = this.c[y * this.w + x];
+          if (!col) { x++; continue; }
+          var x2 = x + 1;
+          while (x2 < this.w && this.c[y * this.w + x2] === col) x2++;
+          g.fillStyle = col;
+          var dx = flip ? (this.w - x2) : x;
+          g.fillRect(dx * k, y * k, (x2 - x) * k, k);
+          x = x2;
+        }
       }
-      function side(legs, arm, shutEyes, up) {
-        var u = up || 0;
-        var lay = [legs];
-        if (!boy) lay.push(legs === LEGS_S.sit ? SKIRT_S.sit : SKIRT_S.stand);
-        lay.push(shiftL(BODY_S[id], u), bagS ? shiftL(bagS, u) : null, shiftL(arm, u), shiftL(FACE_S, u), shiftL(hairS, u), glS ? shiftL(glS, u) : null);
-        return compose(lay, 16, 24, pal);
-      }
-      var o = {};
-      o.idle = front(FACE_F, ARM_L_DOWN, ARM_R_DOWN);
-      o.blink = front(FACE_F_SHUT, ARM_L_DOWN, ARM_R_DOWN);
-      o.up = front(FACE_F, ARM_L_UP, ARM_R_UP);
-      o.yawn = front(FACE_F_YAWN, ARM_L_UP, ARM_R_UP);
-      o.waveA = front(FACE_F, ARM_L_DOWN, ARM_R_UP);
-      o.waveB = front(FACE_F, ARM_L_DOWN, ARM_R_WAVE);
-      o.danceL = front(FACE_F_SHUT, ARM_L_UP, ARM_R_DOWN);
-      o.danceR = front(FACE_F_SHUT, ARM_L_DOWN, ARM_R_UP);
-      var sideList = {
-        stand: side(LEGS_S.stand, ARM_S.down),
-        walkA: side(LEGS_S.stride, ARM_S.fwd),
-        walkB: side(LEGS_S.stand, ARM_S.down),
-        walkC: side(LEGS_S.stride, ARM_S.back),
-        sit: side(LEGS_S.sit, ARM_S.down),
-        reach: side(LEGS_S.sit, ARM_S.reach),
-        mouth: side(LEGS_S.sit, ARM_S.mouth)
-      };
-      for (var n in sideList) { o[n + 'R'] = sideList[n]; o[n + 'L'] = flipped(sideList[n]); }
-      /* Yere bağdaş kurmuş (sıkılmış), önden */
-      o.floor = compose([shiftL(BODY_F[id], 5), bagF ? shiftL(bagF, 5) : null, shiftL(ARM_L_DOWN, 4), shiftL(ARM_R_DOWN, 4),
-        LEGS_FLOOR, shiftL(FACE_F_BORED, 5), shiftL(hairF, 5), glF ? shiftL(glF, 5) : null], 16, 24, pal);
-      o.floorSigh = compose([shiftL(BODY_F[id], 5), bagF ? shiftL(bagF, 5) : null, shiftL(ARM_L_DOWN, 4), shiftL(ARM_R_DOWN, 4),
-        LEGS_FLOOR, shiftL(FACE_F_SHUT, 5), shiftL(hairF, 5), glF ? shiftL(glF, 5) : null], 16, 24, pal);
-      /* Uyurken yastıktaki baş */
-      o.sleepHead = compose([FACE_F_SHUT, hairF], 16, 12, pal);
-      return o;
+      return c;
+    };
+
+    /* ---------- Karakterler ---------- */
+    var PAL = {
+      okan: { skin: '#f0be98', skinS: '#d29a74', hair: '#3a2417', hairL: '#5d3b25', hairD: '#26160d',
+        top: '#3f72b9', topS: '#2d5590', topL: '#6497db', pants: '#5a8cbf', pantsS: '#44709d', pantsL: '#7aa6d3',
+        shoe: '#28447a', shoeS: '#1a2c4f', eye: '#2a1a14', mouth: '#a9473a', blush: '#f2a088' },
+      filiz: { skin: '#f4c8a6', skinS: '#d9a27f', hair: '#6b3e22', hairL: '#93603a', hairD: '#4a2814',
+        top: '#2b2b33', topS: '#1a1a20', topL: '#45454f', shirt: '#d3d3d6', shirtS: '#a9a9ae',
+        pants: '#94b6db', pantsS: '#7195bf', pantsL: '#bad2ec', shoe: '#222228', shoeS: '#131316',
+        eye: '#2a1a14', mouth: '#b0503f', blush: '#f2a090' }
+    };
+    var NAME = { okan: 'Okan', filiz: 'Filiz' };
+
+    function limb(G, a, th, col) {
+      var oc = darken(col);
+      G.line(a[0], a[1], a[2], a[3], th + 2, oc); G.line(a[2], a[3], a[4], a[5], th + 2, oc);
+      G.line(a[0], a[1], a[2], a[3], th, col); G.line(a[2], a[3], a[4], a[5], th, col);
     }
-    function buildIcons() {
-      var o = {};
-      for (var n in ICONS) o[n] = compose([{ y: 0, x: 0, rows: ICONS[n].rows }], ICONS[n].rows[0].length, ICONS[n].rows.length, ICONS[n].pal);
-      return o;
+    function hand(G, p, x, y) { G.rect(x - 1, y - 1, 3, 3, p.skin); G.put(x + 1, y + 1, p.skinS); }
+
+    /* Baş — önden */
+    function headF(G, p, hx, hy, s) {
+      G.rect(hx - 2, hy + 5, 4, 4, p.skinS);
+      G.ell(hx, hy, 5.7, 6.7, p.skinS);
+      G.ell(hx - 0.4, hy - 0.4, 5.3, 6.3, p.skin);
+      var e = s.eyes || 'o', sh = e === 'r' ? 1 : e === 'l' ? -1 : 0;
+      if (e === 'c') { G.rect(hx - 4, hy + 1, 2, 1, p.eye); G.rect(hx + 2, hy + 1, 2, 1, p.eye); }
+      else {
+        G.rect(hx - 4 + sh, hy, 2, 2, p.eye); G.rect(hx + 2 + sh, hy, 2, 2, p.eye);
+        G.put(hx - 4 + sh + (sh > 0 ? 1 : 0), hy, '#ffffff'); G.put(hx + 2 + sh + (sh > 0 ? 1 : 0), hy, '#ffffff');
+      }
+      G.rect(hx - 4, hy - 2, 2, 1, p.hairD); G.rect(hx + 2, hy - 2, 2, 1, p.hairD);
+      G.put(hx - 5, hy + 2, p.blush); G.put(hx + 4, hy + 2, p.blush);
+      if (s.mouth === 'o') G.rect(hx - 1, hy + 3, 2, 2, p.mouth);
+      else G.rect(hx - 1, hy + 3, 2, 1, p.mouth);
+    }
+    /* Baş — yandan (sağa bakıyor) */
+    function headS(G, p, hx, hy, s) {
+      G.rect(hx - 2, hy + 5, 4, 4, p.skinS);
+      G.ell(hx, hy, 5.2, 6.7, p.skinS);
+      G.ell(hx + 0.3, hy - 0.4, 4.8, 6.3, p.skin);
+      G.put(hx + 5, hy + 1, p.skin); G.put(hx + 5, hy + 2, p.skinS);
+      if (s.eyes === 'c') { G.rect(hx + 2, hy + 1, 2, 1, p.eye); }
+      else { G.rect(hx + 2, hy, 1, 2, p.eye); G.put(hx + 3, hy, '#ffffff'); G.put(hx + 3, hy + 1, p.eye); }
+      G.rect(hx + 2, hy - 2, 2, 1, p.hairD);
+      G.put(hx + 1, hy + 2, p.blush);
+      if (s.mouth === 'o') G.rect(hx + 3, hy + 3, 1, 2, p.mouth); else G.put(hx + 3, hy + 3, p.mouth);
     }
 
-    /* ---------- Yerleşim ---------- */
+    /* Saçlar */
+    function hairBack(G, id, p, hx, hy, view, maxY) {
+      if (id !== 'filiz') return;
+      var bottom = Math.min(hy + 22, maxY || 99);
+      for (var y = hy - 5; y <= bottom; y++) {
+        var w = 7.6 + Math.sin((y - hy) * 0.7) * 0.8 - (y > hy + 17 ? (y - hy - 17) * 1.1 : 0);
+        if (view === 'F') G.rect(Math.round(hx - w), y, Math.round(2 * w), 1, p.hairD);
+        else G.rect(Math.round(hx - 7 - Math.sin((y - hy) * 0.7) * 0.8), y, Math.round(w), 1, p.hairD);
+      }
+    }
+    function hairFront(G, id, p, hx, hy, view) {
+      var y;
+      if (id === 'okan') {
+        if (view === 'F') {
+          G.ell(hx, hy - 3, 6.9, 4.9, p.hair, hy - 3);
+          var fr = [-6, -5, -3, -2, 0, 1, 3, 4, 5];
+          for (var i = 0; i < fr.length; i++) G.put(hx + fr[i], hy - 2, p.hair);
+          G.rect(hx - 6, hy - 3, 1, 4, p.hair); G.rect(hx + 5, hy - 3, 1, 4, p.hair);
+          G.put(hx - 4, hy - 9, p.hair); G.put(hx - 1, hy - 9, p.hair); G.put(hx + 2, hy - 9, p.hair); G.put(hx - 2, hy - 10, p.hair); G.put(hx + 3, hy - 10, p.hair);
+          G.put(hx - 7, hy - 5, p.hair); G.put(hx + 6, hy - 6, p.hair);
+          G.rect(hx - 3, hy - 7, 3, 1, p.hairL); G.put(hx + 1, hy - 6, p.hairL); G.put(hx - 5, hy - 5, p.hairL); G.put(hx + 3, hy - 8, p.hairL);
+        } else {
+          G.ell(hx - 0.5, hy - 3, 6.4, 5, p.hair, hy - 3);
+          G.rect(hx - 6, hy - 3, 4, 5, p.hair); G.rect(hx - 5, hy + 2, 2, 1, p.hair);
+          G.put(hx + 3, hy - 2, p.hair); G.put(hx + 4, hy - 2, p.hair); G.put(hx + 5, hy - 3, p.hair); G.put(hx + 1, hy - 2, p.hair);
+          G.put(hx - 3, hy - 9, p.hair); G.put(hx, hy - 9, p.hair); G.put(hx + 3, hy - 8, p.hair); G.put(hx - 1, hy - 10, p.hair);
+          G.put(hx - 7, hy - 4, p.hair); G.put(hx - 7, hy - 1, p.hair);
+          G.rect(hx - 3, hy - 7, 3, 1, p.hairL); G.put(hx + 1, hy - 6, p.hairL); G.put(hx - 5, hy - 4, p.hairL);
+          G.rect(hx - 2, hy, 2, 2, p.skinS);
+        }
+      } else {
+        if (view === 'F') {
+          G.ell(hx, hy - 3, 7.1, 4.9, p.hair, hy - 3);
+          G.rect(hx - 5, hy - 2, 3, 1, p.hair); G.rect(hx + 2, hy - 2, 3, 1, p.hair);
+          G.put(hx - 5, hy - 1, p.hair); G.put(hx + 4, hy - 1, p.hair);
+          for (y = hy - 3; y <= hy + 15; y++) {
+            var s = Math.round(Math.sin(y * 0.6) * 0.7);
+            G.rect(hx - 8 + s, y, 3, 1, p.hair); G.rect(hx + 5 - s, y, 3, 1, p.hair);
+            if ((y - hy) % 4 === 0) { G.put(hx - 7 + s, y, p.hairL); G.put(hx + 6 - s, y, p.hairL); }
+          }
+          G.put(hx - 1, hy - 7, p.hairD); G.put(hx - 1, hy - 6, p.hairD);
+          G.rect(hx - 4, hy - 6, 2, 1, p.hairL); G.rect(hx + 2, hy - 6, 2, 1, p.hairL);
+        } else {
+          G.ell(hx - 0.5, hy - 3, 6.6, 5, p.hair, hy - 3);
+          G.rect(hx - 6, hy - 3, 5, 9, p.hair);
+          G.rect(hx + 2, hy - 2, 3, 1, p.hair); G.put(hx + 4, hy - 1, p.hair);
+          for (y = hy + 3; y <= hy + 14; y++) G.rect(hx - 4 + Math.round(Math.sin(y * 0.6) * 0.7), y, 3, 1, p.hair);
+          G.rect(hx - 3, hy - 7, 3, 1, p.hairL); G.put(hx - 4, hy - 1, p.hairL); G.put(hx - 3, hy + 6, p.hairL);
+        }
+      }
+    }
+
+    /* Gövde */
+    function torsoF(G, id, p, sy, hip) {
+      G.rect(14, sy, 12, 1, p.top);
+      G.rect(13, sy + 1, 14, hip - sy, p.top);
+      G.rect(24, sy + 2, 2, hip - sy - 1, p.topS);
+      G.rect(14, sy + 2, 1, hip - sy - 4, p.topL);
+      if (id === 'okan') {
+        G.rect(18, sy, 4, 1, p.skinS);
+        G.rect(17, sy + 1, 6, 1, p.topS);
+        G.rect(13, hip - 1, 14, 2, p.topS);
+      } else {
+        G.rect(17, sy, 6, hip - sy + 1, p.shirt);
+        G.rect(21, sy + 1, 2, hip - sy, p.shirtS);
+        G.rect(18, sy, 4, 1, p.skinS);
+        G.rect(16, sy + 1, 1, hip - sy - 1, p.topS); G.rect(23, sy + 1, 1, hip - sy - 1, p.topS);
+        G.rect(13, hip + 1, 4, 1, p.top); G.rect(23, hip + 1, 4, 1, p.top);
+      }
+    }
+    function torsoS(G, id, p, sy, hip, lean) {
+      if (lean) {
+        G.line(lean[0], lean[1], lean[2], lean[3], 6, p.top);
+        if (id === 'filiz') G.line(lean[0] + 3, lean[1] - 1, lean[2] + 3, lean[3], 2, p.shirt);
+        return;
+      }
+      G.rect(16, sy, 8, hip - sy + 2, p.top);
+      G.rect(16, sy, 2, hip - sy + 2, p.topS);
+      if (id === 'filiz') { G.rect(22, sy, 2, hip - sy - 1, p.shirt); G.rect(15, hip, 9, 2, p.top); }
+      else G.rect(16, hip, 8, 2, p.topS);
+    }
+    function legF(G, id, p, a) {
+      limb(G, a, 5, p.pants);
+      var fx = a[4], fy = a[5];
+      if (id === 'filiz') { G.rect(fx - 3, fy - 4, 7, 4, p.pants); G.rect(fx - 3, fy - 1, 7, 1, p.pantsL); G.put(fx + 2, fy - 4, p.pantsS); }
+      else G.rect(fx - 1, a[3] - 1, 2, 2, p.pantsL);
+      G.rect(fx - 2, fy, 5, 2, p.shoe); G.rect(fx - 2, fy + 1, 5, 1, p.shoeS);
+    }
+    function legS(G, id, p, a, back) {
+      var col = back ? p.pantsS : p.pants;
+      limb(G, a, 4, col);
+      var fx = a[4], fy = a[5];
+      if (id === 'filiz' && a[5] - a[3] > 4) { G.rect(fx - 2, fy - 3, 6, 3, col); G.rect(fx - 2, fy - 1, 6, 1, back ? p.pants : p.pantsL); }
+      G.rect(fx - 1, fy, 5, 2, back ? p.shoeS : p.shoe); G.rect(fx - 1, fy + 1, 5, 1, p.shoeS);
+    }
+    function armF(G, p, a) { limb(G, a, 3, p.top); hand(G, p, a[4], a[5]); }
+    function armS(G, p, a, back) { limb(G, a, 3, back ? p.topS : p.top); hand(G, p, a[4], a[5]); }
+
+    /* Eşyalar */
+    function mug(G, x, y, steam) {
+      G.rect(x, y, 3, 3, '#f4f4f4'); G.rect(x, y + 2, 3, 1, '#d4d4d4'); G.put(x + 3, y + 1, '#d4d4d4');
+      if (steam === 1) { G.put(x + 1, y - 2, '#eeeeee'); G.put(x, y - 4, '#eeeeee'); }
+      if (steam === 2) { G.put(x + 2, y - 2, '#eeeeee'); G.put(x + 1, y - 4, '#eeeeee'); }
+    }
+    function book(G, x, y, turn) {
+      G.rect(x, y, 10, 6, '#a8432f');
+      G.rect(x + 1, y, 4, 5, '#f6efdc'); G.rect(x + 5, y, 4, 5, '#ece2c8');
+      G.rect(x + 2, y + 1, 2, 1, '#b9ae95'); G.rect(x + 2, y + 3, 2, 1, '#b9ae95'); G.rect(x + 6, y + 2, 2, 1, '#b9ae95');
+      if (turn) G.rect(x + 4, y - 2, 3, 4, '#fbf6e9');
+    }
+    function phones(G, hx, hy) {
+      G.rect(hx - 6, hy - 8, 12, 1, '#2a2a2a'); G.put(hx - 7, hy - 7, '#2a2a2a'); G.put(hx + 6, hy - 7, '#2a2a2a');
+      G.rect(hx - 8, hy - 6, 1, 5, '#2a2a2a'); G.rect(hx + 7, hy - 6, 1, 5, '#2a2a2a');
+      G.rect(hx - 9, hy - 1, 3, 4, '#d9484f'); G.rect(hx + 6, hy - 1, 3, 4, '#d9484f');
+    }
+    function can(G, x, y, tilt, f) {
+      G.rect(x, y, 6, 5, '#4fa37a'); G.rect(x, y + 4, 6, 1, '#3b7d5c');
+      G.rect(x + 1, y - 2, 4, 1, '#2f6b4c'); G.put(x + 1, y - 1, '#2f6b4c'); G.put(x + 4, y - 1, '#2f6b4c');
+      if (tilt) {
+        G.line(x + 6, y + 2, x + 9, y + 5, 1, '#3b7d5c');
+        var d = [[10, 7], [11, 10], [10, 13], [11, 16]];
+        for (var i = 0; i < d.length; i++) if ((i + f) % 2 === 0) G.put(x + d[i][0], y + d[i][1], '#7ec8ff');
+      } else G.line(x + 6, y + 2, x + 9, y - 1, 1, '#3b7d5c');
+    }
+
+    /* ---------- Duruşlar ---------- */
+    function cp(o) { var r = {}; for (var n in o) r[n] = o[n]; return r; }
+    var FST = { view: 'F', hx: 20, hy: 13, sy: 21, hip: 37,
+      armL: [13, 23, 12, 29, 12, 34], armR: [26, 23, 27, 29, 27, 34],
+      legL: [17, 38, 17, 45, 17, 51], legR: [22, 38, 22, 45, 22, 51] };
+    var FSIT = { view: 'F', hx: 20, hy: 20, sy: 28, hip: 44, sit: true,
+      armL: [13, 30, 13, 36, 16, 42], armR: [26, 30, 26, 36, 23, 42],
+      legL: [17, 44, 17, 47, 17, 51], legR: [22, 44, 22, 47, 22, 51] };
+    var SST = { view: 'S', hx: 20, hy: 13, sy: 21, hip: 37,
+      armB: [19, 23, 19, 29, 20, 34], armF: [19, 23, 19, 29, 20, 34],
+      legB: [18, 38, 18, 45, 18, 51], legF: [20, 38, 20, 45, 20, 51] };
+    var SSIT = { view: 'S', hx: 20, hy: 19, sy: 27, hip: 43, sit: true,
+      armB: [19, 29, 21, 35, 25, 37], armF: [19, 29, 21, 35, 25, 37],
+      legB: [18, 43, 25, 43, 25, 51], legF: [20, 43, 27, 43, 27, 51] };
+    function with_(base, o) { var r = cp(base); for (var n in o) r[n] = o[n]; return r; }
+
+    var POSES = {
+      stand: function () { return FST; },
+      blink: function () { return with_(FST, { eyes: 'c' }); },
+      wave1: function () { return with_(FST, { armR: [26, 23, 29, 18, 29, 12], mouth: 'o' }); },
+      wave2: function () { return with_(FST, { armR: [26, 23, 30, 18, 31, 13], mouth: 'o' }); },
+      up: function () { return with_(FST, { armL: [13, 23, 12, 16, 14, 10], armR: [26, 23, 27, 16, 25, 10], eyes: 'c' }); },
+      yawn: function () { return with_(FST, { armL: [13, 23, 12, 16, 14, 10], armR: [26, 23, 27, 16, 25, 10], eyes: 'c', mouth: 'o' }); },
+      jackA: function () { return with_(FST, { armL: [13, 23, 9, 18, 8, 12], armR: [26, 23, 30, 18, 31, 12], legL: [17, 38, 15, 45, 13, 51], legR: [22, 38, 24, 45, 26, 51], dy: -2 }); },
+      tree: function () { return with_(FST, { armL: [13, 23, 15, 16, 18, 10], armR: [26, 23, 24, 16, 21, 10], legR: [22, 38, 27, 42, 21, 45], eyes: 'c' }); },
+      mug: function (f) { return with_(FST, { armR: [26, 23, 27, 29, 23, 30], prop: ['mug', 22, 28, f % 3], eyes: 'o' }); },
+      mugL: function (f) { return with_(FST, { armR: [26, 23, 27, 29, 23, 30], prop: ['mug', 22, 28, f % 3], eyes: 'l' }); },
+      sip: function () { return with_(FST, { armR: [26, 23, 27, 25, 22, 18], prop: ['mug', 21, 16, 0], eyes: 'c' }); },
+      sstand: function () { return SST; },
+      walk0: function () { return with_(SST, { legF: [20, 38, 23, 44, 25, 51], legB: [18, 38, 16, 45, 14, 51], armF: [19, 23, 17, 29, 15, 33], armB: [19, 23, 21, 29, 23, 33] }); },
+      walk1: function () { return with_(SST, { legF: [20, 38, 21, 45, 20, 51], legB: [18, 38, 19, 44, 18, 49], dy: -1 }); },
+      walk2: function () { return with_(SST, { legF: [20, 38, 17, 45, 15, 51], legB: [18, 38, 21, 44, 23, 51], armF: [19, 23, 21, 29, 23, 33], armB: [19, 23, 17, 29, 15, 33] }); },
+      walk3: function () { return with_(SST, { legF: [20, 38, 21, 44, 20, 49], legB: [18, 38, 19, 45, 18, 51], dy: -1 }); },
+      water0: function () { return with_(SST, { armF: [19, 23, 22, 28, 25, 30], prop: ['can', 25, 29, 0, 0] }); },
+      water1: function (f) { return with_(SST, { armF: [19, 23, 22, 28, 25, 31], prop: ['can', 25, 30, 1, f] }); },
+      sitRest: function () { return FSIT; },
+      sitBlink: function () { return with_(FSIT, { eyes: 'c' }); },
+      read0: function () { return with_(FSIT, { armL: [13, 30, 14, 37, 16, 37], armR: [26, 30, 25, 37, 23, 37], prop: ['book', 15, 33, 0], eyes: 'c' }); },
+      read1: function () { return with_(FSIT, { armL: [13, 30, 14, 37, 16, 37], armR: [26, 30, 25, 37, 23, 37], prop: ['book', 15, 33, 1], eyes: 'c' }); },
+      tv: function () { return with_(FSIT, { eyes: 'r' }); },
+      tvLaugh: function () { return with_(FSIT, { eyes: 'c', mouth: 'o', dy: -1 }); },
+      sitMug: function (f) { return with_(FSIT, { armR: [26, 30, 26, 36, 23, 37], prop: ['mug', 22, 35, f % 3], eyes: 'r' }); },
+      sitSip: function () { return with_(FSIT, { armR: [26, 30, 26, 32, 22, 25], prop: ['mug', 21, 23, 0], eyes: 'c' }); },
+      music0: function () { return with_(FSIT, { eyes: 'c', phones: true }); },
+      music1: function () { return with_(FSIT, { eyes: 'c', phones: true, dy: 1, mouth: 'o' }); },
+      ssit: function () { return SSIT; },
+      type0: function () { return with_(SSIT, { armB: [19, 29, 22, 35, 27, 35], armF: [19, 29, 23, 35, 28, 33] }); },
+      type1: function () { return with_(SSIT, { armB: [19, 29, 22, 35, 27, 33], armF: [19, 29, 23, 35, 28, 35] }); },
+      eat0: function () { return with_(SSIT, { armB: [19, 29, 22, 35, 27, 35], armF: [19, 29, 23, 35, 28, 35] }); },
+      eat1: function () { return with_(SSIT, { armB: [19, 29, 22, 35, 27, 35], armF: [19, 29, 24, 32, 23, 23], mouth: 'o' }); }
+    };
+
+    function drawFigure(G, id, s) {
+      var p = PAL[id], dy = s.dy || 0;
+      var hy = s.hy + dy, sy = s.sy + dy, hip = s.hip + dy;
+      function sh(a) { return [a[0], a[1] + dy, a[2], a[3] + dy, a[4], a[5] + (s.sit ? 0 : dy)]; }
+      var hx = s.hx;
+      if (s.view === 'F') {
+        hairBack(G, id, p, hx, hy, 'F', hip - 2);
+        G.rect(15, hip - 1, 10, 3, p.pants);
+        legF(G, id, p, sh(s.legL)); legF(G, id, p, sh(s.legR));
+        torsoF(G, id, p, sy, hip);
+        armF(G, p, sh(s.armL)); armF(G, p, sh(s.armR));
+        headF(G, p, hx, hy, s);
+        hairFront(G, id, p, hx, hy, 'F');
+        if (s.phones) phones(G, hx, hy);
+      } else {
+        hairBack(G, id, p, hx, hy, 'S', hip - 2);
+        armS(G, p, sh(s.armB), true);
+        legS(G, id, p, sh(s.legB), true);
+        legS(G, id, p, sh(s.legF), false);
+        torsoS(G, id, p, sy, hip, s.lean);
+        headS(G, p, hx, hy, s);
+        hairFront(G, id, p, hx, hy, 'S');
+        if (s.armF) armS(G, p, sh(s.armF), false);
+      }
+      if (s.prop) {
+        var q = s.prop;
+        if (q[0] === 'mug') mug(G, q[1], q[2] + dy, q[3]);
+        if (q[0] === 'book') book(G, q[1], q[2] + dy, q[3]);
+        if (q[0] === 'can') can(G, q[1], q[2] + dy, q[3], q[4]);
+      }
+    }
+
+    /* Bisiklet sürüş duruşu — pedal açısına göre bacaklar */
+    function ikKnee(hx, hy, fx, fy, L1, L2) {
+      var dx = fx - hx, dy = fy - hy, d = Math.sqrt(dx * dx + dy * dy);
+      if (d > L1 + L2 - 0.1) d = L1 + L2 - 0.1;
+      var a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+      var bx = hx + a * dx / d, by = hy + a * dy / d, px = -dy / d, py = dx / d;
+      if (px < 0) { px = -px; py = -py; }
+      return [Math.round(bx + h * px), Math.round(by + h * py)];
+    }
+    function rideFigure(G, id, f) {
+      var p = PAL[id], th = f * Math.PI / 4, cx = 21, cy = 44, r = 4, hip = [15, 30];
+      var hx = 27, hy = 14;
+      hairBack(G, id, p, hx, hy, 'S', 27);
+      armS(G, p, [22, 22, 26, 25, 31, 28], true);
+      function leg(i) {
+        var a = th + (i === 0 ? Math.PI : 0);
+        var fx = Math.round(cx + r * Math.cos(a)), fy = Math.round(cy + r * Math.sin(a)), kn = ikKnee(hip[0], hip[1], fx, fy, 9, 10);
+        var back = i === 0, col = back ? p.pantsS : p.pants;
+        limb(G, [hip[0], hip[1], kn[0], kn[1], fx, fy - 1], 3, col);
+        G.rect(fx - 1, fy - 1, 4, 2, back ? p.shoeS : p.shoe);
+      }
+      leg(0);
+      torsoS(G, id, p, 0, 0, [17, 29, 22, 23]);
+      headS(G, p, hx, hy, { eyes: 'o' });
+      hairFront(G, id, p, hx, hy, 'S');
+      leg(1);
+      armS(G, p, [22, 23, 27, 26, 31, 28], false);
+    }
+    function sprite(id, key, f, flip) {
+      var ck = id + '|' + key + '|' + (f || 0) + '|' + (flip ? 1 : 0);
+      if (cache[ck]) return cache[ck];
+      var G;
+      if (key === 'ride') { G = new Grid(40, 56); rideFigure(G, id, f); }
+      else if (key === 'sleepHead') {
+        G = new Grid(40, 30);
+        var p = PAL[id];
+        hairBack(G, id, p, 20, 13, 'F', 24);
+        headF(G, p, 20, 13, { eyes: 'c' });
+        hairFront(G, id, p, 20, 13, 'F');
+      } else { G = new Grid(40, 56); drawFigure(G, id, POSES[key](f || 0)); }
+      G.outline();
+      var c = G.toCanvas(flip);
+      cache[ck] = c;
+      return c;
+    }
+
+    /* ---------- Ev yerleşimi (tasarım genişliği 340) ---------- */
+    function X(v) { return ox + v; }
     function layout() {
       var W = window.innerWidth, H = window.innerHeight;
       dpr = window.devicePixelRatio || 1;
-      P = Math.max(3, Math.round(Math.min(W / 170, H / 120)));
+      P = Math.max(2, Math.floor(W / 340));
+      while (P > 2 && H / P < 250) P--;
       k = P * dpr;
       LW = Math.ceil(W / P); LH = Math.ceil(H / P);
       cv.width = LW * k; cv.height = LH * k;
       cv.style.width = (LW * P) + 'px'; cv.style.height = (LH * P) + 'px';
-      bgCv.width = cv.width; bgCv.height = cv.height;
-      floorY = LH - 26;
-      base = floorY + 11;
-      bedX = 3;
-      tableW = 24;
-      tableX = LW - 58;
-      winX = tableX - 1; winY = floorY - 48;
-      lampX = bedX + 43;
-      SPR = { erkek: buildChar('erkek'), kadin: buildChar('kadin'), icon: buildIcons() };
+      bgCv.width = fgCv.width = cv.width; bgCv.height = fgCv.height = cv.height;
+      ox = Math.floor((LW - 340) / 2);
+      yL = LH - 12; yU = yL - 92;
+      cache = {};
       stars = [];
-      for (var i = 0; i < 7; i++) stars.push([2 + Math.floor(Math.random() * 20), 2 + Math.floor(Math.random() * 14)]);
+      for (var i = 0; i < 26; i++) stars.push([Math.floor(Math.random() * LW), Math.floor(Math.random() * (yU - 40))]);
+      city = [];
+      var x = 0;
+      while (x < LW) { var w = 8 + Math.floor(Math.random() * 14), h = 20 + Math.floor(Math.random() * 46); city.push([x, w, h]); x += w + 1; }
       bgKey = '';
-      for (var j = 0; j < chars.length; j++) clampChar(chars[j]);
     }
-    function smooth(g) { g.imageSmoothingEnabled = false; g.webkitImageSmoothingEnabled = false; }
 
     /* ---------- Zaman / gökyüzü ---------- */
-    function hourF() { var d = now(); return d.getHours() + d.getMinutes() / 60; }
+    function hourF() { var d = now(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; }
     function sunTimes() {
-      var d = now();
-      var start = new Date(d.getFullYear(), 0, 0);
-      var doy = Math.floor((d - start) / 86400000);
-      var c = Math.cos(2 * Math.PI * (doy - 172) / 365);
+      var d = now(), start = new Date(d.getFullYear(), 0, 0);
+      var doy = Math.floor((d - start) / 86400000), c = Math.cos(2 * Math.PI * (doy - 172) / 365);
       return [6.95 - 1.45 * c, 18.65 + 2.0 * c];
     }
     function skyPeriod() {
@@ -878,7 +839,6 @@
       if (h < st[0] + 0.6 || h > st[1] - 0.5) return 'dusk';
       return 'day';
     }
-    function sleepTime() { var h = now().getHours(); return h >= 23 || h < 7; }
     function wcat() {
       var c = wcode;
       if (c < 0) return 'clear';
@@ -887,423 +847,675 @@
       if (c >= 2) return 'cloud';
       return 'clear';
     }
+    function weekend() { var d = now().getDay(); return d === 0 || d === 6; }
 
-    /* ---------- Arka plan (oda) ---------- */
+    /* ---------- Çizim yardımcıları ---------- */
+    var G2 = null;
+    function fr(x, y, w, h, col) { G2.fillStyle = col; G2.fillRect(x * k, y * k, w * k, h * k); }
+    function box(x, y, w, h, col) {
+      fr(x, y, w, h, darken(col));
+      fr(x + 1, y + 1, w - 2, h - 2, col);
+      fr(x + 1, y + 1, w - 2, 1, mix(col, '#ffffff', 0.25));
+      fr(x + 1, y + h - 2, w - 2, 1, mix(col, '#000000', 0.18));
+    }
+
+    /* ---------- Arka plan ---------- */
+    function skyColors(sky, wc) {
+      if (sky === 'night') return ['#0b1230', '#1d2a55'];
+      if (sky === 'dusk') return ['#5b4a8a', '#ff9a63'];
+      if (wc === 'rain') return ['#6f7f96', '#a3afbf'];
+      if (wc === 'cloud') return ['#7fb4e0', '#c3dcf0'];
+      return ['#5fb3f0', '#bfe6ff'];
+    }
+    function skyFill(x, y, w, h, sky, wc) {
+      var c = skyColors(sky, wc), n = 6;
+      for (var i = 0; i < n; i++) fr(x, y + Math.floor(h * i / n), w, Math.ceil(h / n) + 1, mix(c[0], c[1], i / (n - 1)));
+    }
     function drawBg() {
-      var g = bgCtx;
-      function fr(x, y, w, h, col) { g.fillStyle = col; g.fillRect(x * k, y * k, w * k, h * k); }
-      var sky = skyPeriod(), sl = sleepTime(), wc = wcat();
-      g.clearRect(0, 0, bgCv.width, bgCv.height);
+      G2 = bgCtx;
+      G2.clearRect(0, 0, bgCv.width, bgCv.height);
+      var sky = skyPeriod(), wc = wcat(), night = sky === 'night';
+      var top = yU - 92;
 
-      /* Duvar */
-      var wall = sky === 'day' ? '#3b4068' : sky === 'dusk' ? '#3e3557' : '#2a2c48';
-      fr(0, 0, LW, floorY, wall);
-      for (var x = 2; x < LW; x += 8) fr(x, 0, 1, floorY - 3, 'rgba(255,255,255,0.035)');
-      fr(0, floorY - 3, LW, 3, '#2a2236');
-      fr(0, floorY - 3, LW, 1, '#4a3f5c');
-
-      /* Zemin (parke) */
-      fr(0, floorY, LW, LH - floorY, '#7a4b2c');
-      for (var y = floorY; y < LH; y += 4) {
-        fr(0, y, LW, 1, '#6a3f24');
-        var off = ((y - floorY) / 4) % 2 ? 9 : 0;
-        for (x = off; x < LW; x += 18) fr(x, y, 1, 4, '#6a3f24');
-      }
-      fr(0, floorY, LW, 1, '#5a331d');
-
-      /* Halı */
-      var rx = lampX + 10, rw = tableX - 18 - rx;
-      if (rw > 20) {
-        fr(rx, base - 3, rw, 6, '#8e3b4d');
-        fr(rx + 1, base - 2, rw - 2, 4, '#b4546a');
-        for (x = rx + 3; x < rx + rw - 3; x += 4) fr(x, base, 2, 1, '#e7b26a');
-      }
-
-      /* Tablo (yatağın üstünde) */
-      var px = bedX + 10, py = floorY - 42;
-      fr(px, py, 20, 14, '#c9a46a'); fr(px + 1, py + 1, 18, 12, '#7fc6e8');
-      fr(px + 1, py + 8, 18, 5, '#5aa05a'); fr(px + 4, py + 5, 6, 3, '#4e8a4e'); fr(px + 12, py + 3, 3, 3, '#ffe27a');
-
-      /* Pencere */
-      drawWindow(fr, sky, sl, wc);
-
-      /* Lamba */
-      var on = !sl && sky !== 'day';
-      fr(lampX + 2, base - 31, 1, 31, '#3a3a3a');
-      fr(lampX, base - 1, 5, 1, '#2a2a2a');
-      fr(lampX - 2, base - 36, 9, 1, on ? '#ffe9a8' : '#b59a62');
-      fr(lampX - 1, base - 35, 7, 4, on ? '#ffd36b' : '#9c824f');
-
-      /* Yatak (önden) */
-      drawBedBack(fr);
-
-      /* Masa ve tabureler */
-      var tY = base - 9;
-      fr(tableX, tY, tableW, 2, '#a86b3c'); fr(tableX, tY, tableW, 1, '#c98a52');
-      fr(tableX + 1, tY + 2, 2, 7, '#7a4b2c'); fr(tableX + tableW - 3, tY + 2, 2, 7, '#7a4b2c');
-      fr(tableX + 2, tY + 2, tableW - 4, 1, '#7a4b2c');
-      stool(fr, tableX - 6); stool(fr, tableX + tableW);
-
-      /* Saksı */
-      var plx = LW - 11;
-      fr(plx, base - 6, 7, 6, '#b5562e'); fr(plx - 1, base - 7, 9, 2, '#cf6a3c');
-      fr(plx + 3, base - 16, 1, 9, '#2f7a3a');
-      fr(plx, base - 14, 3, 2, '#3fa04a'); fr(plx + 4, base - 12, 4, 2, '#3fa04a');
-      fr(plx + 1, base - 18, 5, 3, '#4fb85a'); fr(plx - 1, base - 10, 3, 2, '#3fa04a');
-
-      bgKey = sky + '|' + sl + '|' + wc + '|' + LW + 'x' + LH;
-    }
-    function stool(fr, x) {
-      var y = base - 5;
-      fr(x, y, 6, 1, '#c98a52'); fr(x, y + 1, 6, 1, '#8a5530');
-      fr(x, y + 2, 1, 3, '#7a4b2c'); fr(x + 5, y + 2, 1, 3, '#7a4b2c');
-    }
-    function drawWindow(fr, sky, sl, wc) {
-      var x = winX, y = winY, w = 26, h = 22;
-      fr(x - 1, y - 1, w + 2, h + 2, '#2a2236');
-      fr(x, y, w, h, '#d9c08a');
-      var top, bot;
-      if (sky === 'night') { top = '#0b1433'; bot = '#18254f'; }
-      else if (sky === 'dusk') { top = '#ff8a5a'; bot = '#ffcf86'; }
-      else { top = '#6fc2ff'; bot = '#b8e6ff'; }
-      if (wc === 'rain' && sky !== 'night') { top = '#71839a'; bot = '#98a6b8'; }
-      fr(x + 2, y + 2, w - 4, 9, top); fr(x + 2, y + 11, w - 4, h - 13, bot);
-      if (sky === 'night') {
-        fr(x + 5, y + 4, 4, 4, '#f3efd0'); fr(x + 7, y + 4, 2, 2, top);
-        for (var i = 0; i < stars.length; i++) fr(x + 2 + stars[i][0], y + 2 + stars[i][1], 1, 1, '#c9d4ff');
-      } else if (wc === 'clear' || wc === 'cloud') {
-        var sy = sky === 'dusk' ? y + 13 : y + 4;
-        fr(x + 16, sy, 4, 4, sky === 'dusk' ? '#ffef9a' : '#fff176');
-        fr(x + 15, sy + 1, 6, 2, sky === 'dusk' ? '#ffef9a' : '#fff176');
-      }
+      /* Gökyüzü ve şehir */
+      skyFill(0, 0, LW, yL, sky, wc);
+      if (night) for (var i = 0; i < stars.length; i++) fr(stars[i][0], stars[i][1], 1, 1, '#c9d4ff');
+      var sx = Math.max(10, ox + 12);
+      if (night) { fr(sx + 1, 14, 6, 8, '#f3efd0'); fr(sx, 15, 8, 6, '#f3efd0'); fr(sx + 4, 14, 3, 5, '#1a2550'); fr(sx + 5, 15, 3, 4, '#0b1230'); }
+      else if (wc !== 'rain') { var sc = sky === 'dusk' ? '#ffd27a' : '#fff1a0'; fr(sx, 14, 8, 8, sc); fr(sx - 1, 16, 10, 4, sc); fr(sx + 2, 13, 4, 10, sc); }
       if (wc === 'cloud' || wc === 'rain' || wc === 'snow') {
-        var cc = sky === 'night' ? '#3a4466' : '#f4f8ff';
-        fr(x + 4, y + 6, 8, 3, cc); fr(x + 6, y + 5, 4, 1, cc);
-        fr(x + 14, y + 10, 7, 2, cc); fr(x + 15, y + 9, 3, 1, cc);
+        var cc = night ? '#2f3a5e' : sky === 'dusk' ? '#e3b4a8' : '#f4f8ff';
+        var cl = [[ox + 40, 18], [ox + 150, 10], [ox + 260, 22], [8, 40], [LW - 50, 34]];
+        for (i = 0; i < cl.length; i++) { fr(cl[i][0], cl[i][1], 24, 5, cc); fr(cl[i][0] + 5, cl[i][1] - 3, 12, 3, cc); }
       }
-      /* Çerçeve kayıtları */
-      fr(x + 12, y + 2, 2, h - 4, '#d9c08a');
-      fr(x + 2, y + 10, w - 4, 1, '#d9c08a');
-      /* Perdeler */
-      fr(x - 3, y - 2, 4, h + 4, '#c0485a'); fr(x + w - 1, y - 2, 4, h + 4, '#c0485a');
-      fr(x - 3, y - 2, 1, h + 4, '#9a3446'); fr(x + w + 2, y - 2, 1, h + 4, '#9a3446');
-      fr(x - 4, y - 3, w + 8, 1, '#5a4030');
-      /* Pervaz */
-      fr(x - 2, y + h + 1, w + 4, 2, '#e8d4a6');
+      var cityC = night ? '#141a33' : sky === 'dusk' ? '#6a4f74' : '#8fa6bf';
+      var winC = night ? '#ffd98a' : sky === 'dusk' ? '#f1c27d' : '#b5c7d9';
+      for (i = 0; i < city.length; i++) {
+        var b = city[i], by = yL - 4 - b[2];
+        fr(b[0], by, b[1], b[2] + 4, cityC);
+        for (var wy = by + 3; wy < yL - 6; wy += 5) for (var wx = b[0] + 2; wx < b[0] + b[1] - 2; wx += 4)
+          if (((wx * 7 + wy * 13) % 5) < (night ? 2 : 1)) fr(wx, wy, 2, 2, winC);
+      }
+      /* Zemin */
+      fr(0, yL + 2, LW, LH - yL - 2, night ? '#2b3b2b' : '#5e8a4e');
+      fr(0, yL + 2, LW, 1, night ? '#3a4f39' : '#79a865');
+
+      /* Ev dış hatları */
+      fr(X(56), top, 288, 6, '#6b3b2b'); fr(X(56), top, 288, 1, '#8a4f3a');
+      fr(X(60), top + 6, 280, yL + 4 - top - 6, '#8a5a44');
+
+      /* Üst kat odaları */
+      var uTop = top + 6, uBot = yU - 2;
+      wallpaper(X(63), uTop, 107, uBot - uTop, '#b9c8a3', '#aebd96', 'dots');
+      wallpaper(X(170), uTop, 167, uBot - uTop, '#e7c193', '#dcb385', 'stripe');
+      fr(X(169), uTop, 2, uBot - uTop, '#9c7a5a');
+      /* Alt kat */
+      var lTop = yU + 6, lBot = yL - 2;
+      wallpaper(X(63), lTop, 133, lBot - lTop, '#ead9b4', '#e0cca2', 'stripe');
+      wallpaper(X(196), lTop, 141, lBot - lTop, '#ece6d6', '#e2dbc8', 'plain');
+      fr(X(63), lBot - 16, 133, 16, '#c9a479'); fr(X(63), lBot - 17, 133, 1, '#e8cba0');
+      /* Mutfak fayansı */
+      for (var ty = lBot - 34; ty < lBot - 20; ty += 4) for (var tx = 240; tx < 272; tx += 4) { fr(X(tx), ty, 4, 4, '#cfe3e6'); fr(X(tx), ty, 4, 1, '#b9d0d4'); fr(X(tx), ty, 1, 4, '#b9d0d4'); }
+
+      /* Döşemeler */
+      floorBand(X(63), yU - 2, 233);
+      fr(X(60), yU + 3, 236, 3, '#6e4636');
+      floorBand(X(0), yL - 2, 337);
+      fr(X(60), yL + 3, 280, 2, '#5a3a2c');
+
+      drawBalcony(sky, wc);
+      drawLiving(sky, wc);
+      drawKitchen();
+      drawStairs();
+      drawBedroom(sky, wc);
+      drawStudy();
+
+      /* Gün ışığı huzmeleri */
+      if (sky !== 'night') {
+        G2.fillStyle = sky === 'dusk' ? 'rgba(255,170,100,0.10)' : 'rgba(255,240,190,0.10)';
+        beam(X(84), yU + 14, 52, yL - 2);
+        beam(X(80), yU - 76, 70, yU - 2);
+      }
+      bgKey = sky + '|' + wc + '|' + LW + 'x' + LH;
     }
-    var BED_W = 40;
-    function drawBedBack(fr) {
-      var x = bedX, b = base;
-      /* Başlık */
-      fr(x, b - 25, BED_W, 13, '#8a5530');
-      fr(x + 1, b - 26, BED_W - 2, 1, '#8a5530');
-      fr(x + 2, b - 23, BED_W - 4, 9, '#a86b3c');
-      fr(x + 2, b - 23, BED_W - 4, 1, '#c98a52');
-      /* Yastıklar */
-      fr(x + 3, b - 16, 15, 5, '#ffffff'); fr(x + 3, b - 12, 15, 1, '#d9dde8');
-      fr(x + 22, b - 16, 15, 5, '#ffffff'); fr(x + 22, b - 12, 15, 1, '#d9dde8');
-      drawBlanket(fr);
+    function beam(x, y, w, bottom) {
+      G2.beginPath();
+      G2.moveTo(x * k, y * k); G2.lineTo((x + w) * k, y * k);
+      G2.lineTo((x + w + 26) * k, bottom * k); G2.lineTo((x + 26) * k, bottom * k);
+      G2.closePath(); G2.fill();
     }
-    function drawBlanket(fr) {
-      var x = bedX, b = base;
-      fr(x, b - 12, BED_W, 1, '#e9e3d4');
-      fr(x, b - 11, BED_W, 7, '#3d5fd6');
-      fr(x, b - 11, BED_W, 1, '#6c86e8');
-      for (var i = 4; i < BED_W - 2; i += 7) fr(x + i, b - 9, 3, 3, '#5574e0');
-      fr(x, b - 4, BED_W, 2, '#6b3f22');
-      fr(x + 1, b - 2, 2, 2, '#4f2e18'); fr(x + BED_W - 3, b - 2, 2, 2, '#4f2e18');
+    function wallpaper(x, y, w, h, base, alt, kind) {
+      fr(x, y, w, h, base);
+      if (kind === 'stripe') for (var i = 2; i < w; i += 6) fr(x + i, y, 2, h, alt);
+      if (kind === 'dots') for (var yy = 3; yy < h; yy += 6) for (var xx = (yy % 12 === 3 ? 2 : 5); xx < w; xx += 6) fr(x + xx, y + yy, 1, 1, alt);
+      fr(x, y, w, 2, mix(base, '#000000', 0.15));
+    }
+    function floorBand(x, y, w) {
+      fr(x, y, w, 5, '#a8714a');
+      fr(x, y, w, 1, '#c48a5c');
+      for (var i = 3; i < w; i += 14) fr(x + i, y + 1, 1, 4, '#8f5d3c');
+      fr(x, y + 4, w, 1, '#7c4f33');
+    }
+    function windowBox(x, y, w, h, sky, wc, curtains) {
+      fr(x - 2, y - 2, w + 4, h + 4, '#e9dcc0');
+      fr(x - 2, y - 2, w + 4, 1, '#ffffff');
+      skyFill(x, y, w, h, sky, wc);
+      var night = sky === 'night';
+      /* Dışarıdaki şehir */
+      var cityC = night ? '#141a33' : sky === 'dusk' ? '#6a4f74' : '#8fa6bf';
+      for (var i = 0; i < w; i += 9) { var bh = 6 + ((i * 7) % 11); fr(x + i, y + h - bh, 8, bh, cityC); if (night) fr(x + i + 2, y + h - bh + 2, 2, 2, '#ffd98a'); }
+      fr(x + Math.floor(w / 2) - 1, y, 2, h, '#e9dcc0');
+      fr(x, y + Math.floor(h / 2), w, 1, '#e9dcc0');
+      fr(x - 4, y + h + 2, w + 8, 2, '#d8c39a');
+      if (curtains) {
+        fr(x - 7, y - 4, 7, h + 9, '#d8774f'); fr(x + w, y - 4, 7, h + 9, '#d8774f');
+        for (var c = 0; c < 7; c += 3) { fr(x - 7 + c, y - 4, 1, h + 9, '#b95c3a'); fr(x + w + c, y - 4, 1, h + 9, '#b95c3a'); }
+        fr(x - 9, y - 5, w + 18, 1, '#5a4030');
+      }
     }
 
-    /* ---------- Karakter mantığı ---------- */
-    function newChar(id, slot) {
-      return {
-        id: id, slot: slot, x: 60 + slot * 25, face: 1, act: 'idle', t: 0, dur: 30,
-        plan: [], bubble: null, frameName: 'idle',
-        st: { hunger: 30, energy: 80, boredom: 20 }
-      };
+    function drawBalcony(sky, wc) {
+      /* Tente */
+      for (var i = 0; i < 58; i += 6) { fr(X(2 + i), yU + 1, 3, 5, '#d9534f'); fr(X(5 + i), yU + 1, 3, 5, '#f4efe6'); }
+      fr(X(2), yU + 6, 58, 1, '#9e3a37');
+      /* Zemin ve altı */
+      fr(X(0), yL + 3, 60, 3, '#7c4f33');
+      /* Korkuluk */
+      fr(X(1), yL - 19, 58, 2, '#3d3d48');
+      for (i = 2; i < 58; i += 5) fr(X(i), yL - 17, 1, 15, '#4b4b58');
+      /* Saksıdaki çiçekler (korkuluk üstü) */
+      fr(X(4), yL - 25, 22, 6, '#a0522d'); fr(X(4), yL - 25, 22, 1, '#c06a3c');
+      var fl = ['#ff5d73', '#ffd23f', '#ff8c42', '#e05cff', '#ff5d73', '#ffffff'];
+      for (i = 0; i < 6; i++) { fr(X(6 + i * 3), yL - 29, 1, 4, '#3f8a3f'); fr(X(5 + i * 3), yL - 31, 3, 2, fl[i]); }
+      /* Yer saksıları */
+      pot(X(2), yL - 2, 7, '#c0623a', '#3fa04a', ['#ff5d73', '#ffd23f']);
+      /* Bisiklet (antrenman sehpasında) */
+      bike(X(19));
+      /* Cam kapı (balkon kapısı) */
+      fr(X(58), yU + 6, 6, yL - yU - 8, '#e9dcc0');
+      G2.fillStyle = 'rgba(190,225,255,0.35)';
+      G2.fillRect(X(59) * k, (yU + 8) * k, 4 * k, (yL - yU - 12) * k);
+      fr(X(60), yU + 8, 1, yL - yU - 12, 'rgba(255,255,255,0.6)');
     }
-    function bedStandX(c) { return bedX + (c.slot === 0 ? 2 : 21); }
-    function stoolX(c) { return c.slot === 0 ? tableX - 11 : tableX + tableW - 5; }
-    function standNearTable(c) { return c.slot === 0 ? tableX - 16 : tableX + tableW + 2; }
-    function walkMin() { return lampX + 6; }
-    function walkMax() { return tableX - 20; }
-    function clampChar(c) { if (c.x < 0) c.x = 0; if (c.x > LW - 16) c.x = LW - 16; }
+    function pot(x, bottom, w, pc, lc, flowers) {
+      fr(x, bottom - 6, w, 6, pc); fr(x - 1, bottom - 7, w + 2, 2, mix(pc, '#ffffff', 0.15));
+      fr(x + 1, bottom - 13, 2, 6, lc); fr(x + w - 3, bottom - 11, 2, 4, lc); fr(x + 2, bottom - 15, w - 4, 3, lc);
+      for (var i = 0; i < flowers.length; i++) fr(x + 1 + i * 3, bottom - 17 + (i % 2), 3, 2, flowers[i]);
+    }
+    function bike(bx) {
+      var g = '#2b2b30', yb = yL - 8;
+      ring(bx + 5, yb, 8, g); ring(bx + 33, yb, 8, g);
+      G2.strokeStyle = '#c0392b'; G2.lineWidth = k * 1.3;
+      seg(bx + 5, yb, bx + 18, yL - 10); seg(bx + 18, yL - 10, bx + 14, yL - 21); seg(bx + 14, yL - 20, bx + 5, yb);
+      seg(bx + 14, yL - 21, bx + 29, yL - 22); seg(bx + 18, yL - 10, bx + 29, yL - 20); seg(bx + 29, yL - 23, bx + 33, yb);
+      fr(bx + 10, yL - 23, 6, 2, '#1e1e22');
+      fr(bx + 29, yL - 25, 1, 3, '#1e1e22'); fr(bx + 28, yL - 26, 5, 1, '#1e1e22');
+      fr(bx + 17, yL - 11, 3, 3, '#999');
+      G2.strokeStyle = '#555'; G2.lineWidth = k;
+      seg(bx + 5, yb, bx, yL + 1); seg(bx + 5, yb, bx + 10, yL + 1);
+    }
+    function seg(x0, y0, x1, y1) { G2.beginPath(); G2.moveTo((x0 + 0.5) * k, (y0 + 0.5) * k); G2.lineTo((x1 + 0.5) * k, (y1 + 0.5) * k); G2.stroke(); }
+    function ring(cx, cy, r, col) {
+      for (var a = 0; a < 64; a++) { var t = a / 64 * 2 * Math.PI; fr(Math.round(cx + r * Math.cos(t)), Math.round(cy + r * Math.sin(t)), 1, 1, col); }
+      fr(cx, cy, 1, 1, '#999');
+      for (a = 0; a < 4; a++) { var u = a / 4 * Math.PI; G2.strokeStyle = '#777'; G2.lineWidth = k * 0.5; seg(cx - r * Math.cos(u) * 0.9, cy - r * Math.sin(u) * 0.9, cx + r * Math.cos(u) * 0.9, cy + r * Math.sin(u) * 0.9); }
+    }
+
+    function drawLiving(sky, wc) {
+      windowBox(X(94), yU + 14, 46, 30, sky, wc, true);
+      /* Yoga matı */
+      fr(X(66), yL - 1, 22, 2, '#8e6ad8'); fr(X(66), yL - 1, 22, 1, '#a88cf0');
+      /* Halı */
+      fr(X(94), yL - 1, 48, 3, '#b4546a'); fr(X(96), yL, 44, 1, '#e7b26a');
+      /* Kanepe */
+      var sx = X(86);
+      box(sx + 3, yL - 26, 56, 15, '#7d8f5a');
+      box(sx + 3, yL - 13, 56, 7, '#8fa268');
+      fr(sx + 31, yL - 12, 1, 5, '#6e7f4e');
+      box(sx, yL - 19, 7, 14, '#6e7f4e'); box(sx + 55, yL - 19, 7, 14, '#6e7f4e');
+      fr(sx + 4, yL - 6, 2, 4, '#4f3a28'); fr(sx + 56, yL - 6, 2, 4, '#4f3a28');
+      box(sx + 8, yL - 22, 9, 8, '#e3b867'); box(sx + 45, yL - 22, 9, 8, '#d9775a');
+      /* Ayaklı lamba */
+      fr(X(152), yL - 40, 1, 38, '#3a3a3a'); fr(X(149), yL - 2, 7, 1, '#2a2a2a');
+      fr(X(147), yL - 46, 11, 6, '#f0d08a'); fr(X(148), yL - 47, 9, 1, '#f6e2b0');
+      /* TV ünitesi */
+      box(X(158), yL - 14, 34, 12, '#9c6b43');
+      fr(X(174), yL - 12, 1, 8, '#7c5233');
+      fr(X(165), yL - 9, 3, 1, '#d9b48a'); fr(X(181), yL - 9, 3, 1, '#d9b48a');
+      fr(X(169), yL - 17, 4, 3, '#333');
+      box(X(160), yL - 34, 24, 18, '#1f1f24');
+      fr(X(162), yL - 32, 20, 14, '#2c3440');
+      /* Pikap */
+      box(X(185), yL - 18, 7, 4, '#5a3d2b'); fr(X(186), yL - 19, 4, 1, '#111');
+      /* Duvar tablosu */
+      box(X(72), yU + 18, 14, 18, '#c98a52'); fr(X(74), yU + 20, 10, 14, '#e8a07a'); fr(X(76), yU + 26, 6, 6, '#f7d26a');
+      /* Duvar rafı + bitki */
+      fr(X(152), yU + 30, 30, 2, '#8f5d3c');
+      fr(X(154), yU + 25, 6, 5, '#c0623a'); fr(X(153), yU + 20, 8, 5, '#3fa04a');
+      fr(X(166), yU + 24, 3, 6, '#3d6fb8'); fr(X(169), yU + 23, 3, 7, '#d9534f'); fr(X(172), yU + 25, 3, 5, '#f0c05a');
+    }
+    function drawKitchen() {
+      /* Üst dolaplar */
+      box(X(238), yU + 10, 36, 16, '#d8cdb5');
+      fr(X(255), yU + 12, 1, 12, '#b8ab90'); fr(X(250), yU + 22, 3, 1, '#7a6a50'); fr(X(259), yU + 22, 3, 1, '#7a6a50');
+      /* Tezgâh */
+      box(X(238), yL - 20, 36, 18, '#d8cdb5');
+      fr(X(237), yL - 21, 38, 3, '#5d6b73');
+      fr(X(255), yL - 17, 1, 14, '#b8ab90');
+      /* Kahve makinesi, su ısıtıcı */
+      box(X(242), yL - 32, 9, 11, '#3a3a40'); fr(X(244), yL - 26, 4, 3, '#1a1a1a'); fr(X(244), yL - 30, 5, 1, '#e74c3c');
+      box(X(262), yL - 28, 7, 7, '#c9c9c9'); fr(X(263), yL - 30, 5, 2, '#9a9a9a');
+      /* Buzdolabı */
+      box(X(275), yL - 50, 17, 48, '#e8eef2'); fr(X(276), yL - 34, 15, 1, '#b5c0c7'); fr(X(289), yL - 46, 1, 8, '#9aa6ad'); fr(X(289), yL - 30, 1, 10, '#9aa6ad');
+      fr(X(279), yL - 46, 3, 3, '#ff6b6b'); fr(X(283), yL - 44, 3, 3, '#4ecdc4');
+      /* Sarkıt lamba */
+      fr(X(216), yU + 6, 1, 16, '#333'); fr(X(212), yU + 22, 9, 4, '#e0a43a'); fr(X(213), yU + 26, 7, 1, '#ffe7a8');
+      /* Yemek sandalyeleri */
+      chair(X(190), yL, 1); chair(X(234), yL, -1);
+    }
+    function chair(x, floorY, dir) {
+      var c = '#8a5530';
+      fr(x, floorY - 12, 8, 2, c);
+      fr(x + 1, floorY - 10, 1, 8, c); fr(x + 6, floorY - 10, 1, 8, c);
+      var bx = dir > 0 ? x : x + 6;
+      fr(bx, floorY - 30, 2, 18, c);
+      fr(bx, floorY - 30, 2, 1, '#a86b3c');
+    }
+    function drawStairs() {
+      var x0 = X(336), x1 = X(296), n = 15;
+      for (var i = 0; i < n; i++) {
+        var t = i / n, sx = Math.round(x0 - (x0 - x1) * t) - 6, sy = Math.round(yL - 2 - (yL - 2 - yU) * t);
+        fr(sx, sy - 6, 9, 6, '#9c6b43'); fr(sx, sy - 6, 9, 1, '#c48a5c');
+      }
+      /* Üst kat korkuluğu */
+      fr(X(296), yU - 16, 41, 2, '#6b4530');
+      for (var b = 298; b < 337; b += 5) fr(X(b), yU - 14, 1, 12, '#7c5233');
+      /* Merdiven altı boşluğun duvarı */
+      fr(X(296), yU + 6, 1, 4, '#8a5a44');
+    }
+    function drawBedroom(sky, wc) {
+      windowBox(X(82), yU - 78, 66, 34, sky, wc, true);
+      /* Komodinler ve lambalar */
+      box(X(76), yU - 14, 12, 12, '#a86b3c'); box(X(142), yU - 14, 12, 12, '#a86b3c');
+      fr(X(80), yU - 20, 4, 6, '#e8d4a6'); fr(X(79), yU - 24, 6, 4, '#f2b45a');
+      fr(X(146), yU - 20, 4, 6, '#e8d4a6'); fr(X(145), yU - 24, 6, 4, '#f2b45a');
+      /* Yatak */
+      box(X(88), yU - 36, 54, 22, '#8a5530'); fr(X(91), yU - 33, 48, 16, '#a86b3c');
+      box(X(91), yU - 21, 22, 7, '#ffffff'); box(X(117), yU - 21, 22, 7, '#ffffff');
+      blanket(G2);
+      /* Halı */
+      fr(X(96), yU - 1, 40, 2, '#6c8cbf');
+    }
+    function blanket(g) {
+      var old = G2; G2 = g;
+      fr(X(88), yU - 15, 54, 2, '#f1ece0');
+      box(X(88), yU - 13, 54, 11, '#d9775a');
+      for (var i = 92; i < 140; i += 8) fr(X(i), yU - 10, 4, 4, '#e8946f');
+      G2 = old;
+    }
+    function drawStudy() {
+      /* Kitaplık */
+      box(X(174), yU - 66, 28, 64, '#7c5233');
+      var cols = ['#d9534f', '#3d6fb8', '#f0c05a', '#5aa05a', '#8e6ad8', '#e8946f', '#2f4f6f', '#c98a52'];
+      for (var sh = 0; sh < 4; sh++) {
+        var y = yU - 63 + sh * 15;
+        fr(X(176), y + 13, 24, 2, '#5a3a24');
+        for (var b = 0; b < 8; b++) { var h = 9 + ((b * 5 + sh * 3) % 4); fr(X(177 + b * 3), y + 13 - h, 2, h, cols[(b + sh * 3) % cols.length]); }
+      }
+      fr(X(180), yU - 72, 8, 6, '#c0623a'); fr(X(178), yU - 77, 12, 5, '#3fa04a');
+      /* Okuma koltuğu */
+      box(X(206), yU - 30, 26, 18, '#b85c38');
+      box(X(206), yU - 14, 26, 8, '#c96d47');
+      box(X(203), yU - 22, 6, 16, '#a24f2f'); box(X(229), yU - 22, 6, 16, '#a24f2f');
+      fr(X(207), yU - 6, 2, 4, '#4f3a28'); fr(X(229), yU - 6, 2, 4, '#4f3a28');
+      /* Okuma lambası */
+      fr(X(238), yU - 44, 1, 42, '#3a3a3a'); fr(X(235), yU - 2, 7, 1, '#2a2a2a');
+      fr(X(233), yU - 48, 9, 5, '#2e6b5e'); fr(X(234), yU - 43, 7, 1, '#ffe7a8');
+      /* Duvar çerçeveleri */
+      box(X(208), yU - 66, 10, 12, '#5a3a24'); fr(X(210), yU - 64, 6, 8, '#9fd0e8');
+      box(X(221), yU - 62, 10, 8, '#5a3a24'); fr(X(223), yU - 60, 6, 4, '#f2b45a');
+      /* Çalışma sandalyesi */
+      fr(X(244), yU - 12, 10, 2, '#333');
+      fr(X(244), yU - 32, 2, 20, '#333');
+      fr(X(248), yU - 10, 2, 6, '#555'); fr(X(245), yU - 4, 8, 1, '#555');
+      /* Pano */
+      box(X(258), yU - 70, 30, 20, '#c9a479');
+      fr(X(261), yU - 67, 6, 5, '#fff59d'); fr(X(270), yU - 66, 7, 6, '#9fd0e8'); fr(X(279), yU - 68, 6, 6, '#ff9e9e'); fr(X(264), yU - 59, 8, 5, '#c5e1a5');
+    }
+
+    /* Ön plan: masalar karakterlerin önünde */
+    function drawFg() {
+      G2 = fgCtx;
+      G2.clearRect(0, 0, fgCv.width, fgCv.height);
+      /* Yemek masası */
+      fr(X(200), yL - 21, 32, 3, '#a86b3c'); fr(X(200), yL - 21, 32, 1, '#c98a52');
+      fr(X(202), yL - 18, 2, 16, '#7c4f33'); fr(X(228), yL - 18, 2, 16, '#7c4f33');
+      /* Sehpa */
+      fr(X(100), yL - 9, 36, 2, '#9c6b43'); fr(X(100), yL - 9, 36, 1, '#c48a5c');
+      fr(X(102), yL - 7, 2, 5, '#7c4f33'); fr(X(132), yL - 7, 2, 5, '#7c4f33');
+      fr(X(112), yL - 11, 5, 2, '#f0c05a'); fr(X(121), yL - 11, 4, 2, '#d9534f');
+      /* Çalışma masası */
+      fr(X(256), yU - 21, 36, 3, '#c98a52'); fr(X(256), yU - 21, 36, 1, '#e0a870');
+      fr(X(258), yU - 18, 2, 16, '#8a5a3a'); fr(X(288), yU - 18, 2, 16, '#8a5a3a');
+      box(X(278), yU - 18, 10, 12, '#8a5a3a');
+      fr(X(260), yU - 22, 8, 1, '#444');
+      fr(X(278), yU - 24, 2, 3, '#333'); fr(X(275), yU - 22, 8, 1, '#333');
+      box(X(270), yU - 38, 16, 15, '#222');
+      fr(X(287), yU - 30, 3, 9, '#f2b45a'); fr(X(286), yU - 31, 5, 2, '#d68a2a');
+    }
+
+    /* ---------- Program ve aktiviteler ---------- */
+    var SPOTS = {
+      bed: { okan: [1, 104], filiz: [1, 126] },
+      sofa: { okan: [0, 106], filiz: [0, 130] },
+      dine: { okan: [0, 195, 1], filiz: [0, 238, -1] },
+      desk: [1, 249, 1],
+      armchair: [1, 219],
+      coffeeK: { okan: [0, 250], filiz: [0, 262] },
+      coffeeB: { okan: [0, 52], filiz: [0, 44] },
+      water: [0, 22, -1],
+      yoga: [0, 77],
+      bike: [0, 24],
+      gazeU: { okan: [1, 105], filiz: [1, 127] },
+      music: { okan: [0, 109], filiz: [0, 127] }
+    };
+    var RES = { work: 'desk', pc: 'desk', read: 'armchair', bike: 'bike', yoga: 'mat', water: 'water' };
+    var LINES = {
+      wake: { okan: ['Günaydın Filiz!'], filiz: ['Günaydın Okan!'] },
+      coffeeK: ['Ohh, kahve…', 'Kahve zamanı'], coffeeB: ['Ohh, kahve…', 'Ne güzel manzara'],
+      coffeeSofa: ['Kahve molası!', 'Çok güzel olmuş'],
+      breakfast: { okan: ['Afiyet olsun!', 'Simit taze mi?'], filiz: ['Çay ister misin?', 'Afiyet olsun!'] },
+      lunch: ['Afiyet olsun!'],
+      dinner: { okan: ['Ellerine sağlık!', 'Çok lezzetli'], filiz: ['Afiyet olsun!', 'Bugün nasıldı?'] },
+      work: ['Hmm…', 'Bir e-posta daha…', 'Toplantı vakti'], pc: ['Hmm…', 'Şuna bir bakayım'],
+      read: ['Ne güzel kitap', 'Bir sayfa daha…'], tv: ['Hahaha!', 'Şuna bak!', 'Sonra ne olacak?'],
+      yoga: ['Nefes al…', 'Ve ver…'], bike: ['Hadi bakalım!', 'Az kaldı!', 'Tempo!'],
+      water: ['Büyüyün çiçeklerim', 'Su içme vakti'], yawn: ['Uaaah…'],
+      gaze: ['Ne güzel hava'], music: ['♪']
+    };
+    var SCHED = {
+      okan: {
+        wd: [[0, 'sleep'], [7, 'wake'], [7.2, 'coffeeB'], [7.6, 'free'], [8, 'breakfast'], [8.75, 'work'], [12.5, 'lunch'], [13.2, 'read'], [14, 'work'], [15.5, 'coffeeSofa'], [16, 'bike'], [17, 'free'], [19.5, 'dinner'], [20.25, 'tv'], [22.75, 'yawn'], [23, 'sleep']],
+        we: [[0, 'sleep'], [8, 'wake'], [8.2, 'coffeeB'], [8.75, 'breakfast'], [10.5, 'bike'], [11.75, 'free'], [13, 'lunch'], [13.75, 'free'], [16, 'coffeeSofa'], [16.5, 'free'], [19.5, 'dinner'], [20.25, 'tv'], [23.25, 'yawn'], [23.5, 'sleep']]
+      },
+      filiz: {
+        wd: [[0, 'sleep'], [7, 'wake'], [7.2, 'water'], [7.5, 'coffeeK'], [8, 'breakfast'], [8.75, 'read'], [10, 'yoga'], [11, 'music'], [11.75, 'free'], [12.5, 'lunch'], [13.2, 'free'], [15.5, 'coffeeSofa'], [16, 'free'], [17, 'water'], [17.4, 'free'], [19.5, 'dinner'], [20.25, 'tv'], [22.75, 'yawn'], [23, 'sleep']],
+        we: [[0, 'sleep'], [8, 'wake'], [8.2, 'water'], [8.75, 'breakfast'], [10.5, 'yoga'], [11.5, 'free'], [13, 'lunch'], [13.75, 'free'], [16, 'coffeeSofa'], [16.5, 'free'], [19.5, 'dinner'], [20.25, 'tv'], [23.25, 'yawn'], [23.5, 'sleep']]
+      }
+    };
+    var FREE = { okan: ['read', 'music', 'pc', 'gaze', 'coffeeK'], filiz: ['read', 'music', 'pc', 'yoga', 'gaze', 'coffeeK'] };
+
+    function block(c) {
+      var h = hourF(), list = SCHED[c.id][weekend() ? 'we' : 'wd'], b = list[0];
+      for (var i = 0; i < list.length; i++) if (list[i][0] <= h) b = list[i];
+      return b;
+    }
+    function otherChar(c) { for (var i = 0; i < chars.length; i++) if (chars[i] !== c) return chars[i]; return null; }
+    function resBusy(c, act) {
+      var r = RES[act], o = otherChar(c);
+      if (!r || !o) return false;
+      return RES[o.act] === r;
+    }
     function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
-
-    function say(c, kind, text, ticks) { c.bubble = { kind: kind, text: text || '', ttl: ticks || 24 }; }
-
-    function start(c, step) {
-      c.act = step.act; c.t = 0; c.dur = step.dur || 40; c.tx = step.x; c.nap = !!step.nap;
-      if (step.say) say(c, step.say[0], step.say[1], step.say[2]);
-      if (step.act === 'sleep') { c.face = 1; c.inBed = true; }
-      if (step.act === 'eat') { c.x = stoolX(c); c.face = c.slot === 0 ? 1 : -1; c.atTable = true; }
+    function pickFree(c) {
+      var list = FREE[c.id], opts = [];
+      for (var i = 0; i < list.length; i++) if (list[i] !== c.lastFree && !resBusy(c, list[i])) opts.push(list[i]);
+      if (!opts.length) opts = ['gaze'];
+      var a = opts[Math.floor(Math.random() * opts.length)];
+      c.lastFree = a;
+      c.freeEnd = new Date().getTime() + rnd(15, 35) * 60000;
+      return a;
     }
-    function walkTo(x) { return { act: 'walk', x: Math.round(x), dur: 9999 }; }
-
-    function decide(c) {
-      var s = c.st;
-      if (c.inBed) leaveBed(c);
-      if (c.atTable) { c.atTable = false; c.x = standNearTable(c); }
-      c.goingBed = false;
-      if (sleepTime()) {
-        c.goingBed = true;
-        c.plan = [{ act: 'yawn', dur: 16, say: ['text', 'Uaaah…', 16] }, walkTo(bedStandX(c)), { act: 'sleep', dur: 999999, say: ['text', 'İyi geceler', 24] }];
-      } else if (s.hunger > 70) {
-        c.plan = [{ act: 'idle', dur: 16, say: ['apple', 'Acıktım!', 24] }, walkTo(standNearTable(c)), { act: 'eat', dur: 200 }];
-      } else if (s.energy < 15) {
-        c.plan = [{ act: 'yawn', dur: 16, say: ['text', 'Uykum geldi', 20] }, walkTo(bedStandX(c)), { act: 'sleep', dur: 8 * 60 * 15, nap: true }];
-      } else if (s.boredom > 65) {
-        c.plan = [walkTo(rnd(walkMin(), walkMax())), { act: 'bored', dur: 96, say: ['text', 'Sıkıldım…', 40] }, { act: 'dance', dur: 80, say: ['note', '', 80] }];
-      } else {
-        var r = Math.random();
-        if (r < 0.45) c.plan = [walkTo(rnd(walkMin(), walkMax())), { act: 'idle', dur: rnd(24, 64) }];
-        else if (r < 0.65) c.plan = [{ act: 'idle', dur: rnd(32, 80) }];
-        else if (r < 0.78) c.plan = [walkTo(tableX - 10 - (c.slot ? 6 : 0)), { act: 'look', dur: 48, say: lookSay() }];
-        else if (r < 0.88) c.plan = [{ act: 'stretch', dur: 24 }];
-        else c.plan = [{ act: 'dance', dur: 48, say: ['note', '', 48] }];
+    function desired(c) {
+      if (c.force) return c.force;
+      var b = block(c), act = b[1], key = 'b' + b[0];
+      if (act === 'free') {
+        if (!c.freeAct || c.freeBlock !== key || new Date().getTime() > c.freeEnd) { c.freeAct = pickFree(c); c.freeBlock = key; c.freeKey = key + ':' + c.freeAct + ':' + c.freeEnd; }
+        return { act: c.freeAct, key: c.freeKey };
       }
-      start(c, c.plan.shift());
+      if (resBusy(c, act) && RES[act] === 'armchair') return { act: 'readSofa', key: key };
+      return { act: act, key: key };
     }
-    function lookSay() {
-      var w = wcat(), sky = skyPeriod();
-      if (w === 'rain') return ['text', 'Yağmur yağıyor', 40];
-      if (w === 'snow') return ['text', 'Kar yağıyor!', 40];
-      if (sky === 'night') return ['text', 'Yıldızlar…', 40];
-      if (sky === 'dusk') return ['text', 'Ne güzel gün batımı', 40];
-      return ['sun', 'Hava güzel', 40];
-    }
-    function leaveBed(c) {
-      c.inBed = false; c.x = bedStandX(c); c.face = 1;
-    }
-    function finish(c) {
-      if (c.act === 'eat') { c.st.hunger = 0; c.st.boredom = Math.max(0, c.st.boredom - 20); say(c, 'text', 'Mmm!', 20); }
-      if (c.act === 'dance') c.st.boredom = 0;
-      if (c.act === 'sleep') {
-        if (c.inBed) leaveBed(c);
-        c.plan = [{ act: 'stretch', dur: 24, say: ['text', now().getHours() < 12 ? 'Günaydın!' : 'Ooh, dinlendim', 30] }];
+    function spotFor(c, act) {
+      var id = c.id, s;
+      switch (act) {
+        case 'sleep': case 'wake': case 'yawn': s = SPOTS.bed[id]; return { f: s[0], x: s[1], dir: 1 };
+        case 'coffeeK': s = SPOTS.coffeeK[id]; return { f: 0, x: s[1], dir: 1 };
+        case 'coffeeB': s = SPOTS.coffeeB[id]; return { f: 0, x: s[1], dir: -1 };
+        case 'coffeeSofa': case 'tv': case 'music': case 'readSofa': s = SPOTS.sofa[id]; return { f: 0, x: s[1], dir: 1 };
+        case 'breakfast': case 'lunch': case 'dinner': s = SPOTS.dine[id]; return { f: 0, x: s[1], dir: s[2] };
+        case 'work': case 'pc': return { f: 1, x: 249, dir: 1 };
+        case 'read': return { f: 1, x: 219, dir: 1 };
+        case 'water': return { f: 0, x: 13, dir: -1 };
+        case 'yoga': return { f: 0, x: 77, dir: 1 };
+        case 'bike': return { f: 0, x: 36, dir: 1 };
+        case 'gaze': s = SPOTS.gazeU[id]; return id === 'okan' ? { f: 0, x: 40, dir: -1 } : { f: 1, x: 130, dir: 1 };
       }
-      if (c.plan.length) start(c, c.plan.shift()); else decide(c);
+      return { f: 0, x: 150, dir: 1 };
     }
 
-    function stepChar(c, dt) {
-      var s = c.st, sleeping = c.act === 'sleep';
-      /* İhtiyaçlar zamanla değişir */
-      s.hunger = Math.min(100, s.hunger + dt / (sleeping ? 500 : 140));
-      if (sleeping) s.energy = Math.min(100, s.energy + dt / 50);
-      else s.energy = Math.max(0, s.energy - dt / 380);
-      if (c.act === 'idle' || c.act === 'walk' || c.act === 'look') s.boredom = Math.min(100, s.boredom + dt / 14);
-
+    function newChar(id, slot) { return { id: id, slot: slot, f: 0, x: 150, dir: 1, path: [], state: 'do', act: 'gaze', key: '', t: 0, bubble: null, talkAt: 0 }; }
+    function stairFoot(f) { return f === 0 ? 332 : 294; }
+    function planTo(c, sp) {
+      c.path = [];
+      if (c.f !== sp.f) { c.path.push({ x: stairFoot(c.f) }); c.path.push({ stairs: sp.f }); }
+      c.path.push({ x: sp.x, dir: sp.dir });
+      c.state = 'walk'; c.t = 0;
+    }
+    function say(c, kind, text, ticks) { c.bubble = { kind: kind, text: text || '', ttl: ticks || 40 }; }
+    function lineFor(c, act) {
+      var L2 = LINES[act === 'readSofa' ? 'read' : act];
+      if (!L2) return null;
+      if (!L2.length) L2 = L2[c.id];
+      if (!L2) return null;
+      if (act === 'gaze') {
+        var w = wcat(), sky = skyPeriod();
+        return w === 'rain' ? 'Yağmur yağıyor' : w === 'snow' ? 'Kar yağıyor!' : sky === 'night' ? 'Yıldızlar…' : sky === 'dusk' ? 'Gün batımı…' : 'Ne güzel hava';
+      }
+      return L2[Math.floor(Math.random() * L2.length)];
+    }
+    function arrive(c) {
+      c.state = 'do'; c.t = 0;
+      var sp = spotFor(c, c.act);
+      c.dir = sp.dir;
+      if (c.act === 'sleep') { c.inBed = true; say(c, 'text', 'İyi geceler', 30); return; }
+      if (c.act === 'music') { say(c, 'note', '', 40); return; }
+      var l = lineFor(c, c.act);
+      if (l && Math.random() < 0.8) say(c, 'text', l, 40);
+      c.talkAt = frame + rnd(300, 700);
+    }
+    function setAct(c, d, teleport) {
+      c.inBed = false;
+      c.act = d.act; c.key = d.key;
+      var sp = spotFor(c, c.act);
+      if (teleport) { c.f = sp.f; c.x = sp.x; c.dir = sp.dir; c.path = []; arrive(c); c.bubble = null; if (c.act === 'sleep') c.inBed = true; return; }
+      if (c.act === 'wake' && c.f === 1) { c.x = sp.x; arrive(c); return; }
+      planTo(c, sp);
+    }
+    var SPEED = 1.5;
+    function stepChar(c) {
       c.t++;
       if (c.bubble) { c.bubble.ttl--; if (c.bubble.ttl <= 0) c.bubble = null; }
-
-      if (sleeping) {
-        if (c.t % 40 === 0) say(c, 'z', '', 30);
-        if (sleepTime()) return;
-        if (!c.nap || c.t > c.dur) { finish(c); return; }
+      if (c.waveT) { c.waveT--; }
+      var d = desired(c);
+      if (d.key !== c.key && !c.waveT) { setAct(c, d, false); }
+      if (c.state === 'walk') {
+        var st = c.path[0];
+        if (!st) { arrive(c); return; }
+        if (st.stairs !== undefined) {
+          var fromX = stairFoot(c.f), toX = stairFoot(st.stairs);
+          if (c.sp === undefined) c.sp = 0;
+          c.sp += SPEED / 60;
+          c.dir = toX > fromX ? 1 : -1;
+          if (c.sp >= 1) { c.f = st.stairs; c.x = toX; c.sp = undefined; c.path.shift(); }
+          else c.x = fromX + (toX - fromX) * c.sp;
+          return;
+        }
+        if (Math.abs(c.x - st.x) <= SPEED) { c.x = st.x; c.path.shift(); if (!c.path.length) arrive(c); return; }
+        c.dir = st.x > c.x ? 1 : -1;
+        c.x += c.dir * SPEED;
         return;
       }
-      /* Gece olduysa yatağa git */
-      if (sleepTime() && !c.goingBed && c.act !== 'wave') {
-        c.plan = []; decide(c); return;
+      if (c.act === 'sleep') { if (c.t % 48 === 0) say(c, 'z', '', 40); return; }
+      if (frame >= c.talkAt && c.act !== 'sleep') {
+        var l = lineFor(c, c.act);
+        if (c.act === 'music') say(c, 'note', '', 40);
+        else if (l) say(c, 'text', l, 40);
+        c.talkAt = frame + rnd(500, 1200);
       }
-      if (c.act === 'walk') {
-        if (c.tx === undefined) { finish(c); return; }
-        if (Math.abs(c.x - c.tx) < 1) { c.x = c.tx; finish(c); return; }
-        c.face = c.tx > c.x ? 1 : -1;
-        if (c.t % 2 === 0) c.x += c.face;
-        return;
-      }
-      if (c.t >= c.dur) finish(c);
     }
-
+    function walkY(c) {
+      if (c.state === 'walk' && c.path[0] && c.path[0].stairs !== undefined && c.sp !== undefined) {
+        var a = c.f === 0 ? yL : yU, b = c.f === 0 ? yU : yL;
+        return a + (b - a) * c.sp;
+      }
+      return c.f === 0 ? yL : yU;
+    }
     function frameOf(c) {
-      var sp = SPR[c.id], t = c.t, dir = c.face > 0 ? 'R' : 'L', dy = 0, name;
-      switch (c.act) {
-        case 'walk':
-          var f = Math.floor(t / 3) % 4;
-          name = ['walkA', 'walkB', 'walkC', 'walkB'][f] + dir;
-          if (f === 1 || f === 3) dy = -1;
-          break;
-        case 'eat':
-          var e = Math.floor(t / 8) % 3;
-          name = ['reach', 'mouth', 'sit'][e] + dir;
-          break;
-        case 'bored': name = (t % 40) < 28 ? 'floor' : 'floorSigh'; break;
-        case 'look': name = 'stand' + (c.slot === 0 ? 'R' : 'R'); break;
-        case 'dance':
-          name = Math.floor(t / 4) % 2 ? 'danceL' : 'danceR';
-          dy = Math.floor(t / 2) % 2 ? -1 : 0;
-          break;
-        case 'wave': name = Math.floor(t / 4) % 2 ? 'waveA' : 'waveB'; break;
-        case 'stretch': name = t < 12 ? 'yawn' : 'up'; break;
-        case 'yawn': name = 'yawn'; break;
-        default:
-          name = (t % 40) > 37 ? 'blink' : 'idle';
+      var t = c.t, id = c.id, a = c.act;
+      if (c.waveT) return { key: Math.floor(t / 4) % 2 ? 'wave1' : 'wave2', flip: false };
+      if (c.state === 'walk') return { key: 'walk' + (Math.floor(t / 3) % 4), flip: c.dir < 0 };
+      switch (a) {
+        case 'wake': return { key: t < 40 ? 'up' : (t % 50 > 47 ? 'blink' : 'stand') };
+        case 'yawn': return { key: (t % 60) < 30 ? 'yawn' : 'stand' };
+        case 'coffeeK': return { key: (t % 80) < 16 ? 'sip' : 'mug', f: Math.floor(t / 6) % 3 };
+        case 'coffeeB': return { key: (t % 80) < 16 ? 'sip' : 'mugL', f: Math.floor(t / 6) % 3 };
+        case 'coffeeSofa': return { key: (t % 90) < 16 ? 'sitSip' : 'sitMug', f: Math.floor(t / 6) % 3 };
+        case 'tv': return { key: (t % 200) < 14 ? 'tvLaugh' : 'tv' };
+        case 'music': return { key: Math.floor(t / 5) % 2 ? 'music1' : 'music0' };
+        case 'read': case 'readSofa': return { key: (t % 160) < 10 ? 'read1' : 'read0' };
+        case 'breakfast': case 'lunch': case 'dinner':
+          return { key: (t % 40) < 12 ? 'eat1' : (t % 40) < 30 ? 'eat0' : 'ssit', flip: c.dir < 0 };
+        case 'work': case 'pc': return { key: Math.floor(t / 2) % 2 ? 'type1' : 'type0', flip: false };
+        case 'water': return { key: 'water1', f: Math.floor(t / 2) % 2, flip: true };
+        case 'yoga': var y = Math.floor(t / 40) % 4; return { key: y === 0 ? 'tree' : y === 1 ? 'up' : Math.floor(t / 4) % 2 ? 'jackA' : 'stand' };
+        case 'bike': return { key: 'ride', f: Math.floor(t / 1) % 8 };
+        case 'gaze': return { key: c.f === 0 ? 'sstand' : (t % 50 > 47 ? 'blink' : 'stand'), flip: c.dir < 0 };
       }
-      return { sp: sp[name], dy: dy };
+      return { key: 'stand' };
     }
 
-    /* ---------- Çizim ---------- */
-    function blit(sp, x, y) { ctx.drawImage(sp.c, Math.round(x) * k, Math.round(y) * k); }
-    function fr(x, y, w, h, col) { ctx.fillStyle = col; ctx.fillRect(x * k, y * k, w * k, h * k); }
-
+    /* ---------- Çizim döngüsü ---------- */
+    function blit(cvs, x, y) { ctx.drawImage(cvs, Math.round(x) * k, Math.round(y) * k); }
+    function frm(x, y, w, h, col) { ctx.fillStyle = col; ctx.fillRect(x * k, y * k, w * k, h * k); }
+    var ICONS = {
+      heart: { pal: { a: '#ff4d6d', b: '#ffffff' }, rows: ['.aa.aa.', 'abaaaaa', 'aaaaaaa', '.aaaaa.', '..aaa..', '...a...'] },
+      z: { pal: { a: '#7d8ff0' }, rows: ['aaaa', '..a.', '.a..', 'aaaa'] },
+      note: { pal: { a: '#2b1b14' }, rows: ['..aaa', '..a.a', '..a..', '..a..', 'aaa..', 'aaa..'] }
+    };
+    var iconCv = {};
+    function icon(n) {
+      if (iconCv[n + k]) return iconCv[n + k];
+      var d = ICONS[n], G = new Grid(d.rows[0].length, d.rows.length);
+      for (var y = 0; y < d.rows.length; y++) for (var x = 0; x < d.rows[y].length; x++) { var ch = d.rows[y].charAt(x); if (ch !== '.') G.put(x, y, d.pal[ch]); }
+      iconCv[n + k] = { c: G.toCanvas(false), w: G.w, h: G.h };
+      return iconCv[n + k];
+    }
     function drawBubble(cx, bottom, b) {
-      var icon = SPR.icon[b.kind], tw = 0, th = 0, text = b.text;
       if (b.kind === 'z') {
-        /* Yükselen Z'ler */
-        var a = (30 - b.ttl);
-        blit(SPR.icon.z, cx + 4 + Math.floor(a / 6), bottom - 6 - Math.floor(a / 3));
-        if (a > 10) blit(SPR.icon.z, cx + 8 + Math.floor(a / 8), bottom - 12 - Math.floor(a / 4));
+        var a = 40 - b.ttl, z = icon('z');
+        blit(z.c, cx + 6 + Math.floor(a / 8), bottom - 4 - Math.floor(a / 3));
+        if (a > 12) blit(z.c, cx + 10 + Math.floor(a / 10), bottom - 10 - Math.floor(a / 4));
         return;
       }
-      var fs = 4;
-      if (text) {
-        ctx.font = (fs * k) + 'px PS2P, "Courier New", monospace';
-        tw = Math.ceil(ctx.measureText(text).width / k); th = fs;
-      }
-      var iw = icon ? icon.w : 0, ih = icon ? icon.h : 0;
-      var w = tw + iw + (tw && iw ? 2 : 0) + 6, h = Math.max(th, ih) + 6;
-      var x = Math.round(cx - w / 2), y = bottom - h - 3;
+      var ic = b.kind !== 'text' ? icon(b.kind) : null, text = b.text, tw = 0, fs = 5;
+      if (text) { ctx.font = (fs * k) + 'px PS2P, "Courier New", monospace'; tw = Math.ceil(ctx.measureText(text).width / k); }
+      var iw = ic ? ic.w : 0, ih = ic ? ic.h : 0;
+      var w = tw + iw + (tw && iw ? 2 : 0) + 6, h = Math.max(text ? fs : 0, ih) + 6;
+      var x = Math.round(cx - w / 2), y = Math.round(bottom - h - 3);
       if (x < 1) x = 1; if (x + w > LW - 1) x = LW - 1 - w;
-      /* Başka balonla çakışıyorsa yukarı kaydır */
       for (var q = 0; q < placed.length; q++) {
         var pr = placed[q];
         if (x < pr[0] + pr[2] + 1 && x + w + 1 > pr[0] && y < pr[1] + pr[3] + 2 && y + h + 2 > pr[1]) y = pr[1] - h - 3;
       }
       placed.push([x, y, w, h]);
-      fr(x + 1, y, w - 2, h, '#2b1b14'); fr(x, y + 1, w, h - 2, '#2b1b14');
-      fr(x + 1, y + 1, w - 2, h - 2, '#ffffff');
+      frm(x + 1, y, w - 2, h, '#2b1b14'); frm(x, y + 1, w, h - 2, '#2b1b14');
+      frm(x + 1, y + 1, w - 2, h - 2, '#ffffff');
       var tx = Math.min(Math.max(Math.round(cx) - 1, x + 2), x + w - 4);
-      fr(tx, y + h, 3, 1, '#2b1b14'); fr(tx + 1, y + h - 1, 1, 1, '#ffffff'); fr(tx + 1, y + h + 1, 1, 1, '#2b1b14');
-      var cxp = x + 3;
-      if (icon) { blit(icon, cxp, y + Math.round((h - ih) / 2)); cxp += iw + 2; }
-      if (text) {
-        ctx.fillStyle = '#2b1b14';
-        ctx.textBaseline = 'top';
-        ctx.fillText(text, cxp * k, (y + Math.round((h - th) / 2) + 0.5) * k);
-      }
+      frm(tx, y + h, 3, 1, '#2b1b14'); frm(tx + 1, y + h - 1, 1, 1, '#ffffff'); frm(tx + 1, y + h + 1, 1, 1, '#2b1b14');
+      var px = x + 3;
+      if (ic) { blit(ic.c, px, y + Math.round((h - ih) / 2)); px += iw + 2; }
+      if (text) { ctx.fillStyle = '#2b1b14'; ctx.textBaseline = 'top'; ctx.fillText(text, px * k, (y + 3.5) * k); }
     }
+    function anyAct(a) { for (var i = 0; i < chars.length; i++) if (chars[i].act === a && chars[i].state === 'do') return true; return false; }
+    function anyActs(list) { for (var i = 0; i < list.length; i++) if (anyAct(list[i])) return true; return false; }
 
     function draw() {
-      if (bgKey.indexOf(skyPeriod() + '|' + sleepTime() + '|' + wcat() + '|') !== 0) drawBg();
-      smooth(ctx);
-      ctx.clearRect(0, 0, cv.width, cv.height);
+      var sky = skyPeriod(), wc = wcat(), night = sky === 'night';
+      if (bgKey !== sky + '|' + wc + '|' + LW + 'x' + LH) { drawBg(); drawFg(); }
+      ctx.imageSmoothingEnabled = false; ctx.webkitImageSmoothingEnabled = false;
       ctx.drawImage(bgCv, 0, 0);
 
-      /* Pencere: yağmur / kar / yıldız */
-      var wc = wcat(), sky = skyPeriod();
+      /* Yağmur / kar (dış mekân) */
       if (wc === 'rain' || wc === 'snow') {
-        for (var i = 0; i < 9; i++) {
-          var dx = (i * 7 + frame * (wc === 'rain' ? 0 : 1) / 3) % 22, dyy = (i * 5 + frame * (wc === 'rain' ? 2 : 0.5)) % 18;
-          fr(winX + 2 + Math.floor(dx), winY + 2 + Math.floor(dyy), 1, wc === 'rain' ? 2 : 1, wc === 'rain' ? '#d6e6ff' : '#ffffff');
+        for (var i = 0; i < 40; i++) {
+          var rx = (i * 37 + (wc === 'snow' ? frame * 0.3 : frame * 0.6)) % LW, ry = (i * 23 + frame * (wc === 'rain' ? 4 : 0.8)) % (yL - 2);
+          if (rx > X(56) && rx < X(344) && ry > yU - 92) continue;
+          frm(Math.floor(rx), Math.floor(ry), 1, wc === 'rain' ? 3 : 1, wc === 'rain' ? '#cfe0ff' : '#ffffff');
         }
-        fr(winX + 12, winY + 2, 2, 18, '#d9c08a'); fr(winX + 2, winY + 10, 22, 1, '#d9c08a');
-      } else if (sky === 'night' && frame % 16 < 8) {
-        var st = stars[Math.floor(frame / 16) % stars.length];
-        fr(winX + 2 + st[0], winY + 2 + st[1], 1, 1, '#ffffff');
       }
+      /* TV ekranı */
+      if (anyAct('tv')) {
+        var cols = ['#5fb3f0', '#f0c05a', '#ff7b6b', '#7ed37e', '#c38cff'];
+        for (i = 0; i < 4; i++) frm(X(162) + i * 5, yL - 32, 5, 14, cols[(Math.floor(frame / 10) + i) % cols.length]);
+        frm(X(164), yL - 26, 6, 6, '#ffffff');
+      }
+      /* Bilgisayar ekranı */
+      var pcOn = anyActs(['work', 'pc']);
 
-      /* Yataktakiler (önce başlar, sonra yorgan) */
+      /* Yataktakiler */
       var sleepers = [];
       for (i = 0; i < chars.length; i++) if (chars[i].inBed) sleepers.push(chars[i]);
       if (sleepers.length) {
         for (i = 0; i < sleepers.length; i++) {
-          var c = sleepers[i];
-          blit(SPR[c.id].sleepHead, bedX + (c.slot === 0 ? 2 : 21), base - 22);
+          var sc = sleepers[i], hxp = sc.id === 'okan' ? 102 : 128;
+          blit(sprite(sc.id, 'sleepHead', 0, false), X(hxp) - 20, yU - 34);
         }
-        drawBlanketLive();
+        G2 = ctx; blanket(ctx);
       }
 
-      /* Masadaki tabaklar */
+      /* Karakterler */
       for (i = 0; i < chars.length; i++) {
-        c = chars[i];
-        if (c.act === 'eat') {
-          var plx = c.slot === 0 ? tableX + 2 : tableX + tableW - 10;
-          fr(plx, base - 10, 8, 1, '#ffffff'); fr(plx + 1, base - 9, 6, 1, '#d9dde8');
-          if (c.t < c.dur * 0.75) blit(SPR.icon.apple, plx + 2, base - 15);
+        var c = chars[i];
+        if (c.inBed) continue;
+        var fo = frameOf(c), cvs = sprite(c.id, fo.key, fo.f || 0, !!fo.flip);
+        var cx = X(c.x), wy = walkY(c);
+        if (fo.key === 'ride') blit(cvs, X(19) - 3, yL - 54);
+        else blit(cvs, cx - 20, wy - FEET);
+      }
+
+      /* Ön plan */
+      ctx.drawImage(fgCv, 0, 0);
+      if (pcOn) { frm(X(271), yU - 37, 14, 13, '#9fd0ff'); for (i = 0; i < 4; i++) frm(X(273), yU - 35 + i * 3, 6 + ((frame / 4 + i) % 4), 1, '#3d6fb8'); }
+      else frm(X(271), yU - 37, 14, 13, '#2c3440');
+      /* Yemek masasında tabaklar */
+      var meal = null;
+      for (i = 0; i < chars.length; i++) if (chars[i].state === 'do' && /breakfast|lunch|dinner/.test(chars[i].act)) meal = chars[i].act;
+      if (meal) {
+        frm(X(203), yL - 22, 9, 1, '#ffffff'); frm(X(220), yL - 22, 9, 1, '#ffffff');
+        if (meal === 'breakfast') {
+          frm(X(205), yL - 25, 5, 3, '#c98a52'); frm(X(206), yL - 24, 3, 1, '#a86b3c');
+          frm(X(213), yL - 26, 2, 4, '#e2483a'); frm(X(213), yL - 27, 2, 1, '#ffffff');
+          frm(X(217), yL - 26, 2, 4, '#e2483a'); frm(X(217), yL - 27, 2, 1, '#ffffff');
+          frm(X(222), yL - 24, 5, 2, '#fff59d'); frm(X(222), yL - 25, 2, 1, '#6a9a3a');
+        } else {
+          frm(X(204), yL - 24, 6, 2, meal === 'dinner' ? '#c0623a' : '#e8b04a');
+          frm(X(221), yL - 24, 6, 2, meal === 'dinner' ? '#c0623a' : '#e8b04a');
+          frm(X(215), yL - 27, 2, 5, '#bfe3ff');
         }
       }
 
-      /* Karakterler (soldan sağa) */
-      var order = chars.slice().sort(function (a, b) { return a.x - b.x; });
-      for (i = 0; i < order.length; i++) {
-        c = order[i];
-        if (c.inBed) continue;
-        var f = frameOf(c);
-        blit(f.sp, c.x, base - 24 + f.dy);
-      }
-
-      /* Işık */
-      var sl = sleepTime();
-      var dark = sl ? 0.55 : sky === 'night' ? 0.28 : sky === 'dusk' ? 0.12 : 0;
+      /* Işık ve karanlık */
+      var asleep = 0;
+      for (i = 0; i < chars.length; i++) if (chars[i].inBed) asleep++;
+      var allAsleep = asleep === chars.length;
+      var dark = night ? (allAsleep ? 0.58 : 0.34) : sky === 'dusk' ? 0.12 : 0;
       if (dark) { ctx.fillStyle = 'rgba(8,10,35,' + dark + ')'; ctx.fillRect(0, 0, cv.width, cv.height); }
-      if (!sl && sky !== 'day') {
-        var gx = (lampX + 2.5) * k, gy = (base - 32) * k;
-        var gr = ctx.createRadialGradient(gx, gy, 2 * k, gx, gy, 45 * k);
-        gr.addColorStop(0, 'rgba(255,214,120,0.35)'); gr.addColorStop(1, 'rgba(255,214,120,0)');
-        ctx.fillStyle = gr; ctx.fillRect(0, 0, cv.width, cv.height);
+      if (sky !== 'day' && !allAsleep) {
+        glow(X(152), yL - 44, 40, 'rgba(255,214,120,0.32)');
+        glow(X(216), yU + 25, 30, 'rgba(255,214,120,0.28)');
+        if (anyActs(['read'])) glow(X(237), yU - 44, 30, 'rgba(255,230,160,0.35)');
+        if (pcOn) glow(X(278), yU - 30, 24, 'rgba(150,200,255,0.30)');
+        if (anyAct('tv')) glow(X(172), yL - 26, 34, 'rgba(140,190,255,0.30)');
+        if (anyAct('yawn')) { glow(X(82), yU - 22, 18, 'rgba(255,200,120,0.35)'); glow(X(148), yU - 22, 18, 'rgba(255,200,120,0.35)'); }
       }
 
-      /* Konuşma balonları */
+      /* Balonlar */
       placed = [];
       for (i = 0; i < chars.length; i++) {
         c = chars[i];
         if (!c.bubble) continue;
-        if (c.inBed) drawBubble(bedX + (c.slot === 0 ? 10 : 29), base - 20, c.bubble);
-        else drawBubble(c.x + 8, base - 24 + (c.act === 'bored' ? 4 : 0), c.bubble);
+        if (c.inBed) drawBubble(X(c.id === 'okan' ? 102 : 128), yU - 30, c.bubble);
+        else if (c.act === 'bike' && c.state === 'do') drawBubble(X(44), yL - 56, c.bubble);
+        else {
+          var sit = /Sofa|tv|music|read|breakfast|lunch|dinner|work|pc/.test(c.act) && c.state === 'do';
+          drawBubble(X(c.x), walkY(c) - (sit ? 44 : 52), c.bubble);
+        }
       }
     }
-    function drawBlanketLive() { drawBlanket(fr); }
+    function glow(x, y, r, col) {
+      var g = ctx.createRadialGradient(x * k, y * k, 1, x * k, y * k, r * k);
+      g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect((x - r) * k, (y - r) * k, 2 * r * k, 2 * r * k);
+    }
 
-    /* ---------- Döngü ---------- */
     function loop() {
-      var t = new Date().getTime();
-      var dt = lastT ? Math.min(5, (t - lastT) / 1000) : 0.125;
-      lastT = t;
       frame++;
-      for (var i = 0; i < chars.length; i++) stepChar(chars[i], dt);
+      for (var i = 0; i < chars.length; i++) stepChar(chars[i]);
       draw();
-      if (frame % 240 === 0) save();
-    }
-
-    /* ---------- Kayıt ---------- */
-    function save() {
-      var o = { ts: new Date().getTime(), c: {} };
-      for (var i = 0; i < chars.length; i++) o.c[chars[i].id] = chars[i].st;
-      try { localStorage.setItem('saatKarakter', JSON.stringify(o)); } catch (e) {}
-    }
-    function load() {
-      var o = null;
-      try { o = JSON.parse(localStorage.getItem('saatKarakter') || 'null'); } catch (e) {}
-      return o;
     }
     function setupChars() {
-      var ids = who === 'ikisi' ? ['erkek', 'kadin'] : [who];
-      var saved = load(), el = 0;
-      if (saved && saved.ts) el = Math.max(0, (new Date().getTime() - saved.ts) / 1000);
+      var ids = who === 'ikisi' ? ['okan', 'filiz'] : [who === 'kadin' ? 'filiz' : 'okan'];
       chars = [];
-      for (var i = 0; i < ids.length; i++) {
-        var c = newChar(ids[i], i);
-        if (saved && saved.c && saved.c[ids[i]]) {
-          var st = saved.c[ids[i]];
-          c.st.hunger = Math.min(100, (st.hunger || 0) + el / 140);
-          c.st.energy = Math.max(0, Math.min(100, (st.energy || 0) - el / 380));
-          c.st.boredom = Math.min(100, (st.boredom || 0) + el / 60);
-        }
-        c.x = rnd(walkMin(), walkMax());
-        if (sleepTime()) { c.plan = []; start(c, { act: 'sleep', dur: 999999 }); }
-        else decide(c);
-        chars.push(c);
-      }
+      for (var i = 0; i < ids.length; i++) chars.push(newChar(ids[i], i));
+      for (i = 0; i < chars.length; i++) setAct(chars[i], desired(chars[i]), true);
     }
-
     function startScene() {
       if (running) return;
       running = true;
       cv.style.display = 'block';
       layout();
-      if (!chars.length) setupChars();
-      lastT = 0;
+      setupChars();
       loop();
       timer = setInterval(loop, 125);
     }
@@ -1312,32 +1524,26 @@
       running = false;
       clearInterval(timer); timer = null;
       cv.style.display = 'none';
-      save();
     }
-
-    /* Dokunuş: karaktere dokunulursa el sallar */
-    function hit(cx, cy) {
+    function hit(px, py) {
       if (!running) return false;
-      var lx = cx / P, ly = cy / P;
+      var lx = px / P, ly = py / P;
       for (var i = 0; i < chars.length; i++) {
         var c = chars[i];
         if (c.inBed) {
-          var hx = bedX + (c.slot === 0 ? 2 : 21);
-          if (lx >= hx && lx <= hx + 16 && ly >= base - 24 && ly <= base - 4) { say(c, 'text', 'Şşş… uyuyorum', 24); return true; }
+          var hxp = X(c.id === 'okan' ? 102 : 128);
+          if (Math.abs(lx - hxp) < 10 && ly > yU - 34 && ly < yU - 8) { say(c, 'text', 'Şşş… uyuyorum', 30); return true; }
           continue;
         }
-        if (lx >= c.x && lx <= c.x + 16 && ly >= base - 26 && ly <= base + 1) {
-          if (c.act === 'eat') { say(c, 'heart', '', 20); return true; }
-          if (c.inBed) leaveBed(c);
-          c.plan = [];
-          start(c, { act: 'wave', dur: 24, say: ['heart', 'Merhaba!', 24] });
-          c.st.boredom = Math.max(0, c.st.boredom - 30);
+        var cx = c.act === 'bike' && c.state === 'do' ? X(40) : X(c.x), wy = walkY(c);
+        if (Math.abs(lx - cx) < 10 && ly > wy - 52 && ly < wy + 2) {
+          if (c.state === 'do' && c.act !== 'gaze' && c.act !== 'wake' && c.act !== 'coffeeK' && c.act !== 'coffeeB') say(c, 'heart', 'Ben ' + NAME[c.id] + '!', 30);
+          else { c.waveT = 24; c.t = 0; say(c, 'heart', 'Merhaba, ben ' + NAME[c.id] + '!', 30); }
           return true;
         }
       }
       return false;
     }
-
     window.addEventListener('resize', function () { if (running) { layout(); } });
 
     return {
@@ -1345,8 +1551,8 @@
       stop: stopScene,
       hit: hit,
       setWeather: function (c) { wcode = c; },
-      setWho: function (w) { if (w !== who) { save(); who = w; chars = []; if (running) setupChars(); } },
-      debug: function () { return { chars: chars, start: start, decide: decide, spr: SPR }; }
+      setWho: function (w) { if (w !== who) { who = w; if (running) setupChars(); } },
+      debug: function () { return { chars: chars, setAct: setAct, sprite: sprite, k: function () { return k; } }; }
     };
   })();
   window.__saat = Scene;
@@ -1491,7 +1697,7 @@
 
     /* Yazı tipi ve boyutlar */
     var fk = fontKey(), F = FONTS[fk];
-    var factor = S.mode === 'photo' ? 0.5 : S.mode === 'char' ? 0.52 : 1;
+    var factor = S.mode === 'photo' ? 0.5 : S.mode === 'char' ? 0.36 : 1;
     if (S.style === 'flip') factor *= 0.82;
     if (S.style === 'fallout' && S.mode === 'clock') factor *= 0.85;
     var t = $('time'), d = $('date'), w = $('weather'), x = $('extra');
@@ -1499,7 +1705,7 @@
     t.style.fontSize = (F[4] * factor) + 'vw';
     var small = F[2] || F[1];
     var dw = fk === 'thin' ? 300 : F[3] === 700 && fk !== 'mono' ? 500 : F[3];
-    var ds = 3.6 * F[5] * (S.mode === 'clock' ? 1 : 0.75);
+    var ds = 3.6 * F[5] * (S.mode === 'clock' ? 1 : S.mode === 'char' ? 0.55 : 0.75);
     d.style.fontFamily = w.style.fontFamily = x.style.fontFamily = small;
     d.style.fontWeight = w.style.fontWeight = dw;
     d.style.fontSize = ds + 'vw';
