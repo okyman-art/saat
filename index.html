@@ -1459,6 +1459,7 @@
     }
     function desired(c) {
       if (c.force) return c.force;
+      if (c.manual) { if (new Date().getTime() < c.manual.until) return { act: c.manual.act, key: 'm' + c.manual.until }; c.manual = null; }
       var h = hourF(), bo = blockOf(c, h), b = bo.b, key = 'b' + b[0];
       var act = resolve(c, b[1], key);
       if (act === 'free') {
@@ -1482,7 +1483,9 @@
     /* Aktivite yerleri: [kat, x, yön] */
     function spotFor(c, act) {
       var O = c.id === 'okan';
+      if (c.manual && c.manual.act === act && c.manual.x !== undefined) return [c.manual.f, c.manual.x, 1];
       switch (act) {
+        case 'snack': return O ? [0, 267, 1] : [0, 304, -1];
         case 'sleep': case 'wake': case 'yawn': return [1, O ? 206 : 232, 1];
         case 'coffeeK': return [0, O ? 340 : 330, 1];
         case 'cook': return [0, 320, 1];
@@ -1550,6 +1553,7 @@
     function stepChar(c) {
       c.t++;
       if (c.bubble) { c.bubble.ttl--; if (c.bubble.ttl <= 0) c.bubble = null; }
+      if (c.held) return;
       if (c.pending && frame >= c.pending.at) { say(c, c.pending.kind, c.pending.text, 56); c.pending = null; }
       if (c.waveT) c.waveT--;
       var d = desired(c);
@@ -1623,7 +1627,7 @@
         case 'tv': return { key: (t % 200) < 14 ? 'tvLaugh' : 'tv' };
         case 'music': return { key: Math.floor(t / 5) % 2 ? 'music1' : 'music0' };
         case 'read': case 'beanRead': return { key: (t % 160) < 10 ? 'read1' : 'read0' };
-        case 'breakfast': case 'lunch': case 'dinner': return { key: (t % 40) < 12 ? 'eat1' : (t % 40) < 30 ? 'eat0' : 'ssit', flip: fl };
+        case 'breakfast': case 'lunch': case 'dinner': case 'snack': return { key: (t % 40) < 12 ? 'eat1' : (t % 40) < 30 ? 'eat0' : 'ssit', flip: fl };
         case 'work': case 'pc': return { key: Math.floor(t / 2) % 2 ? 'type1' : 'type0' };
         case 'waterG': return { key: 'water1', f: Math.floor(t / 2) % 2 };
         case 'waterBal': return { key: 'water1', f: Math.floor(t / 2) % 2, flip: true };
@@ -1649,7 +1653,7 @@
       tv: 'Dizi izliyoruz.', yoga: 'Yoga yapıyorum.', paint: 'Resim yapıyorum.', waterG: 'Bahçedeki çiçekleri suluyorum.',
       waterBal: 'Balkondaki çiçekleri suluyorum.', hammock: 'Hamakta dinleniyorum.', lounge: 'Şezlongda güneşleniyorum.',
       scope: 'Teleskopla gökyüzüne bakıyorum.', skygaze: 'Gökyüzünü izliyoruz.', gaze: 'Manzarayı seyrediyorum.',
-      drive: 'Arabayla dışarı çıktık.', bikeOut: 'Bisiklet turundayım.'
+      drive: 'Arabayla dışarı çıktık.', bikeOut: 'Bisiklet turundayım.', snack: 'Bir şeyler atıştırıyorum.'
     };
     var NEXTNAME = {
       sleep: 'uyku', wake: 'kalkış', yawn: 'yatma vakti', coffeeK: 'kahve', coffeeBal: 'balkonda kahve', coffeeSofa: 'kahve molası',
@@ -1921,7 +1925,7 @@
       g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g; ctx.fillRect((x - r) * k, (y - r) * k, 2 * r * k, 2 * r * k);
     }
-    function sitting(c) { return c.state === 'do' && /Sofa|tv|music|read|beanRead|breakfast|lunch|dinner|work|pc/.test(c.act); }
+    function sitting(c) { return c.state === 'do' && /Sofa|tv|music|read|beanRead|breakfast|lunch|dinner|snack|work|pc/.test(c.act); }
 
     function draw() {
       var sky = skyPeriod(), wc = wcat(), night = sky === 'night', i, c;
@@ -1979,6 +1983,7 @@
       for (i = 0; i < chars.length; i++) {
         c = chars[i];
         if (c.inBed || c.inCar) continue;
+        if (c.held) { blit(sprite(c.id, Math.floor(frame / 3) % 2 ? 'up' : 'wave1', 0, false), Math.round(c.hx) - 20, Math.round(c.hy) - 14); continue; }
         if (c.biking) {
           if (BIKE.state === 'away') continue;
           var bfl = BIKE.state === 'back', bx0 = Math.round(BIKE.x) - 18;
@@ -1998,7 +2003,7 @@
       var pcOn = anyDo(['work', 'pc']);
       if (pcOn) { frm(X(319), yU - 39, 16, 14, '#9fd0ff'); for (i = 0; i < 4; i++) frm(X(321), yU - 37 + i * 3, 6 + ((Math.floor(frame / 4) + i) % 5), 1, '#3d6fb8'); }
       else frm(X(319), yU - 39, 16, 14, '#2c3440');
-      var meal = anyDo(['breakfast', 'lunch', 'dinner']);
+      var meal = anyDo(['breakfast', 'lunch', 'dinner', 'snack']);
       if (meal) {
         var mm = meal.act;
         frm(X(272), yL - 23, 9, 1, '#ffffff'); frm(X(289), yL - 23, 9, 1, '#ffffff');
@@ -2051,6 +2056,7 @@
       for (i = 0; i < chars.length; i++) {
         c = chars[i];
         if (!c.bubble || c.inCar) continue;
+        if (c.held) { drawBubble(Math.round(c.hx), Math.round(c.hy) - 16, c.bubble); continue; }
         if (c.biking) { if (BIKE.state !== 'away') drawBubble(Math.round(BIKE.x), yL - 58, c.bubble); continue; }
         if (c.inBed) { drawBubble(X(c.id === 'okan' ? 203 : 234), yU - 34, c.bubble); continue; }
         var fo2 = frameOf(c);
@@ -2070,7 +2076,7 @@
       frame++;
       if (bikeDay !== dayKey()) { bikeDay = dayKey(); bikeDone = false; }
       for (var i = 0; i < chars.length; i++) stepChar(chars[i]);
-      carStep(); catStep(); birdStep();
+      carStep(); catStep(); birdStep(); dialogStep();
       draw();
     }
     function setupChars() {
@@ -2096,19 +2102,25 @@
     }
 
     /* Dokunma: karakter konuşur, kedi miyavlar, kuş uçar */
-    function hit(px, py) {
-      if (!running) return false;
-      var lx = px / P, ly = py / P, i, c;
-      for (i = 0; i < chars.length; i++) {
-        c = chars[i];
-        var cx, top, bot;
-        if (c.inCar) continue;
+    function charAt(px, py) {
+      if (!running) return -1;
+      var lx = px / P, ly = py / P;
+      for (var i = 0; i < chars.length; i++) {
+        var c = chars[i], cx, top, bot;
+        if (c.inCar || c.held) continue;
         if (c.inBed) { cx = X(c.id === 'okan' ? 203 : 234); top = yU - 36; bot = yU - 10; }
         else if (c.biking) { if (BIKE.state === 'away') continue; cx = BIKE.x; top = yL - 52; bot = yL; }
         else if (frameOf(c).lie) { cx = X(30); top = yL - 34; bot = yL - 12; }
         else { cx = X(c.x); var wy = walkY(c); top = wy - 52; bot = wy + 2; }
-        if (Math.abs(lx - cx) < 12 && ly > top && ly < bot) { talk(c); return true; }
+        if (Math.abs(lx - cx) < 12 && ly > top && ly < bot) return i;
       }
+      return -1;
+    }
+    function hit(px, py) {
+      if (!running) return false;
+      var lx = px / P, ly = py / P, i;
+      var ci = charAt(px, py);
+      if (ci >= 0) { talk(chars[ci]); return true; }
       if (CAT.on) {
         var cy = CAT.front ? LH - 5 : yL + 1;
         if (lx > CAT.x - 2 && lx < CAT.x + 18 && ly > cy - 16 && ly < cy + 2) { CAT.say = { kind: 'heart', text: 'Miyav!', ttl: 32 }; return true; }
@@ -2130,15 +2142,107 @@
       var o = otherChar(c);
       if (idx === 2 && o && !o.inBed && !o.inCar && !(o.biking && BIKE.state === 'away')) o.pending = { at: frame + 20, kind: 'heart', text: pick(REPLY[o.id]) };
     }
+
+    /* =================== SÜRÜKLE-BIRAK =================== */
+    var held = null;
+    var OKLINE = {
+      tv: 'Tamam, biraz dizi izleyeyim.', read: 'Kitap okuma vakti!', hammock: 'Ohh, hamak!', lounge: 'Biraz güneşleneyim.',
+      waterG: 'Çiçekleri sulayayım.', snack: 'Bir şeyler atıştırayım.', cook: 'Yemek yapayım o zaman.', coffeeK: 'Kahve iyi gider!',
+      drive: 'Arabayla bir tur atayım.', bikeOut: 'Bisiklete binme zamanı!', coffeeBal: 'Balkonda kahve içeyim.', sleep: 'Biraz kestireyim…',
+      pc: 'Bilgisayara bakayım.', paint: 'Resim yapayım!', beanRead: 'Pufta kitap okuyayım.', yoga: 'Biraz yoga yapayım.',
+      scope: 'Teleskopla bakayım!', gaze: 'Burası güzelmiş.'
+    };
+    function grab(px, py) {
+      var i = charAt(px, py);
+      if (i < 0) return false;
+      var c = chars[i];
+      if (c.biking) { c.biking = false; BIKE.state = 'home'; BIKE.rider = null; }
+      c.inBed = false; c.held = true; c.path = []; c.state = 'do';
+      c.act = 'held'; c.key = 'held';
+      c.hx = px / P; c.hy = py / P;
+      say(c, 'text', pick(['Hop!', 'Nereye gidiyoruz?', 'Uçuyorum!', 'Beni nereye götürüyorsun?']), 40);
+      held = c;
+      return true;
+    }
+    function dragTo(px, py) { if (held) { held.hx = px / P; held.hy = py / P; } }
+    function zoneAt(lx, ly) {
+      var d = lx - ox, f;
+      if (ly <= yA + 8 && d > 150 && d < 400) f = 2;
+      else if (ly <= yU + 8 && ((d >= 122 && d <= 400) || (d >= 64 && d < 122 && ly > yU - 70))) f = 1;
+      else f = 0;
+      var Z = {
+        0: [[-999, 12, 'gaze'], [12, 58, 'hammock'], [58, 96, 'lounge'], [96, 122, 'waterG'], [122, 160, 'read'], [160, 262, 'tv'], [262, 309, 'snack'], [309, 334, 'cook'], [334, 346, 'coffeeK'], [346, 400, 'gaze'], [400, 999, 'garage']],
+        1: [[-999, 122, 'coffeeBal'], [122, 170, 'gaze'], [170, 262, 'sleep'], [262, 350, 'pc'], [350, 999, 'gaze']],
+        2: [[-999, 214, 'paint'], [214, 262, 'beanRead'], [262, 284, 'yoga'], [284, 999, 'scope']]
+      }[f], act = 'gaze';
+      for (var i = 0; i < Z.length; i++) if (d >= Z[i][0] && d < Z[i][1]) act = Z[i][2];
+      if (act === 'garage') act = (CAR.state !== 'home') ? 'gaze' : (ly < yL - 30 && d < 452 ? 'bikeOut' : 'drive');
+      var lim = f === 0 ? [4, 470] : f === 1 ? [76, 344] : [192, 330];
+      return { f: f, x: Math.max(lim[0], Math.min(lim[1], Math.round(d))), act: act };
+    }
+    function drop(px, py) {
+      if (!held) return;
+      var c = held; held = null; c.held = false;
+      var z = zoneAt(px / P, py / P);
+      var o = otherChar(c);
+      if (o && RES[z.act] && o.act !== 'held' && RES[o.act] === RES[z.act]) { say(c, 'text', 'Burası dolu, ' + (o.id === 'okan' ? 'Okan' : 'Filiz') + ' kullanıyor.', 48); z.act = 'gaze'; }
+      c.f = z.f; c.x = z.x; c.state = 'do';
+      var mins = z.act === 'drive' ? 20 : z.act === 'sleep' ? 10 : 15;
+      c.manual = { act: z.act, until: new Date().getTime() + mins * 60000 };
+      if (z.act === 'gaze') { c.manual.f = z.f; c.manual.x = z.x; }
+      setAct(c, desired(c), false);
+      if (!c.bubble || c.bubble.text.indexOf('dolu') < 0) say(c, 'text', OKLINE[z.act] || 'Tamam!', 48);
+      c.talkAt = frame + 500;
+    }
+
+    /* =================== BİRBİRLERİYLE SOHBET =================== */
+    var DLG = { lines: null, i: 0, next: 0 }, dlgAt = 600;
+    function free(c) { return c && !c.inBed && !c.inCar && !c.held && !(c.biking && BIKE.state === 'away'); }
+    function both(a) { var o = chars[0], f = chars[1]; return o.state === 'do' && f.state === 'do' && o.act === a && f.act === a; }
+    function pickDialog() {
+      var O = chars[0], F = chars[1], m = moonInfo(), L;
+      if (both('breakfast') || both('lunch') || both('dinner')) L = pick([
+        [['O', 'text', 'Ellerine sağlık, çok güzel olmuş.'], ['F', 'heart', 'Afiyet olsun aşkım!']],
+        [['F', 'text', 'Bugün nasıl geçti?'], ['O', 'text', 'Seninle olunca hep güzel.'], ['F', 'heart', 'Canım benim!']]]);
+      else if (both('tv')) L = pick([[['F', 'text', 'Bu bölüm çok güzel!'], ['O', 'heart', 'Seninle izleyince daha güzel.']], [['O', 'text', 'Patlamış mısır yapalım mı?'], ['F', 'heart', 'Sen ne güzel düşünüyorsun!']]]);
+      else if (both('coffeeSofa')) L = [['O', 'text', 'Kahven nasıl olmuş?'], ['F', 'heart', 'Tam benim sevdiğim gibi!']];
+      else if (both('skygaze')) L = [['O', 'text', m ? 'Bak, bu gece ' + phaseName(m.p) + ' var.' : 'Bak, yıldızlar ne güzel.'], ['F', 'heart', 'Seninle bakınca daha da güzel.']];
+      else if (F.act === 'paint' && F.state === 'do') L = [['O', 'text', 'Filiz, ne çiziyorsun?'], ['F', 'text', 'Ormanı ve evimizi!'], ['O', 'heart', 'Sen harika bir ressamsın.']];
+      else if ((O.act === 'work' || O.act === 'pc') && O.state === 'do') L = [['F', 'text', 'Okan, çok çalışma, biraz mola ver.'], ['O', 'heart', 'Senin için hemen geliyorum!']];
+      else L = pick([
+        [['O', 'heart', 'Filiz, seni çok seviyorum.'], ['F', 'heart', 'Ben de seni Okan, hem de çok!']],
+        [['F', 'text', 'İyi ki varsın Okan.'], ['O', 'heart', 'Asıl sen iyi ki varsın.']],
+        [['O', 'text', 'Hafta sonu ormanda yürüyüşe çıkalım mı?'], ['F', 'text', 'Olur, piknik de yaparız!'], ['O', 'heart', 'Anlaştık!']],
+        [['F', 'text', 'Okan, kahve ister misin?'], ['O', 'heart', 'Senin yaptığın kahveye hayır denmez!']],
+        [['O', 'text', 'Ne yapıyorsun canım?'], ['F', 'text', NOW[F.act] || 'Biraz dinleniyorum.'], ['O', 'heart', 'Kolay gelsin aşkım.']],
+        [['F', 'text', 'Ne yapıyorsun?'], ['O', 'text', NOW[O.act] || 'Biraz dinleniyorum.'], ['F', 'heart', 'Sana kolay gelsin.']],
+        [['F', 'text', 'Bugün seni çok özledim.'], ['O', 'heart', 'Ben de seni, gel sarılalım!']]]);
+      return L;
+    }
+    function dialogStep() {
+      if (chars.length < 2) return;
+      var O = chars[0], F = chars[1];
+      if (DLG.lines) {
+        if (frame < DLG.next) return;
+        if (DLG.i >= DLG.lines.length || !free(O) || !free(F)) { DLG.lines = null; dlgAt = frame + rnd(900, 2000); return; }
+        var ln = DLG.lines[DLG.i], c = ln[0] === 'O' ? O : F;
+        say(c, ln[1], ln[2], 46);
+        O.talkAt = Math.max(O.talkAt, frame + 400); F.talkAt = Math.max(F.talkAt, frame + 400);
+        DLG.i++; DLG.next = frame + 44;
+        return;
+      }
+      if (frame >= dlgAt && free(O) && free(F)) { DLG.lines = pickDialog(); DLG.i = 0; DLG.next = frame; }
+    }
     window.addEventListener('resize', function () { if (running) layout(); });
 
     return {
       start: startScene,
       stop: stopScene,
       hit: hit,
+      grab: grab, dragTo: dragTo, drop: drop, isOn: function () { return running; },
       setWeather: function (c) { wcode = c; },
       setWho: function (w) { if (w !== who) { who = w; if (running) setupChars(); } },
-      debug: function () { return { chars: chars, setAct: setAct, sprite: sprite, k: function () { return k; }, CAT: CAT, catSpawn: catSpawn, BIRDS: BIRDS, CAR: CAR, BIKE: BIKE, moon: moonInfo, phase: moonPhase }; }
+      debug: function () { return { startDialog: function () { dlgAt = 0; }, DLG: DLG, zoneAt: zoneAt, chars: chars, setAct: setAct, sprite: sprite, k: function () { return k; }, CAT: CAT, catSpawn: catSpawn, BIRDS: BIRDS, CAR: CAR, BIKE: BIKE, moon: moonInfo, phase: moonPhase }; }
     };
   })();
   window.__saat = Scene;
@@ -2434,15 +2538,43 @@
       if (S.mode === 'char' && $('panel').className !== 'open' && Scene.hit(x, y)) return;
       if ($('panel').className === 'open') closePanel(); else openPanel();
     }
+    /* Karakteri basılı tutup sürükleme */
+    var pressTimer = null, dragging = false, pressX = 0, pressY = 0, lastDrag = 0;
+    function pressStart(x, y) {
+      dragging = false;
+      if (S.mode !== 'char' || $('panel').className === 'open') return;
+      pressX = x; pressY = y;
+      if (pressTimer) clearTimeout(pressTimer);
+      pressTimer = setTimeout(function () { pressTimer = null; dragging = Scene.grab(pressX, pressY); }, 350);
+    }
+    function pressMove(x, y) {
+      if (dragging) { Scene.dragTo(x, y); return; }
+      if (pressTimer && (Math.abs(x - pressX) > 12 || Math.abs(y - pressY) > 12)) { clearTimeout(pressTimer); pressTimer = null; }
+    }
+    function pressEnd(x, y) {
+      if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+      if (dragging) { dragging = false; Scene.drop(x, y); lastDrag = new Date().getTime(); return true; }
+      return false;
+    }
+    document.addEventListener('touchstart', function (e) {
+      if (inPanel(e.target)) return;
+      var t = e.touches && e.touches[0];
+      if (t) pressStart(t.clientX, t.clientY);
+    }, { passive: true });
     document.addEventListener('touchend', function (e) {
       if (inPanel(e.target)) { restartPanelTimer(); return; }
       lastTouch = new Date().getTime();
       e.preventDefault();
       var t = e.changedTouches && e.changedTouches[0];
+      if (pressEnd(t ? t.clientX : 0, t ? t.clientY : 0)) return;
       tapAt(t ? t.clientX : 0, t ? t.clientY : 0);
     }, { passive: false });
+    document.addEventListener('mousedown', function (e) { if (new Date().getTime() - lastTouch < 800 || inPanel(e.target)) return; pressStart(e.clientX, e.clientY); });
+    document.addEventListener('mousemove', function (e) { if (new Date().getTime() - lastTouch < 800) return; pressMove(e.clientX, e.clientY); });
+    document.addEventListener('mouseup', function (e) { if (new Date().getTime() - lastTouch < 800) return; pressEnd(e.clientX, e.clientY); });
     document.addEventListener('click', function (e) {
       if (new Date().getTime() - lastTouch < 800) return;
+      if (new Date().getTime() - lastDrag < 400) return;
       if (inPanel(e.target)) return;
       tapAt(e.clientX, e.clientY);
     });
@@ -2451,6 +2583,8 @@
       if (e.target && e.target.type === 'range') return;
       if (inPanel(e.target)) { restartPanelTimer(); return; }
       e.preventDefault();
+      var t = e.touches && e.touches[0];
+      if (t) pressMove(t.clientX, t.clientY);
     }, { passive: false });
 
     applyLook();
