@@ -1,7 +1,7 @@
     /* =================== SOKAK: yayalar, araçlar, otobüs durağı, sokak hayvanları ===================
        Şeritler: uzak şerit (LANE_F) sola gider, yakın şerit (LANE_N) sağa gider. Kaldırım WALK_Y.
        Az araç: yolda aynı anda en fazla 2 taşıt, aynı tipten ikincisi yok. Yaya en fazla 4. */
-    var STREET = [], STRAY = null, strayAt = 900, vehAt = 120, pedAt = 40, busAt = 500, waitAt = 300;
+    var STREET = [], STRAY = null, zombAt = 400, strayAt = 900, vehAt = 120, pedAt = 40, busAt = 500, waitAt = 300;
     var BUS = null; /* durakta duran otobüs */
     var VTYPES = [['hatch', 3], ['sedan', 2], ['micro', 1.5], ['suv', 2], ['classic', 1.5], ['pickup', 1.5], ['van', 1.2], ['truck', 0.8], ['minibus', 0.8], ['bike', 2.2], ['moto', 1.2], ['scooter', 1.2], ['escoot', 1]];
     function choose(list) {
@@ -15,7 +15,7 @@
     function vehLen(s) { return s.kind === 'veh' ? vehSprite(s.type, s.col).L : s.kind === 'moto' ? 60 : 40; }
     function laneFree(lane, x0) {
       if (CAR.state === 'road' && Math.abs(CAR.y - (lane ? LANE_N : LANE_F)) < 4 && Math.abs(CAR.x - x0) < 200) return false;
-      if (BIKE.state === 'road' && Math.abs(BIKE.y - (lane ? LANE_N : LANE_F)) < 4 && Math.abs(BIKE.x - x0) < 120) return false;
+      for (var bk in BIKES) { var BB = BIKES[bk]; if (BB.state === 'road' && Math.abs(BB.y - (lane ? LANE_N : LANE_F)) < 4 && Math.abs(BB.x - x0) < 120) return false; }
       for (var i = 0; i < STREET.length; i++) { var s = STREET[i]; if (s.lane === lane && Math.abs(s.x - x0) < 220) return false; }
       return true;
     }
@@ -66,6 +66,12 @@
           if (ok) STREET.push({ kind: 'ped', sp: sp, lane: 2, dir: d, x: x, base: WALK_Y, dist: rnd(0, 20), state: 'walk', t: 0, bus: !sp.extra && Math.random() < 0.3 });
         }
       }
+      /* gece yarısı: arada bir zombi sokaktan topallayarak geçer */
+      if (frame > zombAt) {
+        zombAt = frame + rnd(1400, 3200);
+        var hz = hourF();
+        if ((hz >= 22 || hz < 5) && darkness() > 0.6 && !countKind(function (s) { return s.sp && s.sp.zombie; }) && Math.random() < 0.7) spawnZombie();
+      }
       /* durakta bekleyen biri belirir (kenardan yürüyerek gelir) */
       if (frame > waitAt && h > 6.3 && h < 23) {
         waitAt = frame + rnd(500, 1100);
@@ -101,7 +107,7 @@
           if (gap > -10 && gap < 70) target = Math.min(target, gap < 12 ? 0 : o.v);
         }
         if (CAR.state === 'road' && Math.abs(CAR.y - s.base) < 4) { var g2 = (CAR.x - s.x) * s.dir - (myL + 62) / 2; if (g2 > -10 && g2 < 70) target = Math.min(target, g2 < 12 ? 0 : 2); }
-        if (BIKE.state === 'road' && Math.abs(BIKE.y - s.base) < 4) { var g3 = (BIKE.x - s.x) * s.dir - (myL + 40) / 2; if (g3 > -10 && g3 < 60) target = Math.min(target, g3 < 10 ? 0 : 1.6); }
+        for (var bk2 in BIKES) { var B3 = BIKES[bk2]; if (B3.state === 'road' && Math.abs(B3.y - s.base) < 4) { var g3 = (B3.x - s.x) * s.dir - (myL + 40) / 2; if (g3 > -10 && g3 < 60) target = Math.min(target, g3 < 10 ? 0 : 1.6); } }
         if ((CAR.state === 'out' || CAR.state === 'in') && s.lane === 0) { var g4 = (CAR.x - s.x) * s.dir - (myL + 62) / 2; if (g4 > -10 && g4 < 60) target = 0; }
         /* otobüs durağı */
         if (s.type === 'bus' && s.stopAt !== undefined) {
@@ -127,7 +133,16 @@
       for (var i = 0; i < STREET.length; i++) if (STREET[i].state === 'wait') { STREET[i].state = 'board'; STREET[i].doorX = door; }
       s.say = { kind: 'text', text: pick(['Durak: Orman Sokağı', 'Ormanevler durağı', 'Son durak sahil!']), ttl: 50 };
     }
+    var ZSAY = ['Beyiiin…', 'Ghhhh…', 'Uuuhh…', 'Grrr… acıktım…', 'Hıırrr…'];
+    function spawnZombie(dir, x) {
+      var d = dir || (Math.random() < 0.5 ? 1 : -1);
+      var z = { kind: 'ped', sp: { id: ++PEDID, zombie: true, v: rnd(0, 11), age: 'a', speed: 0.32, extra: null }, lane: 2, dir: d, x: x === undefined ? (d > 0 ? -ox - 30 : LW - ox + 30) : x, base: WALK_Y, dist: 0, state: 'walk', t: 0 };
+      STREET.push(z);
+      for (var i = 0; i < chars.length; i++) { var c = chars[i]; if (!c.inBed && !c.held && !c.inCar && !c.biking && Math.random() < 0.6) { say(c, 'text', pick(c.id === 'okan' ? ['Filiz, sokakta bir zombi var!', 'Kapıyı kilitleyeyim!', 'Zombi mi o?!'] : ['Okan! Zombi geçiyor!', 'Aman, perdeleri kapatalım!', 'Bebeğimizi koruyacağız!']), 56); break; } }
+      return z;
+    }
     function pedStep(s) {
+      if (s.sp.zombie) { if (s.t % 260 === 130 && Math.random() < 0.6) s.say = { kind: 'text', text: pick(ZSAY), ttl: 40 }; }
       var sp = s.sp, v = sp.speed;
       if (s.state === 'alight') { if (s.t >= 0) s.state = 'walk'; return; }
       if (s.state === 'wait') {
@@ -177,7 +192,7 @@
       else if (CAR.state === 'road') {
         CAR.x += CAR.dir * 2.1; CAR.dist += 2.1;
         if (CAR.ret && CAR.dir < 0 && Math.abs(CAR.y - LANE_F) < 1 && Math.abs(CAR.x - GAR_MID) < 1.2) { CAR.x = GAR_MID; CAR.state = 'in'; }
-        else if (CAR.x < -ox - off || CAR.x > LW - ox + off) { CAR.state = 'away'; CAR.awayT = rnd(200, 600); }
+        else if (CAR.x < -ox - off || CAR.x > LW - ox + off) { CAR.state = 'away'; CAR.awayT = rnd(30, 140); }
       } else if (CAR.state === 'away') {
         if (--CAR.awayT <= 0 || CAR.ret) {
           /* soldan çıktıysa yakın şeritte soldan döner; dönüşte uzak şeritten gelip garaja girer */
@@ -188,22 +203,25 @@
       } else if (CAR.state === 'in') {
         CAR.y -= 1.4; if (CAR.y <= GAR.base) { CAR.y = GAR.base; CAR.state = 'home'; CAR.ret = false; }
       }
-      if (BIKE.state === 'road' || BIKE.state === 'away' || BIKE.state === 'out' || BIKE.state === 'in') {
-        var rid = false; for (var bi = 0; bi < chars.length; bi++) if (chars[bi].biking) rid = true;
-        if (!rid) { BIKE.state = 'home'; BIKE.rider = null; BIKE.ret = false; return; }
-        if (BIKE.state === 'out') { BIKE.y += 1.2; BIKE.dir = -1; if (BIKE.y >= LANE_F) { BIKE.y = LANE_F; BIKE.state = 'road'; } }
-        else if (BIKE.state === 'road') {
-          BIKE.x += BIKE.dir * 1.7; BIKE.dist += 1.7;
-          if (BIKE.ret && BIKE.dir < 0 && Math.abs(BIKE.y - LANE_F) < 1 && Math.abs(BIKE.x - (GAR_MID - 20)) < 1) { BIKE.state = 'in'; }
-          else if (BIKE.x < -ox - 60 || BIKE.x > LW - ox + 60) { BIKE.state = 'away'; BIKE.awayT = rnd(200, 700); }
-        } else if (BIKE.state === 'away') {
-          if (--BIKE.awayT <= 0 || BIKE.ret) {
-            if (BIKE.ret || BIKE.dir > 0) { BIKE.dir = -1; BIKE.y = LANE_F; BIKE.x = LW - ox + 50; }
-            else { BIKE.dir = 1; BIKE.y = LANE_N; BIKE.x = -ox - 50; }
-            BIKE.state = 'road';
-          }
-        } else if (BIKE.state === 'in') { BIKE.y -= 1.2; if (BIKE.y <= GAR.base) { BIKE.state = 'home'; BIKE.rider = null; BIKE.ret = false; } }
-      }
+      bikeStep(BIKES.okan); bikeStep(BIKES.filiz);
+    }
+    function bikeStep(B) {
+      if (B.state === 'home') return;
+      var rc = null; for (var bi = 0; bi < chars.length; bi++) if (chars[bi].id === B.id && chars[bi].biking) rc = chars[bi];
+      if (!rc) { B.state = 'home'; B.ret = false; return; }
+      if (B.state === 'out') { B.y += 1.2; B.dir = -1; if (B.y >= LANE_F) { B.y = LANE_F; B.state = 'road'; } }
+      else if (B.state === 'road') {
+        var sp = B.id === 'filiz' ? 1.55 : 1.75;
+        B.x += B.dir * sp; B.dist += sp;
+        if (B.ret && B.dir < 0 && Math.abs(B.y - LANE_F) < 1 && Math.abs(B.x - B.hx) < 1) { B.x = B.hx; B.state = 'in'; }
+        else if (B.x < -ox - 60 || B.x > LW - ox + 60) { B.state = 'away'; B.awayT = rnd(30, 150); }
+      } else if (B.state === 'away') {
+        if (--B.awayT <= 0 || B.ret) {
+          if (B.ret || B.dir > 0) { B.dir = -1; B.y = LANE_F; B.x = LW - ox + 50; }
+          else { B.dir = 1; B.y = LANE_N; B.x = -ox - 50; }
+          B.state = 'road';
+        }
+      } else if (B.state === 'in') { B.y -= 1.2; if (B.y <= GAR.base) { B.state = 'home'; B.ret = false; } }
     }
 
     /* ----- Sokak öğelerini çiz ----- */
@@ -220,13 +238,13 @@
       for (i = 0; i < STREET.length; i++) if (!STREET[i].held) list.push(STREET[i]);
       if (STRAY && !STRAY.held) list.push({ kind: 'stray', base: WALK_Y - 0.5 });
       if (CAR.state === 'road' || CAR.state === 'out' || CAR.state === 'in') list.push({ kind: 'mycar', base: CAR.y });
-      if (BIKE.state === 'road' || BIKE.state === 'out' || BIKE.state === 'in') list.push({ kind: 'mybike', base: BIKE.y + 0.5 });
+      for (var bk3 in BIKES) { var B4 = BIKES[bk3]; if (B4.state === 'road' || B4.state === 'out' || B4.state === 'in') list.push({ kind: 'mybike', id: bk3, base: B4.y + 0.5 }); }
       list.sort(function (a, b) { return a.base - b.base; });
       return list;
     }
     function pedFrame(s) {
       if (s.state === 'wait' || s.held) return 8;
-      var S = s.sp.extra === 'run' ? 7 : skel(s.sp.age).S;
+      var S = s.sp.extra === 'run' ? 7 : s.sp.zombie ? 2.2 : skel(s.sp.age).S;
       return Math.floor(s.dist / (4 * S) * 8) % 8;
     }
     function drawPed(s, x, base) {
@@ -241,7 +259,7 @@
       }
       shadow(x, base, 12);
       blit(fl ? spr.f : spr.c, fl ? bx - 4 : bx, by);
-      if (sp.extra === 'stroller') { var st = strollerSprite(sp.strollerC, Math.floor(s.dist / 3) % 4); if (fl) { D.save(); D.translate(bx - 4 + 44 - spr.hand[0] + 1, by + spr.hand[1] - 3); D.scale(-1, 1); D.drawImage(st, 0, 0); D.restore(); } else blit(st, bx + spr.hand[0] - 1, by + spr.hand[1] - 3); }
+      if (sp.extra === 'stroller') { var st = strollerSprite(sp.strollerC, Math.floor(s.dist / 3) % 4); if (fl) blitFlip(st, bx - 4 + 44 - spr.hand[0] + 1 - 24, by + spr.hand[1] - 3); else blit(st, bx + spr.hand[0] - 1, by + spr.hand[1] - 3); }
       if (sp.extra === 'umbrella') umbrella(fl ? bx - 4 + 44 - spr.hand[0] - 1 : bx + spr.hand[0], by - 6, sp.umbC);
     }
     function drawStreetItem(s, dk) {
@@ -259,16 +277,26 @@
       if (s.kind === 'mycar') {
         shadow(CAR.x, CAR.y, 56);
         drawVehicle('mini', '', CAR.x, CAR.y, CAR.dir, CAR.dist);
+        var occ = []; for (i = 0; i < chars.length; i++) if (chars[i].inCar) occ.push(chars[i]);
+        if (occ.length > 1 && occ[0].id !== 'okan') occ.reverse();
+        var cx0 = Math.round(X(CAR.x) - 31), cy0 = Math.round(Y(CAR.y) - 29);
+        for (i = 0; i < occ.length && i < 2; i++) {
+          var wx0 = CAR.dir > 0 ? (i === 0 ? 25.5 : 11) : (i === 0 ? 24 : 38.5), ww = 12.5;
+          D.save(); D.beginPath(); D.rect(cx0 + wx0, cy0 + 5.5, ww, 9); D.clip();
+          blit(sprite(occ[i].id, 'sideHead', 0, CAR.dir < 0, outfitOf(occ[i])), cx0 + wx0 + ww / 2 - 20 + (CAR.dir > 0 ? -1 : 1), cy0 + 10 - 13 + 1);
+          D.fillStyle = 'rgba(120,170,210,0.22)'; D.fillRect(cx0 + wx0, cy0 + 5.5, ww, 9);
+          D.restore();
+        }
         if (dk > 0.4) LIGHTS.push([CAR.x + CAR.dir * 31, CAR.y - 12, CAR.dir]);
         return;
       }
       if (s.kind === 'mybike') {
-        var rider = null;
-        for (i = 0; i < chars.length; i++) if (chars[i].biking) rider = chars[i];
+        var rider = null, BK = BIKES[s.id];
+        for (i = 0; i < chars.length; i++) if (chars[i].biking && chars[i].id === s.id) rider = chars[i];
         if (!rider) return;
-        var bfl = BIKE.dir < 0, bx = Math.round(X(BIKE.x)) - 20, by = Math.round(Y(BIKE.y));
-        drawBike(BIKE.x, BIKE.y, BIKE.dir, BIKECOL[rider.id], rider.id === 'filiz' ? 'basket' : 'road', BIKE.dist);
-        blit(sprite(rider.id, 'ride', Math.floor(BIKE.dist / 3) % 8, bfl, outfitOf(rider)), bfl ? bx + 3 : bx - 3, by - 54);
+        var bfl = BK.dir < 0, bx = Math.round(X(BK.x)) - 20, by = Math.round(Y(BK.y));
+        drawBike(BK.x, BK.y, BK.dir, BIKECOL[rider.id], rider.id === 'filiz' ? 'basket' : 'road', BK.dist);
+        blit(sprite(rider.id, 'ride', Math.floor(BK.dist / 3) % 8, bfl, outfitOf(rider)), bfl ? bx + 3 : bx - 3, by - 54);
         return;
       }
       if (s.kind === 'veh') {

@@ -115,7 +115,7 @@
       if (BIRDS.length < 6 && !night && w !== 'snow' && Math.random() < (w === 'rain' ? 1 / 900 : 1 / 150)) {
         var left = Math.random() < 0.5, pr = perches(), p = pr[Math.floor(Math.random() * pr.length)];
         var b = { x: left ? -ox - 10 : LW - ox + 10, y: 20 + Math.random() * 40, state: 'fly', t: 0, ph: Math.random() * 6, pal: Math.floor(Math.random() * BIRD_PALS.length), vx: left ? 1 : -1 };
-        for (var q = 0; q < BIRDS.length; q++) if (BIRDS[q].perch && Math.abs(BIRDS[q].perch.x - p.x) < 6 && Math.abs(BIRDS[q].perch.y - p.y) < 6) p = null;
+        for (var q = 0; q < BIRDS.length; q++) if (p && BIRDS[q].perch && Math.abs(BIRDS[q].perch.x - p.x) < 6 && Math.abs(BIRDS[q].perch.y - p.y) < 6) p = null;
         if (p) { b.perch = p; b.ground = p.ground; b.pts = birdApproach(b, p); BIRDS.push(b); }
       }
       for (var i = BIRDS.length - 1; i >= 0; i--) {

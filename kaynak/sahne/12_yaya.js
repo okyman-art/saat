@@ -176,10 +176,44 @@
       return { hand: [aF[4], aF[5]] };
     }
     /* Sprite önbelleği: her yaya kendi kimliğiyle 8 kare */
+    /* Zombi: sağa bakan, kolları önde, topallayarak yürür */
+    var ZSHIRT = [['#6a7a5a', '#4e5c42'], ['#7a5656', '#5a3e3e'], ['#56687a', '#3e4e5c'], ['#8a7a5a', '#665a40']];
+    var ZSKIN = [['#9ab48c', '#76926c'], ['#a8b49a', '#84907a'], ['#8aa896', '#688676']];
+    function zombieFigure(G, sp, i) {
+      var sh = ZSHIRT[sp.v % ZSHIRT.length], sk = ZSKIN[sp.v % ZSKIN.length], pa = ['#4a4038', '#36302a'];
+      var a = i / 8 * Math.PI * 2, bob = Math.abs(Math.sin(a)) * 1, hipX = 20, hipY = 38 + bob * 0.5;
+      var f1x = hipX + 4.5 * Math.sin(a), f1y = 51 - Math.max(0, Math.cos(a)) * 2.5;
+      var f2x = hipX - 4 * Math.sin(a), f2y = 51;                    /* sürüklenen bacak: yerden kalkmaz */
+      var k2 = ikKnee(hipX, hipY, f2x, f2y, 7, 7), k1 = ikKnee(hipX, hipY, f1x, f1y, 7, 7);
+      /* arka kol + arka bacak */
+      limb(G, [22, 24 + bob, 28, 25 + bob, 34, 24.5 + bob], 2.5, sh[1]); G.rect(33.5, 23.5 + bob, 2.5, 2.5, sk[1]);
+      limb(G, [hipX, hipY, k2[0], k2[1], f2x, f2y - 1], 3, pa[1]); G.rect(f2x - 1, f2y - 1.5, 4, 2, sk[1]);
+      /* gövde (öne eğik) + yırtık etek */
+      limb(G, [hipX, hipY - 1, hipX + 1.5, hipY - 8, 23, 23 + bob], 7, sh[0]);
+      for (var q = 0; q < 4; q++) G.rect(hipX - 3 + q * 2, hipY + 1, 1, (q % 2) + 1, sh[0]);
+      G.px(hipX + 1, hipY - 6, '#5a2a24'); G.px(hipX + 1.5, hipY - 5.5, '#7a3a30'); G.rect(hipX - 2, hipY - 10, 1.5, 1, sh[1]);
+      /* ön bacak (yırtık paça) */
+      limb(G, [hipX, hipY, k1[0], k1[1], f1x, f1y - 1], 3, pa[0]); G.rect(f1x - 1, f1y - 1.5, 4.5, 2, '#2a2420');
+      G.px(k1[0], k1[1] + 1, sk[0]);
+      /* baş: öne düşük, çökük göz, açık ağız, seyrek saç */
+      var hx = 26, hy = 15 + bob;
+      G.rect(hx - 3, hy + 4, 4, 4, sk[1]);
+      G.ell(hx, hy, 5, 6.2, sk[1]); G.ell(hx + 0.3, hy - 0.4, 4.6, 5.8, sk[0]);
+      G.rect(hx + 1.5, hy - 1, 2.5, 2, '#2a2626'); G.px(hx + 2.5, hy - 0.5, '#e8402a');
+      G.rect(hx + 4.5, hy + 0.5, 1, 1.5, sk[0]);
+      G.rect(hx + 2, hy + 2.5, 3, 2, '#2a1a1a'); G.px(hx + 2.5, hy + 2.5, '#e8e0c8'); G.px(hx + 4, hy + 4, '#e8e0c8');
+      G.rect(hx - 4.5, hy - 5, 3, 1.5, '#3a3a30'); G.rect(hx - 1, hy - 6.2, 2, 1, '#3a3a30'); G.px(hx + 2, hy - 6, '#3a3a30'); G.rect(hx - 5, hy - 3, 1, 3, '#3a3a30');
+      G.px(hx - 2, hy + 1, '#7a2a2a'); G.px(hx - 1.5, hy + 1.5, '#7a2a2a');
+      /* ön kol */
+      limb(G, [23, 24 + bob, 29, 25.5 + bob, 35.5, 25.5 + bob], 2.5, sh[0]); G.rect(35, 24.5 + bob, 3, 2.5, sk[0]);
+      G.rect(28, 26 + bob, 1, 1, sh[1]);
+      return { hand: [36, 25] };
+    }
     function pedSprite(sp, i) {
       var key = 'ped' + sp.id + '|' + i;
       if (cache[key]) return cache[key];
-      var G = new Grid(44, 56), r = pedFigure(G, sp, i);
+      var G = new Grid(44, 56), r = sp.zombie ? zombieFigure(G, sp, i) : pedFigure(G, sp, i);
+      if (sp.zombie) G.shadeEdges(false);
       G.outline();
       cache[key] = { c: G.toCanvas(false), f: G.toCanvas(true), hand: r.hand };
       return cache[key];

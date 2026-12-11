@@ -42,6 +42,11 @@
     function propOverlay(p) {
       var b = propBox(p), x = b.x, y = b.y, i;
       if (p.held) return;
+      if (p.id === 'spinbike' && anyDo(['spin'])) {
+        var an = frame * 0.35;
+        for (var sk = 0; sk < 3; sk++) { var aa = an + sk * 2.094;
+          for (var rr = 1; rr <= 4; rr += 0.5) R(x + 19 + Math.cos(aa) * rr - 0.25, y + 20 + Math.sin(aa) * rr - 0.25, 0.5, 0.5, '#f4d0c8'); }
+      }
       if (p.id === 'tvset' && anyDo(['tv'])) {
         var cols = ['#5fb3f0', '#f0c05a', '#ff7b6b', '#7ed37e', '#c38cff'];
         for (i = 0; i < 4; i++) R(x + 3 + i * 5, y + 2, i === 3 ? 7 : 5, 12, cols[(Math.floor(frame / 10) + i) % cols.length]);
@@ -90,10 +95,9 @@
     }
     /* Garaj: araba evdeyse içeride; iki bisiklet duvarda asılı (kim bindiyse onunki yok) */
     function drawGarageContents() {
-      var rid = BIKE.state !== 'home' && BIKE.rider ? BIKE.rider : null;
       var hang = [['okan', GAR.dx0 + 22], ['filiz', GAR.dx1 - 22]];
       for (var i = 0; i < hang.length; i++) {
-        if (hang[i][0] === rid) continue;
+        if (BIKES[hang[i][0]].state !== 'home') continue;
         var bf = bikeFrame(BIKECOL[hang[i][0]], hang[i][0] === 'filiz' ? 'basket' : 'road');
         R(hang[i][1] - 1, GAR.dy0 + 4, 2, 3, '#3a3a40');
         var wsp = wheelSprite(8, 0, 'spoke'), bx = X(hang[i][1] - 20), by = Y(GAR.dy0 + 5);
@@ -144,6 +148,7 @@
       if (fo.spin && c.state === 'do') { var sb = propBox(PROPI.spinbike); blit(sprite(c.id, 'ride', fo.f, false, out), X(sb.x) - 8, Y(FY[PROPI.spinbike.f]) - 53); return; }
       if (fo.basket && c.state === 'do') { var bkx = X(c.x) + (c.dir > 0 ? 6 : -15); A(bkx, Y(wy) - 6, 9, 5, '#a86b3c'); A(bkx, Y(wy) - 6, 9, 1, '#c98a52'); A(bkx + 1, Y(wy) - 8, 3, 2, '#e2483a'); A(bkx + 4, Y(wy) - 8, 3, 2, '#7ccc5a'); A(bkx + 6, Y(wy) - 7, 2, 1, '#f08a2a'); }
       var cvs = sprite(c.id, fo.key, fo.f || 0, !!fo.flip, out);
+      if (c.state === 'walk' || !fo.sit) { D.fillStyle = 'rgba(20,12,24,0.2)'; D.fillRect(Math.round(X(c.x)) - 5, Math.round(Y(wy)) - 1, 12, 1.5); D.fillRect(Math.round(X(c.x)) - 3, Math.round(Y(wy)) - 1.5, 8, 0.5); }
       blit(cvs, Math.round(X(c.x)) - 20, Math.round(Y(wy)) - FEET);
       if (c.act === 'trash' && c.state === 'walk') { A(Math.round(X(c.x)) + (c.dir > 0 ? 3 : -8), Math.round(Y(wy)) - 22, 5, 7, '#25282e'); A(Math.round(X(c.x)) + (c.dir > 0 ? 4 : -7), Math.round(Y(wy)) - 23, 3, 1, '#3a3e46'); }
       if (c.act === 'feed' && c.state === 'walk') A(Math.round(X(c.x)) + (c.dir > 0 ? 3 : -8), Math.round(Y(wy)) - 19, 6, 2, '#c0392b');
@@ -188,7 +193,7 @@
         if (!c.inBed && c.f === f) on = true;
       }
       if (f === 2) return on || FIRE.lit;
-      if (f === 9) return CAR.state === 'out' || CAR.state === 'in' || BIKE.state === 'out' || BIKE.state === 'in';
+      if (f === 9) return CAR.state === 'out' || CAR.state === 'in' || anyBike('out') || anyBike('in');
       return awake && (on || f === 0 || f === 1);
     }
     function shade(dk) {
@@ -224,6 +229,9 @@
     function lightsDraw(dk) {
       if (dk < 0.2) return;
       var a = dk;
+      for (var zi = 0; zi < STREET.length; zi++) { var z = STREET[zi]; if (!z.sp || !z.sp.zombie || z.held) continue;
+        var zb = Math.abs(Math.sin(pedFrame(z) / 8 * Math.PI * 2)), ex = z.dir > 0 ? X(z.x) - 20 + 28.5 : X(z.x) - 24 + 44 - 29, ey = Y(z.base) - FEET + 14.5 + zb;
+        glow(ex + 0.25, ey + 0.25, 5, 'rgba(255,60,40,' + (0.5 * a).toFixed(3) + ')'); A(ex, ey, 0.5, 0.5, '#ff5a3a'); }
       if (floorLit(0)) { propGlow('lamp', 5, 4, 34, 'rgba(255,210,120,' + (0.34 * a).toFixed(3) + ')'); glow(X(330), Y(262), 36, 'rgba(255,214,140,' + (0.22 * a).toFixed(3) + ')'); }
       if (floorLit(1)) { propGlow('nstand1', 6, 2, 18, 'rgba(255,205,120,' + (0.3 * a).toFixed(3) + ')'); propGlow('nstand2', 6, 2, 18, 'rgba(255,205,120,' + (0.3 * a).toFixed(3) + ')'); glow(X(330), Y(190), 40, 'rgba(255,214,140,' + (0.18 * a).toFixed(3) + ')'); }
       if (floorLit(2) && !FIRE.lit) glow(X(240), Y(128), 44, 'rgba(255,205,140,' + (0.2 * a).toFixed(3) + ')');
@@ -243,20 +251,25 @@
       D.globalCompositeOperation = 'destination-over';
       planeDraw(dk);
       if (wc !== 'clear') {
-        var ccol = night ? '#38436e' : sky === 'dusk' ? '#e6b6a6' : (wc === 'rain' ? '#d0d5dc' : '#ffffff');
+        var ccol = night ? '#3a4672' : sky === 'dusk' ? '#eab8a6' : (wc === 'rain' || wc === 'snow' ? '#c4cad4' : '#fbfcff');
         for (i = 0; i < clouds.length; i++) {
-          var cl = clouds[i], cxp = Math.round((cl[0] + frame * 0.04 * cl[2]) % (LW + 80)) - 40;
-          discA(cxp, cl[1], 6, ccol); discA(cxp + 9, cl[1] - 3, 8, ccol); discA(cxp + 19, cl[1], 6, ccol); A(cxp, cl[1], 20, 6, ccol);
+          var cl = clouds[i], cxp = Math.round(((cl[0] + frame * 0.04 * cl[2]) % (LW + 80)) * 2) / 2 - 40;
+          blit(cloudCanvas(i, ccol), cxp, cl[1] - 8);
         }
       }
       var sun = sunInfo(), moon = moonInfo();
-      if (moon && dk > 0.55) { var mc = moonCanvas(moon.p); blit(mc.c, moon.x - mc.r, moon.y - mc.r); glow(moon.x, moon.y, 22, 'rgba(240,240,210,0.16)'); }
-      if (sun && wc !== 'rain' && wc !== 'snow' && !night) { var sc = sky === 'dusk' ? '#ffc070' : '#fff3a8'; discA(sun.x, sun.y, 6, sc); discA(sun.x, sun.y, 8, mix(sc, '#ffffff', 0.2)); }
-      if (night) {
-        for (i = 0; i < stars.length; i++) A(stars[i][0], stars[i][1], 1, 1, stars[i][2] > 1 ? '#ffffff' : '#aab8ee');
-        if (frame % 8 < 4) { var s = stars[Math.floor(frame / 8) % stars.length]; A(s[0] - 1, s[1], 3, 1, '#ffffff'); A(s[0], s[1] - 1, 1, 3, '#ffffff'); }
+      if (moon && dk > 0.55) { var mc = moonCanvas(moon.p); blit(mc.c, moon.x - mc.r, moon.y - mc.r); glow(moon.x, moon.y, 48, 'rgba(236,236,210,0.22)'); glow(moon.x, moon.y, 22, 'rgba(250,248,225,0.2)'); }
+      if (sun && wc !== 'rain' && wc !== 'snow' && !night) {
+        var dusk = sky === 'dusk', sc = dusk ? '#ffc070' : '#fff6c0';
+        discA(sun.x, sun.y, 7, sc); discA(sun.x, sun.y, 9, mix(sc, '#ffffff', 0.3));
+        glow(sun.x, sun.y, 44, dusk ? 'rgba(255,170,90,0.45)' : 'rgba(255,250,210,0.55)'); glow(sun.x, sun.y, 90, dusk ? 'rgba(255,150,80,0.25)' : 'rgba(255,255,230,0.22)');
       }
-      D.drawImage(skyCanvas(sky, wc), 0, 0);
+      if (night) {
+        for (i = 0; i < 16; i++) { var s = stars[(i * 5) % stars.length], tw = Math.sin(frame * 0.07 + i * 1.7);
+          if (tw > 0.2) { A(s[0], s[1], 0.5, 0.5, '#ffffff'); if (tw > 0.75) { A(s[0] - 1, s[1], 2.5, 0.5, 'rgba(255,255,255,0.7)'); A(s[0], s[1] - 1, 0.5, 2.5, 'rgba(255,255,255,0.7)'); } } }
+        if (frame % 900 < 40) { var ft = frame % 900, mx0 = 80 + (Math.floor(frame / 900) * 137) % (LW - 160); for (var q = 0; q < 6; q++) A(mx0 + ft * 3 - q * 2, 20 + ft * 1.2 - q * 0.8, 0.5, 0.5, 'rgba(255,255,255,' + (1 - q / 6) + ')'); }
+      }
+      var skc = skyCanvas(sky, wc); D.drawImage(skc, 0, 0, LW, LH);
       D.globalCompositeOperation = 'source-over';
     }
 
@@ -264,9 +277,10 @@
     function draw() {
       var dk = darkness(), wc = wcat(), i, c;
       D = g;
+      g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false; g.webkitImageSmoothingEnabled = false;
       if (!STATIC || staticKey !== worldKey()) buildStatic();
       g.clearRect(0, 0, LW, LH);
-      g.drawImage(STATIC, 0, 0);
+      g.drawImage(STATIC, 0, 0, LW, LH);
       smokeDraw(dk);
       drawGarageContents();
       drawFire();
@@ -317,7 +331,7 @@
         if (!c.bubble) continue;
         if (c.inCar) { if (CAR.state === 'road' || CAR.state === 'out' || CAR.state === 'in') drawBubble(X(CAR.x), Y(CAR.y) - 34, c.bubble); continue; }
         if (c.held) { drawBubble(Math.round(X(c.hx)), Math.round(Y(c.hy)) - 16, c.bubble); continue; }
-        if (c.biking) { if (BIKE.state === 'road' || BIKE.state === 'out' || BIKE.state === 'in') drawBubble(Math.round(X(BIKE.x)), Y(BIKE.y) - 56, c.bubble); continue; }
+        if (c.biking) { var BB = bikeOf(c); if (BB.state === 'road' || BB.state === 'out' || BB.state === 'in') drawBubble(Math.round(X(BB.x)), Y(BB.y) - 56, c.bubble); continue; }
         if (c.inBed) { var hp = sleepHeadPos(c); drawBubble(X(hp[0]), Y(hp[1]) - 8, c.bubble); continue; }
         var fo2 = frameOf(c);
         if (fo2.lie && c.state === 'do') { drawBubble(X(HAMMOCK.x0 + 8), Y(HAMMOCK.y) - 6, c.bubble); continue; }
@@ -337,7 +351,7 @@
     function icon(n) { return cached('icon' + n, function () { return pixSprite(ICONS[n].rows, ICONS[n].pal, false, false); }); }
     /* ekran tuvali üzerinde mantıksal koordinatla çizim */
     function frm(x, y, w, h, col) { ctx.fillStyle = col; ctx.fillRect(x * k, y * k, w * k, h * k); }
-    function blitK(cvs, x, y) { ctx.drawImage(cvs, Math.round(x) * k, Math.round(y) * k, cvs.width * k, cvs.height * k); }
+    function blitK(cvs, x, y) { var s2 = cvs.hr ? k / 2 : k; ctx.drawImage(cvs, Math.round(x) * k, Math.round(y) * k, cvs.width * s2, cvs.height * s2); }
     function wrapText(text, maxW) {
       var words = text.split(' '), lines = [], cur = '';
       for (var i = 0; i < words.length; i++) {
@@ -391,7 +405,7 @@
     function setupChars() {
       var ids = who === 'ikisi' ? ['okan', 'filiz'] : [who === 'kadin' ? 'filiz' : 'okan'];
       chars = []; CAR.state = 'home'; CAR.x = GAR_MID; CAR.y = GAR.base; CAR.dest = ''; CAR.ret = false;
-      BIKE.state = 'home'; BIKE.rider = null; BIKE.ret = false;
+      BIKES.okan.state = BIKES.filiz.state = 'home'; BIKES.okan.ret = BIKES.filiz.ret = false;
       FIRE.task = null;
       if (curT() < 12 && hourF() >= 8 && hourF() < 23) FIRE.lit = true;
       for (var i = 0; i < ids.length; i++) chars.push(newChar(ids[i]));

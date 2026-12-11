@@ -37,6 +37,14 @@ Yayındaki tek dosya kökteki `index.html`. Onu ELLE DÜZENLEME — `kaynak/` i�
     her karede sadece hareketli şeyleri çiz. Kod ES5 ZORUNLU (iOS 12): let/const/ok fonksiyonu/şablon metni/
     class YOK. Derlemeden sonra acorn ile `ecmaVersion:5` kontrolü yap.
 
+## Aralık 2026 eklemeleri
+- Çözünürlük: Grid HR=2 (her mantıksal piksel 2x2 ince piksel); `G.px`, 0.5 adımlı koordinatlar. fb 2x, `mkHi`, `blitFlip`.
+- Okan sakallı; Filiz hamile: karın `bellySize()` (SAT 17.08.2026, doğum 24.05.2027, `pregWeek/pregLeft`). Bebek sohbetleri:
+  `babyDialog`, `babyLines`, `FRUIT` (50_program) — bilgiler "Miniğimizin Yolculuğu" yapıtından.
+- Otobüs LED "133P" (`ledSign`), Ay r13 (`moonCanvas`), gökyüzü titreşimli + Samanyolu (`skyCanvas`), gölgeli bulut (`cloudCanvas`).
+- İki bisiklet `BIKES.okan/filiz`; ikisi birden binebilir, sokakta gidip gelir (kısa awayT). Arabada baş görünür (`sideHead`).
+- Sıcakta (≥23°) havuz; sürükleyince ≥20°. Gece 22–05 arası zombi (`spawnZombie`, kırmızı göz). Derinlik: `roomAO`, `floorTop`, havuz iç duvarı, bordür.
+
 ## Dosyalar
 - `kaynak/app.html` — HTML+CSS+saat/panel JS. Yer tutucular: `/*FONTFACES*/`, `/*SAHNE*/`.
 - `kaynak/sahne/*.js` — Sahne modülü, ada göre sırayla birleştirilir:

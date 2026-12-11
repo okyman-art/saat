@@ -87,27 +87,71 @@
     /* ---------- Gökyüzü (dönem + hava ile önbellekli) ---------- */
     var SKYC = {};
     function skyColors(sky, wc) {
-      if (sky === 'night') return ['#0a1030', '#22305e'];
-      if (sky === 'dusk') return ['#4d4588', '#ff9e66'];
-      if (wc === 'rain' || wc === 'snow') return ['#6c7c94', '#aab4c2'];
-      if (wc === 'cloud') return ['#78aedc', '#c6def0'];
-      return ['#58aef0', '#c4e8ff'];
+      if (sky === 'night') return ['#050920', '#101a46', '#25336a'];
+      if (sky === 'dusk') return ['#33397e', '#a8608e', '#ffaa62'];
+      if (wc === 'rain' || wc === 'snow') return ['#5a687e', '#8693a6', '#b4bec9'];
+      if (wc === 'cloud') return ['#6299d0', '#98c2e6', '#d6e9f5'];
+      return ['#3a8fe2', '#78bdf3', '#d2eeff'];
     }
+    var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    /* Gökyüzü: ince çözünürlükte, düzenli (Bayer) titreşimli bant geçişi; gece Samanyolu + yıldız tarlası */
     function skyCanvas(sky, wc) {
       var key = sky + wc;
       if (SKYC[key]) return SKYC[key];
-      var c = mkCanvas(LW, LH), x2 = c.getContext('2d'), col = skyColors(sky, wc), n = 24, h = Math.max(1, Y(300));
-      for (var i = 0; i < n; i++) { x2.fillStyle = mix(col[0], col[1], i / (n - 1)); x2.fillRect(0, Math.floor(h * i / n), LW, Math.ceil(h / n) + 1); }
-      x2.fillStyle = col[1]; x2.fillRect(0, h, LW, LH - h);
+      var W2 = LW * 2, H2 = LH * 2, c = mkCanvas(W2, H2), x2 = c.getContext('2d'), col = skyColors(sky, wc);
+      var hz = Math.max(2, Y(300) * 2), N = 20, bands = [], i, x, y;
+      for (i = 0; i < N; i++) { var t = i / (N - 1), cc = t < 0.55 ? mix(col[0], col[1], t / 0.55) : mix(col[1], col[2], (t - 0.55) / 0.45); bands.push(rgbOf(cc)); }
+      var im = x2.createImageData(W2, H2), d = im.data, o = 0;
+      var night = sky === 'night';
+      for (y = 0; y < H2; y++) {
+        var v = Math.min(1, y / hz) * (N - 1), b0 = Math.floor(v), fr = v - b0;
+        for (x = 0; x < W2; x++) {
+          var bi = fr * 16 > BAYER[(x & 3) + (y & 3) * 4] + 0.5 ? Math.min(N - 1, b0 + 1) : b0, cb = bands[bi];
+          var r = cb[0], gg = cb[1], bb = cb[2];
+          if (night) {
+            /* Samanyolu: köşegen, yumuşak, düzensiz bulutsu bant */
+            var u = (x / W2 - 0.34) - (y / hz) * 0.42 + Math.sin(y / hz * 5) * 0.03, dist = Math.abs(u) / 0.12;
+            if (dist < 1 && y < hz) {
+              var n = rand01(Math.floor(x / 3) * 7.1 + Math.floor(y / 3) * 13.7), f2 = (1 - dist) * (1 - dist) * (0.5 + 0.7 * n) * (1 - y / hz);
+              if (f2 * 16 > BAYER[(x & 3) + (y & 3) * 4] * 0.9) { r += 20; gg += 23; bb += 34; }
+              if (rand01(x * 1.37 + y * 7.91) > 0.992 - (1 - dist) * 0.012) { r = 225; gg = 228; bb = 250; }
+            }
+          }
+          d[o] = r; d[o + 1] = gg; d[o + 2] = bb; d[o + 3] = 255; o += 4;
+        }
+      }
+      if (night) {
+        var STC = [[255, 255, 255], [200, 214, 255], [255, 236, 200], [180, 196, 250]];
+        for (i = 0; i < 520; i++) {
+          var sx = Math.floor(rand01(i * 3.1 + 5) * W2), sy = Math.floor(Math.pow(rand01(i * 7.7 + 9), 1.4) * hz * 0.95);
+          var sc = STC[i % 4], br = 0.35 + 0.65 * rand01(i + 77), q = (sy * W2 + sx) * 4;
+          d[q] = Math.round(d[q] + (sc[0] - d[q]) * br); d[q + 1] = Math.round(d[q + 1] + (sc[1] - d[q + 1]) * br); d[q + 2] = Math.round(d[q + 2] + (sc[2] - d[q + 2]) * br);
+        }
+      }
+      x2.putImageData(im, 0, 0);
+      c.hr = true;
       SKYC[key] = c;
       return c;
+    }
+    /* Bulut: gölgeli, ışık sol üstten; ince çözünürlükte */
+    function cloudCanvas(i, col) {
+      return cached('cl' + i + col, function () {
+        var w = 34 + Math.floor(rand01(i + 3) * 26), h = 18, G = new Grid(w + 4, h), base = h - 3;
+        var hi = mix(col, '#ffffff', 0.45), sh = mix(col, '#6a7898', 0.28), sh2 = mix(col, '#5a6888', 0.42), puffs = [], k, n = 4 + (i % 3);
+        for (k = 0; k < n; k++) { var px = 6 + (w - 10) * k / (n - 1), pr = 4 + rand01(i * 9 + k) * 4 + (k > 0 && k < n - 1 ? 2.5 : 0); puffs.push([px, base - pr * 0.6, pr]); }
+        for (k = 0; k < n; k++) G.ell(puffs[k][0] + 0.8, puffs[k][1] + 1.2, puffs[k][2], puffs[k][2] * 0.9, sh2, base + 0.5);
+        for (k = 0; k < n; k++) G.ell(puffs[k][0] + 0.4, puffs[k][1] + 0.6, puffs[k][2], puffs[k][2] * 0.9, sh, base);
+        for (k = 0; k < n; k++) G.ell(puffs[k][0], puffs[k][1], puffs[k][2] - 0.4, puffs[k][2] * 0.9 - 0.4, col, base - 1);
+        for (k = 0; k < n; k++) G.ell(puffs[k][0] - 1, puffs[k][1] - 1.2, puffs[k][2] * 0.55, puffs[k][2] * 0.45, hi);
+        return G.toCanvas(false);
+      });
     }
 
     /* ---------- Sabit dünya katmanı ---------- */
     var STATIC = null, staticKey = '';
     function worldKey() { return season() + (wcat() === 'snow' ? 'S' : '') + LW + 'x' + LH; }
     function buildStatic() {
-      var c = mkCanvas(LW, LH), save = D;
+      var c = mkHi(LW, LH), save = D;
       WINDOWS.length = 0;
       D = c.getContext('2d');
       drawForest();
@@ -162,11 +206,13 @@
     }
 
     function drawGround() {
-      var L0 = -ox - 4, L1 = LW - ox + 4, x, snow = wcat() === 'snow';
+      var L0 = -ox - 4, L1 = LW - ox + 4, x, y, snow = wcat() === 'snow';
       var gC = snow ? '#e8eef4' : season() === 'guz' ? '#7a9440' : season() === 'kis' ? '#6a8a48' : PAL.grass;
       var gD = snow ? '#c8d4e0' : season() === 'guz' ? '#5e7430' : PAL.grassD, gL = snow ? '#ffffff' : season() === 'guz' ? '#98ac54' : PAL.grassL;
       /* çimen */
       R(L0, 308, L1 - L0, 46, gC);
+      for (y = 0; y < 46; y += 0.5) { var gt = y / 46; R(L0, 308 + y, L1 - L0, 0.5, mix(mix(gD, gC, 0.35), gC, Math.min(1, gt * 1.6))); }
+      if (!snow) for (x = L0 - (L0 % 16) - 16; x < L1; x += 16) R(x, 312, 8, 40, 'rgba(255,255,230,0.05)');
       R(L0, 308, L1 - L0, 2, gL);
       speckle(L0, 310, L1 - L0, 42, gD, 0.06, 1);
       speckle(L0, 310, L1 - L0, 42, gL, 0.05, 2);
@@ -178,14 +224,21 @@
       for (x = L0 - (L0 % 12) - 12; x < L1; x += 12) { R(x, 352, 1, 11, PAL.walkD); R(x + 6, 357, 1, 6, PAL.walkD); }
       R(L0, 357, L1 - L0, 1, PAL.walkD);
       speckle(L0, 353, L1 - L0, 9, PAL.walkD, 0.03, 3);
-      /* bordür */
-      R(L0, 363, L1 - L0, 2, PAL.curb); R(L0, 365, L1 - L0, 1, PAL.curbD);
+      /* kaldırımın arkasında çimene düşen hafif gölge yok; önde bordür: üst yüz + dik yüz + yola gölge */
+      R(L0, 362.5, L1 - L0, 0.5, '#efe8da');
+      R(L0, 363, L1 - L0, 1, PAL.curb); R(L0, 363, L1 - L0, 0.5, '#d8d2c6');
+      R(L0, 364, L1 - L0, 2, '#a7a297'); R(L0, 365.5, L1 - L0, 0.5, PAL.curbD);
+      for (x = L0 - (L0 % 18) - 18; x < L1; x += 18) R(x, 363, 0.5, 3, PAL.curbD);
       /* asfalt */
       R(L0, 366, L1 - L0, 31 + Math.max(0, LH - Y(397)), PAL.asph);
-      R(L0, 366, L1 - L0, 2, PAL.asphD);
+      for (y = 0; y < 31; y += 0.5) R(L0, 366 + y, L1 - L0, 0.5, mix('#41414b', PAL.asph, Math.min(1, y / 10)));
+      R(L0, 366, L1 - L0, 1, 'rgba(10,10,20,0.45)'); R(L0, 367, L1 - L0, 1.5, 'rgba(10,10,20,0.18)');
+      R(L0, 368.5, L1 - L0, 0.5, 'rgba(240,240,240,0.55)');
+      R(L0, 373, L1 - L0, 3, 'rgba(255,255,255,0.03)'); R(L0, 380, L1 - L0, 3, 'rgba(255,255,255,0.03)'); R(L0, 389, L1 - L0, 3, 'rgba(255,255,255,0.03)'); R(L0, 392, L1 - L0, 3, 'rgba(255,255,255,0.03)');
       speckle(L0, 368, L1 - L0, 29, PAL.asphL, 0.05, 4);
       speckle(L0, 368, L1 - L0, 29, PAL.asphD, 0.05, 5);
-      for (x = L0 - (L0 % 24) - 24; x < L1; x += 24) R(x, 385, 12, 1, PAL.dash);
+      for (x = L0 - (L0 % 24) - 24; x < L1; x += 24) { R(x, 385, 12, 1, PAL.dash); R(x, 385.5, 12, 0.5, '#c8b880'); }
+      for (x = L0; x < L1; x += 37) if (rand01(x * 3.3) < 0.35) { var cx3 = x + rand01(x) * 20, cy3 = 370 + rand01(x * 1.7) * 22; for (var cq = 0; cq < 6; cq++) R(cx3 + cq * 0.5 + (cq % 2) * 0.5, cy3 + cq * 0.5, 0.5, 0.5, '#2e2e36'); }
       /* rögar kapakları */
       var mh = [92, 330];
       for (var i = 0; i < mh.length; i++) { R(mh[i] - 6, 374, 13, 3, PAL.asphD); R(mh[i] - 5, 374, 11, 1, '#5e5e68'); R(mh[i] - 3, 375, 2, 1, '#2e2e36'); R(mh[i] + 1, 375, 2, 1, '#2e2e36'); }
@@ -206,6 +259,28 @@
       R(x0, y, x1 - x0, h, PAL.woodM); R(x0, y, x1 - x0, 1, PAL.woodLL); R(x0, y + 1, x1 - x0, 1, PAL.woodL);
       for (var x = x0 + 3; x < x1; x += 11) R(x, y + 1, 1, 1, PAL.wood);
       R(x0, y + h - 1, x1 - x0, 1, PAL.woodD);
+    }
+    /* Derinlik yardımcıları (ışık sol üstten) */
+    function shadeBand(x0, y0, w, h, a0, a1, vert) {
+      var n = Math.max(1, Math.round((vert ? w : h) * 2));
+      for (var i = 0; i < n; i++) { var t = i / Math.max(1, n - 1), al = a0 + (a1 - a0) * t;
+        D.fillStyle = 'rgba(20,14,30,' + al.toFixed(3) + ')';
+        if (vert) D.fillRect(ox + x0 + i / 2, oy + y0, 0.5, h); else D.fillRect(ox + x0, oy + y0 + i / 2, w, 0.5); }
+    }
+    /* oda köşe gölgesi: tavan altı + iki yan köşe */
+    function roomAO(x0, y0, x1, y1) {
+      shadeBand(x0, y0, x1 - x0, 5, 0.22, 0, false);
+      shadeBand(x0, y0, 4, y1 - y0, 0.14, 0, true);
+      shadeBand(x1 - 6, y0, 6, y1 - y0, 0, 0.2, true);
+    }
+    /* zemin üst yüzü: arkadan öne açılan, ufuk noktasına koşan tahtalar */
+    function floorTop(x0, x1, y, h, c0, c1, seam) {
+      var vx = (HOUSE.x0 + HOUSE.x1) / 2, i, j;
+      for (j = 0; j < h * 2; j++) R(x0, y - h + j / 2, x1 - x0, 0.5, mix(c0, c1, j / (h * 2 - 1)));
+      for (i = x0 - 40; i < x1 + 40; i += 9) for (j = 0; j < h * 2; j++) {
+        var t = (j + 0.5) / (h * 2), xx = vx + (i - vx) * (0.86 + 0.14 * t);
+        if (xx >= x0 && xx < x1 - 0.5) R(xx, y - h + j / 2, 0.5, 0.5, seam);
+      }
     }
     function skirting(x0, x1, y) { R(x0, y - 3, x1 - x0, 3, PAL.cream); R(x0, y - 3, x1 - x0, 1, '#ffffff'); R(x0, y - 1, x1 - x0, 1, '#d8ccb0'); }
     /* Pencere: dışarısı (gök + ağaç) görünür; gece ayrıca karartılır */
@@ -251,6 +326,9 @@
       /* kirişler */
       for (x = 150; x < x1 - 20; x += 46) { var by = Math.ceil(ceilY(x)); R(x, by, 4, FLOOR.a - by, '#a8743e'); R(x, by, 1, FLOOR.a - by, '#c08a52'); }
       R(x0 + 6, 118, x1 - x0 - 12, 3, '#9a6a3a');
+      for (x = x0 + 6; x < x1 - 6; x += 0.5) { var cy2 = ceilY(x); for (var k2 = 0; k2 < 8; k2++) { D.fillStyle = 'rgba(40,20,10,' + (0.2 * (1 - k2 / 8)).toFixed(3) + ')'; D.fillRect(ox + x, oy + cy2 + k2 / 2, 0.5, 0.5); } }
+      shadeBand(x0 + 6, 121, 4, FLOOR.a - 121, 0.16, 0, true); shadeBand(x1 - 12, 121, 6, FLOOR.a - 121, 0, 0.22, true);
+      floorTop(x0 + 6, x1 - 6, FLOOR.a, 3, '#8e5e36', '#b88250', 'rgba(60,34,16,0.35)');
       /* --- üst kat odaları (y 165..232) --- */
       wallpaper(x0 + 6, 165, 200, FLOOR.u, '#cfd8dc', '#bcc8ce', 'plank');
       wallpaper(200, 165, 262, FLOOR.u, '#a9c49a', '#98b689', 'dots');
@@ -258,7 +336,9 @@
       R(199, 165, 2, FLOOR.u - 165, '#8a9a8a'); R(261, 165, 2, FLOOR.u - 165, '#c8a070');
       windowView(146, 178, 22, 20, {});
       windowView(210, 176, 42, 24, { curtain: '#c85a3a' });
-      skirting(x0 + 6, x1 - 6, FLOOR.u);
+      roomAO(x0 + 6, 165, 200, FLOOR.u); roomAO(201, 165, 262, FLOOR.u); roomAO(263, 165, x1 - 6, FLOOR.u);
+      skirting(x0 + 6, x1 - 6, FLOOR.u - 3);
+      floorTop(x0 + 6, x1 - 6, FLOOR.u, 3, '#9a6a40', '#c08a56', 'rgba(70,40,20,0.35)');
       /* --- zemin kat (y 238..306) --- */
       wallpaper(x0 + 6, 239, 262, FLOOR.g, '#f3d9a4', '#ead0a0', 'stripe');
       wallpaper(262, 239, 318, FLOOR.g, '#f4e6c8', '#e8d8b4', 'dots');
@@ -266,7 +346,10 @@
       R(261, 239, 2, FLOOR.g - 239, '#d8b880'); R(317, 239, 2, FLOOR.g - 239, '#c8c0a8');
       windowView(176, 252, 50, 22, { curtain: '#5a8a5a' });
       windowView(272, 252, 30, 18, {});
-      skirting(x0 + 6, x1 - 6, FLOOR.g);
+      roomAO(x0 + 6, 239, 262, FLOOR.g); roomAO(263, 239, 318, FLOOR.g); roomAO(319, 239, x1 - 6, FLOOR.g);
+      skirting(x0 + 6, x1 - 6, FLOOR.g - 3);
+      floorTop(x0 + 6, 318, FLOOR.g, 3, '#9a6a40', '#c08a56', 'rgba(70,40,20,0.35)');
+      floorTop(318, x1 - 6, FLOOR.g, 3, '#c8c4b8', '#e6e2d6', 'rgba(90,90,90,0.3)');
       /* mutfak tezgâhı ve üst dolaplar (sabit) */
       R(336, 290, 58, 16, '#e8e2d4'); R(336, 288, 58, 3, '#7a6a5a'); R(336, 288, 58, 1, '#9a8a7a');
       for (x = 340; x < 392; x += 13) { R(x, 293, 11, 11, '#f4efe4'); R(x + 1, 293, 1, 11, '#ffffff'); R(x + 9, 297, 1, 3, PAL.metalD); }
@@ -298,6 +381,7 @@
       R(x0 - 2, FLOOR.g + 3, x1 - x0 + 4, 8, PAL.stone); R(x0 - 2, FLOOR.g + 3, x1 - x0 + 4, 1, PAL.stoneL);
       for (x = x0; x < x1; x += 9) R(x, FLOOR.g + 4, 1, 7, PAL.stoneD);
       R(x0 - 2, FLOOR.g + 7, x1 - x0 + 4, 1, PAL.stoneD); R(x0 - 2, FLOOR.g + 10, x1 - x0 + 4, 1, PAL.stoneD);
+      shadeBand(x0 - 2, FLOOR.g + 11, x1 - x0 + 4, 4, 0.28, 0, false);
       /* ön kapı basamakları (kapı x 204..228) */
       R(202, FLOOR.g + 3, 28, 4, PAL.stoneL); R(198, FLOOR.g + 7, 36, 4, PAL.stone); R(198, FLOOR.g + 7, 36, 1, PAL.stoneL);
       /* --- şömine ve baca (çatı katı) --- */
@@ -418,17 +502,29 @@
 
     /* ---------- HAVUZ ---------- */
     function drawPool() {
-      var p = POOL, x, y;
-      R(p.x0 - 4, p.y0 - 3, p.x1 - p.x0 + 8, p.y1 - p.y0 + 6, PAL.stoneL);
-      R(p.x0 - 4, p.y0 - 3, p.x1 - p.x0 + 8, 1, '#e8e4dc'); R(p.x0 - 4, p.y1 + 2, p.x1 - p.x0 + 8, 1, PAL.stoneD);
-      for (x = p.x0 - 4; x < p.x1 + 4; x += 8) { R(x, p.y0 - 3, 1, 3, PAL.stone); R(x, p.y1, 1, 3, PAL.stone); }
-      R(p.x0, p.y0, p.x1 - p.x0, p.y1 - p.y0, PAL.water);
-      R(p.x0, p.y0, p.x1 - p.x0, 3, PAL.waterD);
-      for (y = p.y0 + 5; y < p.y1; y += 4) for (x = p.x0 + ((y / 4) % 2 ? 2 : 6); x < p.x1 - 3; x += 9) R(x, y, 4, 1, PAL.waterL);
+      var p = POOL, x, y, w = p.x1 - p.x0;
+      /* kenar taşı: üst yüz + ön dik yüz + çimene gölge */
+      R(p.x0 - 4, p.y0 - 4, w + 8, p.y1 - p.y0 + 8, PAL.stoneL);
+      R(p.x0 - 4, p.y0 - 4, w + 8, 0.5, '#f4f0e8'); R(p.x0 - 4, p.y0 - 4, 0.5, p.y1 - p.y0 + 8, '#f0ece4');
+      for (x = p.x0 - 4; x < p.x1 + 4; x += 8) { R(x, p.y0 - 4, 0.5, 4, PAL.stone); R(x, p.y1, 0.5, 3, PAL.stone); }
+      R(p.x0 - 4, p.y1 + 3, w + 8, 1.5, PAL.stoneD); R(p.x0 - 4, p.y1 + 4.5, w + 8, 1, 'rgba(0,0,0,0.18)');
+      R(p.x1 + 4, p.y0 - 3, 1, p.y1 - p.y0 + 8, 'rgba(0,0,0,0.15)');
+      /* iç duvarlar: arka (karoyla, görünür), sol (aydınlık), sağ (gölgede) */
+      for (y = 0; y < 5; y++) R(p.x0, p.y0 + y, w, 1, mix('#6cc4e8', '#3a98c8', y / 4));
+      for (x = p.x0; x < p.x1; x += 4) R(x, p.y0, 0.5, 5, 'rgba(255,255,255,0.35)');
+      R(p.x0, p.y0 + 2.5, w, 0.5, 'rgba(255,255,255,0.3)');
+      R(p.x0, p.y0, w, 0.5, '#2a6a90');
+      /* su: derinlik geçişi */
+      for (y = p.y0 + 5; y < p.y1; y += 0.5) R(p.x0, y, w, 0.5, mix('#3a9ed0', '#62c2ea', (y - p.y0 - 5) / (p.y1 - p.y0 - 5)));
+      for (y = p.y0 + 1; y < p.y1; y += 0.5) { var t = (y - p.y0) / (p.y1 - p.y0); R(p.x0, y, 3 - t * 1.5, 0.5, 'rgba(255,255,255,0.18)'); R(p.x1 - 3 + t * 1.5, y, 3 - t * 1.5, 0.5, 'rgba(0,30,60,0.18)'); }
+      /* kostik ışık desenleri + dalga ışıkları */
+      for (y = p.y0 + 7; y < p.y1 - 1; y += 3) for (x = p.x0 + 3 + ((y * 7) % 5); x < p.x1 - 4; x += 7 + ((x + y) % 3)) { R(x, y, 2.5, 0.5, PAL.waterL); R(x + 2.5, y - 0.5, 1.5, 0.5, PAL.waterLL); }
+      R(p.x0, p.y0 + 5, w, 0.5, 'rgba(0,40,70,0.25)');
       /* merdiven */
-      R(p.x1 - 12, p.y0 - 10, 1, 10, PAL.metalL); R(p.x1 - 6, p.y0 - 10, 1, 10, PAL.metalL);
-      R(p.x1 - 13, p.y0 - 11, 3, 1, PAL.metalL); R(p.x1 - 7, p.y0 - 11, 3, 1, PAL.metalL);
-      R(p.x1 - 12, p.y0 + 2, 7, 1, PAL.metal); R(p.x1 - 12, p.y0 + 6, 7, 1, PAL.metal);
+      R(p.x1 - 12, p.y0 - 11, 1, 16, PAL.metalL); R(p.x1 - 6, p.y0 - 11, 1, 16, PAL.metalL);
+      R(p.x1 - 11.5, p.y0 - 11, 0.5, 16, PAL.metalD); R(p.x1 - 5.5, p.y0 - 11, 0.5, 16, PAL.metalD);
+      R(p.x1 - 13, p.y0 - 12, 3, 1, PAL.metalL); R(p.x1 - 7, p.y0 - 12, 3, 1, PAL.metalL);
+      R(p.x1 - 12, p.y0 + 2, 7, 1, PAL.metal); R(p.x1 - 12, p.y0 + 6, 7, 1, 'rgba(200,220,230,0.6)');
     }
 
     /* ---------- BAHÇE ---------- */

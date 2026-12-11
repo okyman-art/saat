@@ -120,7 +120,7 @@
     ];
     var PROPS = [], PROPI = {};
     function propSprite(art) {
-      return cached('prop' + art, function () { var G = ART[art](); G.outline(); return { c: G.toCanvas(false), w: G.w, h: G.h }; });
+      return cached('prop' + art, function () { var G = ART[art](); G.shadeEdges(true); G.outline(); return { c: G.toCanvas(false), w: G.w, h: G.h }; });
     }
     function loadProps() {
       var saved = {};
@@ -146,6 +146,7 @@
     }
     function drawProp(p) {
       var s = propSprite(p.art), b = propBox(p);
+      if (!p.held && p.lift < 24) { var fy = b.y + b.h; D.fillStyle = 'rgba(20,12,24,0.16)'; D.fillRect(X(b.x + 1.5), Y(fy - 1), b.w + 1, 1.5); D.fillStyle = 'rgba(20,12,24,0.14)'; D.fillRect(X(b.x + 3), Y(fy - 1.5), b.w - 2, 0.5); }
       blit(s.c, X(b.x), Y(b.y));
     }
     /* Bir aktivitenin yeri bir eşyaya bağlı: [kat, x, yön] */

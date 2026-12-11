@@ -51,8 +51,8 @@
       }
     };
     var APOOL = {
-      okan: [['read', 2], ['music', 1], ['pc', 1], ['gaze', 1], ['coffeeK', 1], ['hammock', 2, 'warm'], ['waterBal', 1, 'balc'], ['bikeOut', 2, 'bike'], ['scope', 1, 'night'], ['garden', 3, 'out'], ['spin', 2], ['weights', 3], ['trash', 1, 'trash'], ['fireSit', 3, 'fire'], ['swim', 2, 'hot'], ['skygaze', 1, 'night']],
-      filiz: [['paint', 4], ['garden', 3, 'out'], ['spin', 1], ['read', 2], ['music', 1], ['pc', 1], ['yoga', 2], ['hammock', 2, 'warm'], ['waterBal', 1, 'balc'], ['coffeeK', 1], ['beanRead', 1], ['gaze', 1], ['scope', 1, 'night'], ['trash', 1, 'trash'], ['fireSit', 3, 'fire'], ['swim', 2, 'hot'], ['bikeOut', 1, 'bike']]
+      okan: [['read', 2], ['music', 1], ['pc', 1], ['gaze', 1], ['coffeeK', 1], ['hammock', 2, 'warm'], ['waterBal', 1, 'balc'], ['bikeOut', 2, 'bike'], ['scope', 1, 'night'], ['garden', 3, 'out'], ['spin', 2], ['weights', 3], ['trash', 1, 'trash'], ['fireSit', 3, 'fire'], ['swim', 5, 'hot'], ['skygaze', 1, 'night']],
+      filiz: [['paint', 4], ['garden', 3, 'out'], ['spin', 1], ['read', 2], ['music', 1], ['pc', 1], ['yoga', 2], ['hammock', 2, 'warm'], ['waterBal', 1, 'balc'], ['coffeeK', 1], ['beanRead', 1], ['gaze', 1], ['scope', 1, 'night'], ['trash', 1, 'trash'], ['fireSit', 3, 'fire'], ['swim', 5, 'hot'], ['bikeOut', 1, 'bike']]
     };
     var RES = { gDig: 'bed1', gPlant: 'bed2', gWater: 'gh', gHarvest: 'gh2', gFlower: 'pots', spin: 'spin', work: 'desk', pc: 'desk', read: 'armchair', hammock: 'hammock', paint: 'easel', scope: 'scope', beanRead: 'cushion', music: 'cushion', yoga: 'gym', weights: 'gym', waterBal: 'balcony', coffeeBal: 'balcony', fireLight: 'fire', trash: 'bin' };
     var FIRE = { lit: false, task: null }, TRASH = { n: 0, day: 0, open: 0 };
@@ -61,7 +61,7 @@
       var sky = skyPeriod(), h = hourF(), t = curT(), r = rainy();
       if (c === 'out') return sky === 'day' && !r;
       if (c === 'warm') return sky === 'day' && !r && t >= 18;
-      if (c === 'hot') return sky === 'day' && !r && t >= 24;
+      if (c === 'hot') return sky === 'day' && !r && t >= 23;
       if (c === 'night') return sky === 'night' && !r;
       if (c === 'bike') return sky === 'day' && !r && h > 9 && h < 18 && !bikeDone && t >= 5;
       if (c === 'fire') return FIRE.lit;
@@ -185,15 +185,19 @@
     function home(c) { return !c.inCar && !c.biking && !c.inBed && !c.held; }
 
     var LANE_F = 378, LANE_N = 395, WALK_Y = 357, GAR_MID = Math.round((GAR.dx0 + GAR.dx1) / 2);
-    var CAR = { state: 'home', x: GAR_MID, y: GAR.base, dir: 1, dest: '', ret: false, dist: 0 }, BIKE = { state: 'home', x: GAR_MID, y: GAR.base, dir: 1, rider: null, ret: false, dist: 0 };
+    var CAR = { state: 'home', x: GAR_MID, y: GAR.base, dir: 1, dest: '', ret: false, dist: 0 }, BIKES = {
+      okan: { id: 'okan', hx: GAR.dx0 + 22, state: 'home', x: GAR.dx0 + 22, y: GAR.base, dir: 1, ret: false, dist: 0 },
+      filiz: { id: 'filiz', hx: GAR.dx1 - 22, state: 'home', x: GAR.dx1 - 22, y: GAR.base, dir: 1, ret: false, dist: 0 } };
+    function bikeOf(c) { return BIKES[c.id]; }
+    function anyBike(st) { return BIKES.okan.state === st || BIKES.filiz.state === st; }
     function arrive(c) {
       c.state = 'do'; c.t = 0;
       var sp = spotFor(c, c.act);
       c.dir = sp[2];
       if (c.act === 'sleep') { c.inBed = true; say(c, 'text', 'İyi geceler', 36); return; }
       if (c.act === 'drive') { c.inCar = true; return; }
-      if (c.act === 'bikeOut') { BIKE.state = 'out'; BIKE.x = GAR_MID - 20; BIKE.y = GAR.base; BIKE.dir = -1; BIKE.ret = false; BIKE.rider = c.id; BIKE.dist = 0; c.biking = true; bikeDone = true; say(c, 'text', 'Bisiklet turuna çıkıyorum!', 40); return; }
-      if (c.act === 'swim') { c.swimX = 300; c.swimDir = 1; }
+      if (c.act === 'bikeOut') { var B = bikeOf(c); B.state = 'out'; B.x = B.hx; B.y = GAR.base; B.dir = -1; B.ret = false; B.dist = 0; c.biking = true; bikeDone = true; say(c, 'text', 'Bisiklet turuna çıkıyorum!', 40); return; }
+      if (c.act === 'swim') { c.swimX = c.id === 'filiz' ? 345 : 300; c.swimDir = c.id === 'filiz' ? -1 : 1; }
       if (c.act === 'fireLight') { say(c, 'text', 'Hava soğuk, şömineyi yakayım.', 48); return; }
       if (c.act === 'trash') { TRASH.open = 30; say(c, 'text', 'Çöpü attım!', 36); return; }
       if (c.act === 'feed' && STRAY) { STRAY.state = 'eat'; STRAY.t = 0; say(c, 'heart', STRAY.kind === 'dog' ? 'Afiyet olsun kuçu kuçu!' : 'Afiyet olsun pisicik!', 56); return; }
@@ -207,13 +211,13 @@
       c.act = d.act; c.key = d.key;
       var sp = spotFor(c, c.act);
       if (teleport) {
-        if (c.biking) { BIKE.state = 'home'; BIKE.rider = null; BIKE.ret = false; }
+        if (c.biking) { bikeOf(c).state = 'home'; bikeOf(c).ret = false; }
         c.f = sp[0]; c.x = sp[1]; c.dir = sp[2]; c.path = []; c.inCar = false; c.biking = false;
         c.state = 'do'; c.t = rnd(0, 400); c.talkAt = frame + rnd(160, 480); c.bubble = null;
         if (c.act === 'sleep') c.inBed = true;
-        if (c.act === 'swim') { c.swimX = 300; c.swimDir = 1; }
+        if (c.act === 'swim') { c.swimX = c.id === 'filiz' ? 345 : 300; c.swimDir = c.id === 'filiz' ? -1 : 1; }
         if (c.act === 'drive') { c.inCar = true; CAR.dest = 'drive'; CAR.ret = false; CAR.state = 'road'; CAR.x = 200; CAR.y = LANE_N; CAR.dir = 1; }
-        if (c.act === 'bikeOut') { c.biking = true; BIKE.state = 'road'; BIKE.rider = c.id; BIKE.x = 250; BIKE.y = LANE_N; BIKE.dir = 1; BIKE.ret = false; }
+        if (c.act === 'bikeOut') { c.biking = true; var B2 = bikeOf(c); B2.state = 'road'; B2.x = c.id === 'filiz' ? 210 : 250; B2.y = LANE_N; B2.dir = 1; B2.ret = false; }
         return;
       }
       if (c.act === 'wake' && c.f === 1) { c.x = sp[1]; arrive(c); return; }
@@ -240,8 +244,8 @@
           say(c, 'text', 'Eve döndük!', 40);
         }
         if (c.biking) {
-          if (BIKE.state !== 'home') { BIKE.ret = true; return; }
-          c.biking = false; c.f = 3; c.x = GAR_MID - 20;
+          if (bikeOf(c).state !== 'home') { bikeOf(c).ret = true; return; }
+          c.biking = false; c.f = 3; c.x = bikeOf(c).hx;
           say(c, 'text', 'Harika bir turdu!', 40);
         }
         setAct(c, d, false);
@@ -361,10 +365,51 @@
       okan: ['Filiz\'i çok seviyorum!', 'Filiz hayatımın anlamı.', 'Filiz\'in resimleri harika.', 'Onunla her gün bir bayram.', 'Filiz gülünce dünya güzelleşiyor.'],
       filiz: ['Okan\'ı çok seviyorum!', 'Okan benim her şeyim.', 'Okan en güzel kahveyi yapar.', 'Onunla yıldızlara bakmaya bayılıyorum.', 'Okan\'la her an çok güzel.']
     };
+    /* ---- Bebeğimiz ("Miniğimizin Yolculuğu") ---- */
+    var FRUIT = { 4: 'haşhaş tohumu', 5: 'susam', 6: 'mercimek', 7: 'yaban mersini', 8: 'ahududu', 9: 'kiraz', 10: 'çilek', 11: 'incir',
+      12: 'erik', 13: 'limon', 14: 'şeftali', 15: 'elma', 16: 'avokado', 17: 'nar', 18: 'dolmalık biber', 19: 'mango', 20: 'muz',
+      21: 'havuç', 22: 'mısır koçanı', 23: 'greyfurt', 24: 'mısır', 25: 'karnabahar', 26: 'marul', 27: 'brokoli', 28: 'patlıcan',
+      29: 'küçük bal kabağı', 30: 'lahana', 31: 'hindistan cevizi', 32: 'ananas', 33: 'küçük kavun', 34: 'kavun', 35: 'bal kabağı',
+      36: 'büyük marul', 37: 'pazı demeti', 38: 'pırasa demeti', 39: 'küçük karpuz', 40: 'karpuz' };
+    function fruitNow() { return FRUIT[Math.min(40, pregWeek())] || 'minik bir tohum'; }
+    function babyBorn() { return pregLeft() <= 0; }
+    function babyLines(id) {
+      if (!pregnant()) return ['Bebeğimiz kucağımızda!'];
+      var w = pregWeek(), left = pregLeft(), O = id === 'okan', L;
+      L = [w + '. haftadayız!', 'Bebeğimiz şimdi bir ' + fruitNow() + ' kadar.', 'Doğuma ' + left + ' gün kaldı.',
+        'Mayıs\'ta kucağımızda olacak.'];
+      if (O) L.push('Minik, babası seni çok seviyor!', 'Bebeğimize ninni söyleyeceğim.', 'Filiz\'e iyi bakıyorum, söz!');
+      else L.push('Minik, annen seni çok seviyor!', 'Kahve yok, bitki çayı içiyorum.', 'D vitaminimi aldım.');
+      if (w < 18) L.push(O ? 'Tekmelerini sabırsızlıkla bekliyoruz.' : 'Tekmeleri 18. haftadan sonra hissedilirmiş.');
+      else L.push(O ? 'Tekmelediğini hissettin mi?' : 'Kelebek kanadı gibi kıpırdıyor!');
+      return L;
+    }
+    function babyDialog() {
+      var w = pregWeek(), left = pregLeft(), fr = fruitNow();
+      if (!pregnant()) return [['O', 'heart', 'Bebeğimiz uyuyor, ne tatlı.'], ['F', 'heart', 'Tıpkı babası gibi!']];
+      var D = [
+        [['O', 'text', 'Bebeğimiz bu hafta ne kadar oldu?'], ['F', 'text', 'Bir ' + fr + ' kadar!'], ['O', 'heart', 'Minicik bebeğimiz!']],
+        [['F', 'text', 'Okan, ' + w + '. haftadayız.'], ['O', 'heart', 'Zaman ne çabuk geçiyor!'], ['F', 'heart', 'Seninle her gün güzel.']],
+        [['O', 'text', 'Doğuma ' + left + ' gün kaldı.'], ['F', 'text', 'Mayıs çok uzak değil!'], ['O', 'heart', 'Gözlerini görmek için sabırsızlanıyorum.']],
+        [['F', 'text', 'Kız mı olacak erkek mi?'], ['O', 'text', 'Hangisi olursa olsun…'], ['O', 'heart', '…dünyanın en şanslı babası olacağım.']],
+        [['O', 'text', 'İsim düşündün mü?'], ['F', 'text', 'Birkaç tane var, birlikte seçelim.'], ['O', 'heart', 'Seçtiğimiz isimle büyüsün.']],
+        [['O', 'heart', 'Merhaba minik, ben baban!'], ['F', 'text', 'Sesini duyuyor bence.'], ['O', 'heart', 'Seni çok seviyoruz bebeğim.']],
+        [['F', 'text', 'Tuğba Hanım her şey yolunda dedi.'], ['O', 'heart', 'Çok şükür! İkiniz de iyisiniz.']],
+        [['O', 'text', 'Yorgun musun aşkım? Ayaklarını uzat.'], ['F', 'heart', 'Sen olmasan ne yapardım!']],
+        [['F', 'text', 'Bebeğin odasını nasıl yapalım?'], ['O', 'text', 'Ormana bakan pencereli oda.'], ['F', 'heart', 'Kuş sesleriyle uyansın!']],
+        [['O', 'text', 'Bugün kendini nasıl hissediyorsun?'], ['F', 'text', 'İyiyim, bebeğimiz de iyi.'], ['O', 'heart', 'İkinizi çok seviyorum.']],
+        [['F', 'text', 'Ona ilk hangi masalı okuyalım?'], ['O', 'text', 'Ormandaki küçük tilki!'], ['F', 'heart', 'Çok tatlı olur!']],
+        [['O', 'text', 'Bisiklete binmesini ben öğreteceğim.'], ['F', 'text', 'Resim yapmayı da ben!'], ['O', 'heart', 'Ne şanslı bir bebek!']]
+      ];
+      if (w < 18) D.push([['O', 'text', 'Tekmelemeye başladı mı?'], ['F', 'text', '18-20. haftada hissedilirmiş.'], ['O', 'heart', 'Elimi koyup bekleyeceğim!']]);
+      else D.push([['F', 'text', 'Okan, çabuk gel, tekmeliyor!'], ['O', 'heart', 'Hissettim! Merhaba minik!'], ['F', 'heart', 'Babasını tanıdı!']]);
+      if (w >= 18 && w <= 22) D.push([['F', 'text', 'Detaylı ultrason yaklaşıyor.'], ['O', 'heart', 'Birlikte gideceğiz, elini tutacağım.']]);
+      return pick(D);
+    }
     var REPLY = { okan: ['Ben de seni çok seviyorum Filiz!', 'Sen benim her şeyimsin.'], filiz: ['Ben de seni çok seviyorum Okan!', 'Canım benim!'] };
     var HUGSAY = {
-      okan: ['Filiz, seni dünyalar kadar seviyorum!', 'Sana sarılmak en güzel şey.', 'İyi ki benimlesin aşkım.'],
-      filiz: ['Okan, seni çok ama çok seviyorum!', 'Kollarında olmak ne güzel.', 'Sen benim en büyük şansımsın.']
+      okan: ['Filiz, seni dünyalar kadar seviyorum!', 'Sana sarılmak en güzel şey.', 'İyi ki benimlesin aşkım.', 'İkinizi de çok seviyorum!', 'Üçümüz bir aileyiz artık.'],
+      filiz: ['Okan, seni çok ama çok seviyorum!', 'Kollarında olmak ne güzel.', 'Sen benim en büyük şansımsın.', 'Bebeğimiz de sarılıyor!', 'Harika bir baba olacaksın.']
     };
     function moodLine() {
       var w = wcat(), sky = skyPeriod(), m = moonInfo();
@@ -382,6 +427,7 @@
       L.push(NOW[c.act] || 'Biraz dinleniyorum.');
       if (n) L.push('Sırada ' + (NEXTNAME[n.act] || 'başka bir şey') + ' var (' + n.time + ').');
       L.push(pick(LOVE[c.id]));
+      L.push(pick(babyLines(c.id)));
       L.push(moodLine());
       return L;
     }

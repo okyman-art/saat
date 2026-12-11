@@ -57,75 +57,93 @@
       pink: '#e07a98', purple: '#8a5ab8', teal: '#2f9e94'
     };
 
-    /* ---------- Piksel ızgarası (her hücre = 1 mantıksal piksel) ---------- */
-    function Grid(w, h) { this.w = w; this.h = h; this.c = new Array(w * h); }
+    /* ---------- Piksel ızgarası ----------
+       API mantıksal piksel cinsinden (eski çizimler aynen çalışır), içeride HR=2 kat ince ızgara tutulur.
+       put = 2x2 blok, px = tek ince piksel (0.5 adımlı koordinat). Dış çizgi 1 ince piksel. */
+    var HR = 2;
+    function Grid(w, h) { this.w = w; this.h = h; this.W = w * HR; this.H = h * HR; this.c = new Array(this.W * this.H); }
+    Grid.prototype.P = function (X, Y, col) {
+      if (X < 0 || Y < 0 || X >= this.W || Y >= this.H) return;
+      this.c[Y * this.W + X] = col;
+    };
+    Grid.prototype.G = function (X, Y) {
+      if (X < 0 || Y < 0 || X >= this.W || Y >= this.H) return null;
+      return this.c[Y * this.W + X] || null;
+    };
     Grid.prototype.put = function (x, y, col) {
-      x = Math.round(x); y = Math.round(y);
-      if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
-      this.c[y * this.w + x] = col;
+      x = Math.round(x) * HR; y = Math.round(y) * HR;
+      for (var j = 0; j < HR; j++) for (var i = 0; i < HR; i++) this.P(x + i, y + j, col);
     };
-    Grid.prototype.get = function (x, y) {
-      if (x < 0 || y < 0 || x >= this.w || y >= this.h) return null;
-      return this.c[y * this.w + x] || null;
-    };
+    /* tek ince piksel: x,y mantıksal (0.5 adımlı) */
+    Grid.prototype.px = function (x, y, col) { this.P(Math.floor(x * HR + 1e-6), Math.floor(y * HR + 1e-6), col); };
+    /* ince piksel dikdörtgeni (0.5 adımlı konum/boyut) */
+    Grid.prototype.get = function (x, y) { return this.G(Math.round(x) * HR, Math.round(y) * HR); };
     Grid.prototype.rect = function (x, y, w, h, col) {
-      for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) this.put(x + i, y + j, col);
+      var X0 = Math.round(x * HR), X1 = Math.round((x + w) * HR), Y0 = Math.round(y * HR), Y1 = Math.round((y + h) * HR);
+      for (var Y = Y0; Y < Y1; Y++) for (var X = X0; X < X1; X++) this.P(X, Y, col);
     };
     Grid.prototype.ell = function (cx, cy, rx, ry, col, ymax) {
-      for (var y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
-        if (ymax !== undefined && y > ymax) continue;
-        for (var x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
-          var dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry;
-          if (dx * dx + dy * dy <= 1) this.put(x, y, col);
+      var Y0 = Math.floor((cy - ry) * HR) - 1, Y1 = Math.ceil((cy + ry) * HR) + 1, X0 = Math.floor((cx - rx) * HR) - 1, X1 = Math.ceil((cx + rx) * HR) + 1;
+      for (var Y = Y0; Y <= Y1; Y++) {
+        if (ymax !== undefined && Math.floor(Y / HR) > ymax) continue;
+        for (var X = X0; X <= X1; X++) {
+          var dx = ((X + 0.5) / HR - cx) / rx, dy = ((Y + 0.5) / HR - cy) / ry;
+          if (dx * dx + dy * dy <= 1) this.P(X, Y, col);
         }
       }
     };
+    /* kalın çizgi: yuvarlak fırça (çap = th mantıksal piksel) */
     Grid.prototype.line = function (x0, y0, x1, y1, th, col) {
-      var d = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)), n = Math.max(1, Math.ceil(d * 2));
-      var h0 = Math.floor((th - 1) / 2);
+      var h0 = Math.floor((th - 1) / 2), off = 0.5 + th / 2 - h0 - 0.5;
+      var ax = x0 + off, ay = y0 + off, bx = x1 + off, by = y1 + off;
+      var d = Math.max(Math.abs(bx - ax), Math.abs(by - ay)), n = Math.max(1, Math.ceil(d * HR * 2)), r = th * HR / 2, r2 = r * r;
       for (var i = 0; i <= n; i++) {
-        var t = i / n, bx = Math.round(x0 + (x1 - x0) * t) - h0, by = Math.round(y0 + (y1 - y0) * t) - h0;
-        for (var j = 0; j < th; j++) for (var q = 0; q < th; q++) this.put(bx + q, by + j, col);
+        var t = i / n, cx = (ax + (bx - ax) * t) * HR, cy = (ay + (by - ay) * t) * HR;
+        for (var Y = Math.floor(cy - r); Y <= Math.ceil(cy + r); Y++) for (var X = Math.floor(cx - r); X <= Math.ceil(cx + r); X++) {
+          var ex = X + 0.5 - cx, ey = Y + 0.5 - cy;
+          if (ex * ex + ey * ey <= r2 + 0.3) this.P(X, Y, col);
+        }
       }
     };
     /* Halka (tekerlek lastiği vb.) */
     Grid.prototype.ring = function (cx, cy, r0, r1, col) {
-      for (var y = Math.floor(cy - r1 - 1); y <= Math.ceil(cy + r1 + 1); y++) for (var x = Math.floor(cx - r1 - 1); x <= Math.ceil(cx + r1 + 1); x++) {
-        var dx = x + 0.5 - cx, dy = y + 0.5 - cy, d = Math.sqrt(dx * dx + dy * dy);
-        if (d <= r1 && d >= r0) this.put(x, y, col);
+      for (var Y = Math.floor((cy - r1 - 1) * HR); Y <= Math.ceil((cy + r1 + 1) * HR); Y++) for (var X = Math.floor((cx - r1 - 1) * HR); X <= Math.ceil((cx + r1 + 1) * HR); X++) {
+        var dx = (X + 0.5) / HR - cx, dy = (Y + 0.5) / HR - cy, d = Math.sqrt(dx * dx + dy * dy);
+        if (d <= r1 && d >= r0) this.P(X, Y, col);
       }
     };
-    /* Koyu dış çizgi: boş hücrelerden komşusu dolu olanlar komşunun koyusu olur */
+    /* Koyu dış çizgi (1 ince piksel): boş hücrelerden komşusu dolu olanlar komşunun koyusu olur */
     Grid.prototype.outline = function (fixed) {
-      var add = [];
-      for (var y = 0; y < this.h; y++) for (var x = 0; x < this.w; x++) {
-        if (this.c[y * this.w + x]) continue;
-        var n = this.get(x - 1, y) || this.get(x + 1, y) || this.get(x, y - 1) || this.get(x, y + 1);
-        if (n) add.push([x, y, fixed || darken(n)]);
+      var add = [], W = this.W;
+      for (var Y = 0; Y < this.H; Y++) for (var X = 0; X < W; X++) {
+        if (this.c[Y * W + X]) continue;
+        var n = this.G(X - 1, Y) || this.G(X + 1, Y) || this.G(X, Y - 1) || this.G(X, Y + 1);
+        if (n) add.push(X, Y, fixed || darken(n));
       }
-      for (var i = 0; i < add.length; i++) this.put(add[i][0], add[i][1], add[i][2]);
+      for (var i = 0; i < add.length; i += 3) this.P(add[i], add[i + 1], add[i + 2]);
     };
-    /* Tek yönlü (sol üstten) ışık: sağ ve alt kenarı hafif koyulaştırır */
-    Grid.prototype.shadeEdges = function () {
-      var w = this.w, set = [];
-      for (var y = 0; y < this.h; y++) for (var x = 0; x < w; x++) {
-        var c = this.c[y * w + x];
+    /* Tek yönlü (sol üstten) ışık: sağ ve alt kenar koyu, sol ve üst kenar açık (1 ince piksel) */
+    Grid.prototype.shadeEdges = function (rim) {
+      var W = this.W, set = [];
+      for (var Y = 0; Y < this.H; Y++) for (var X = 0; X < W; X++) {
+        var c = this.c[Y * W + X];
         if (!c) continue;
-        if (!this.get(x + 1, y) || !this.get(x, y + 1)) set.push([x, y, mix(c, '#000000', 0.18)]);
+        if (!this.G(X + 1, Y) || !this.G(X, Y + 1)) set.push(X, Y, mix(c, '#000000', 0.2));
+        else if (rim && (!this.G(X - 1, Y) || !this.G(X, Y - 1))) set.push(X, Y, mix(c, '#ffffff', 0.22));
       }
-      for (var i = 0; i < set.length; i++) this.put(set[i][0], set[i][1], set[i][2]);
+      for (var i = 0; i < set.length; i += 3) this.P(set[i], set[i + 1], set[i + 2]);
     };
     var rgbMemo = {};
     Grid.prototype.toCanvas = function (flip) {
-      var c = document.createElement('canvas');
-      c.width = this.w; c.height = this.h;
-      var cx2 = c.getContext('2d'), im = cx2.createImageData(this.w, this.h), d = im.data;
-      for (var y = 0; y < this.h; y++) for (var x = 0; x < this.w; x++) {
-        var col = this.c[y * this.w + x];
+      var c = document.createElement('canvas'), W = this.W, H = this.H;
+      c.width = W; c.height = H; c.hr = true;
+      var cx2 = c.getContext('2d'), im = cx2.createImageData(W, H), d = im.data;
+      for (var Y = 0; Y < H; Y++) for (var X = 0; X < W; X++) {
+        var col = this.c[Y * W + X];
         if (!col) continue;
         var v = rgbMemo[col] || (rgbMemo[col] = rgbOf(col));
-        var o = (y * this.w + (flip ? this.w - 1 - x : x)) * 4;
-        d[o] = v[0]; d[o + 1] = v[1]; d[o + 2] = v[2]; d[o + 3] = 255;
+        var o = (Y * W + (flip ? W - 1 - X : X)) * 4;
+        d[o] = v[0]; d[o + 1] = v[1]; d[o + 2] = v[2]; d[o + 3] = v.length > 3 ? v[3] : 255;
       }
       cx2.putImageData(im, 0, 0);
       return c;
@@ -135,10 +153,20 @@
     function X(v) { return ox + v; }
     function Y(v) { return oy + v; }
     /* R: sahne koordinatında dikdörtgen */
-    function R(x, y, w, h, col) { D.fillStyle = col; D.fillRect(Math.round(ox + x), Math.round(oy + y), w, h); }
+    function R(x, y, w, h, col) { D.fillStyle = col; D.fillRect(Math.round((ox + x) * 2) / 2, Math.round((oy + y) * 2) / 2, w, h); }
     /* A: ekran (mantıksal) koordinatında dikdörtgen */
-    function A(x, y, w, h, col) { D.fillStyle = col; D.fillRect(Math.round(x), Math.round(y), w, h); }
-    function blit(cvs, x, y) { D.drawImage(cvs, Math.round(x), Math.round(y)); }
+    function A(x, y, w, h, col) { D.fillStyle = col; D.fillRect(Math.round(x * 2) / 2, Math.round(y * 2) / 2, w, h); }
+    function blit(cvs, x, y) {
+      if (cvs.hr) D.drawImage(cvs, Math.round(x * 2) / 2, Math.round(y * 2) / 2, cvs.width / 2, cvs.height / 2);
+      else D.drawImage(cvs, Math.round(x), Math.round(y));
+    }
+    /* yatay aynalı çiz (x = sol kenar) */
+    function blitFlip(cvs, x, y) {
+      var w = cvs.hr ? cvs.width / 2 : cvs.width, h = cvs.hr ? cvs.height / 2 : cvs.height;
+      D.save(); D.translate(Math.round(x * 2) / 2 + w, Math.round(y * 2) / 2); D.scale(-1, 1); D.drawImage(cvs, 0, 0, w, h); D.restore();
+    }
+    /* ince çözünürlüklü tuval (mantıksal w x h) + ölçekli bağlam */
+    function mkHi(w, h) { var c = mkCanvas(w * 2, h * 2); c.hr = true; var x = c.getContext('2d'); x.setTransform(2, 0, 0, 2, 0, 0); x.imageSmoothingEnabled = false; x.webkitImageSmoothingEnabled = false; return c; }
     function rand01(seed) { var x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); }
     function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
     function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
@@ -159,12 +187,12 @@
     function layout() {
       var W = window.innerWidth, H = window.innerHeight;
       dpr = window.devicePixelRatio || 1;
-      k = Math.max(1, Math.floor(Math.min(W * dpr / IW, H * dpr / 340)));
+      k = 2 * Math.max(1, Math.floor(Math.min(W * dpr / (IW * 2), H * dpr / 680)));
       P = k / dpr;
       LW = Math.ceil(W * dpr / k); LH = Math.ceil(H * dpr / k);
       cv.width = LW * k; cv.height = LH * k;
       cv.style.width = (LW * P) + 'px'; cv.style.height = (LH * P) + 'px';
-      fb.width = LW; fb.height = LH;
+      fb.width = LW * 2; fb.height = LH * 2;
       ox = Math.floor((LW - IW) / 2); oy = LH - IH;
       lastW = W; lastH = H;
       STATIC = null; SKYC = {}; moonCv = null;
@@ -223,21 +251,28 @@
       return { p: p, x: pos[0], y: pos[1] };
     }
     var moonCv = null, moonKey = '';
+    /* Ay: büyük (r 13), ince çözünürlükte; denizler, kraterler, kenar kararması, yumuşak gölge sınırı */
+    var MARIA = [[-4, -4, 4.2, 3.2], [3, -2, 3.4, 3.8], [-1, 4, 3.8, 2.6], [5, 5, 2.2, 1.8]];
+    var CRAT = [[-6, 2, 1.6], [2, -8, 1.3], [6, -6, 1], [-2, 8, 1.8], [8, 1, 1.2], [-8, -6, 1], [1, 1, 0.9], [4, 9, 1]];
     function moonCanvas(p) {
       var key = Math.round(p * 100);
       if (moonCv && moonKey === key) return moonCv;
-      var r = 7, G = new Grid(2 * r + 1, 2 * r + 1), wax = p < 0.5;
-      for (var y = -r; y <= r; y++) {
-        var w = Math.sqrt(r * r - y * y), xt = w * Math.cos(2 * Math.PI * p);
-        for (var x = -r; x <= r; x++) {
-          if (x * x + y * y > r * r + 0.5) continue;
-          var lit = wax ? x >= xt : x <= -xt;
-          G.put(x + r, y + r, lit ? '#f4f0d6' : '#2c3763');
-        }
+      var r = 13, S = 2 * r + 2, G = new Grid(S, S), wax = p < 0.5, X0, Y0, i, cs = Math.cos(2 * Math.PI * p);
+      for (Y0 = 0; Y0 < S * HR; Y0++) for (X0 = 0; X0 < S * HR; X0++) {
+        var x = (X0 + 0.5) / HR - r - 1, y = (Y0 + 0.5) / HR - r - 1, d2 = x * x + y * y;
+        if (d2 > r * r) continue;
+        var w = Math.sqrt(r * r - y * y), xt = w * cs, e = wax ? x - xt : -xt - x; /* e>0 aydınlık */
+        var col = '#ece6c8', dd = Math.sqrt(d2) / r;
+        for (i = 0; i < MARIA.length; i++) { var mx = (x - MARIA[i][0]) / MARIA[i][2], my = (y - MARIA[i][1]) / MARIA[i][3]; if (mx * mx + my * my < 1) col = '#c9c2a4'; }
+        for (i = 0; i < CRAT.length; i++) { var cx = x - CRAT[i][0], cy = y - CRAT[i][1], cd = Math.sqrt(cx * cx + cy * cy);
+          if (cd < CRAT[i][2]) col = cx + cy > 0 ? '#f6f2de' : '#b4ad90'; else if (cd < CRAT[i][2] + 0.5 && cx + cy > 0) col = '#faf6e6'; }
+        col = mix(col, '#a69e82', Math.pow(dd, 3) * 0.55);
+        if (x + y < -r * 0.6) col = mix(col, '#ffffff', 0.18);
+        if (e < -0.8) col = mix('#1e2850', '#2e3a66', (1 - dd) * 0.6);
+        else if (e < 0.8) col = mix(mix('#1e2850', '#2e3a66', 0.3), col, (e + 0.8) / 1.6 * 0.8);
+        G.P(X0, Y0, col);
       }
-      var cr = [[-2, -3], [2, 1], [-3, 2], [1, -4], [3, -1]];
-      for (var i = 0; i < cr.length; i++) { var cx = cr[i][0] + r, cy = cr[i][1] + r; if (G.get(cx, cy) === '#f4f0d6') G.put(cx, cy, '#d8d1ad'); }
-      moonCv = { c: G.toCanvas(false), r: r }; moonKey = key;
+      moonCv = { c: G.toCanvas(false), r: r + 1 }; moonKey = key;
       return moonCv;
     }
     function sunInfo() {

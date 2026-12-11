@@ -8,7 +8,7 @@
         var G = new Grid(2 * r + 3, 2 * r + 3), c = r + 1;
         if (style === 'spoke') {
           G.ring(c + 0.5, c + 0.5, r - 1.2, r + 0.5, '#26262c');
-          for (var s = 0; s < 4; s++) { var a = (wf / 4 + s / 4) * Math.PI; G.line(c - Math.cos(a) * (r - 1), c - Math.sin(a) * (r - 1), c + Math.cos(a) * (r - 1), c + Math.sin(a) * (r - 1), 1, '#8a8e96'); }
+          for (var s = 0; s < 4; s++) { var a = (wf / 16 + s / 4) * Math.PI; G.line(c - Math.cos(a) * (r - 1), c - Math.sin(a) * (r - 1), c + Math.cos(a) * (r - 1), c + Math.sin(a) * (r - 1), 0.5, '#9a9ea6'); }
           G.put(c, c, '#c8ccd2');
         } else wheel(G, c, c, r, wf, '#26262c', style === 'white' ? '#e8e8e8' : '#a8aeb6', '#e8ecf0');
         return { c: G.toCanvas(false), r: r };
@@ -113,9 +113,28 @@
       });
     }
     /* Aracı çiz: cx = orta, base = yer çizgisi, dir = yön, dist = kat edilen yol (tekerlek dönüşü) */
+    /* LED hat tabelası "133P" (yansımadan, her yönde okunur) */
+    var LED5 = { '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'], '3': ['11110', '00001', '00001', '01110', '00001', '00001', '11110'],
+      'P': ['11110', '10001', '10001', '11110', '10000', '10000', '10000'] };
+    var LED3 = { '1': ['010', '110', '010', '010', '111'], '3': ['110', '001', '010', '001', '110'], 'P': ['110', '101', '110', '100', '100'] };
+    function ledSign(txt, big, wL, hL) {
+      return cached('led' + txt + big + wL, function () {
+        var G = new Grid(wL, hL), F = big ? LED5 : LED3, gw = big ? 5 : 3, gh = big ? 7 : 5, i, X0, Y0, r, q;
+        G.rect(0, 0, wL, hL, '#141418'); G.rect(0, 0, wL, 0.5, '#2c2c34');
+        var tw = txt.length * (gw + 1) - 1; X0 = Math.floor((wL * HR - tw) / 2); Y0 = Math.floor((hL * HR - gh) / 2);
+        for (i = 0; i < txt.length; i++) { var g = F[txt.charAt(i)]; if (!g) continue;
+          for (r = 0; r < gh; r++) for (q = 0; q < gw; q++) if (g[r].charAt(q) === '1') G.P(X0 + i * (gw + 1) + q, Y0 + r, '#ffb020'); }
+        return G.toCanvas(false);
+      });
+    }
     function drawVehicle(type, col, cx, base, dir, dist) {
       var s = vehSprite(type, col), x0 = Math.round(X(cx) - s.L / 2), y0 = Math.round(Y(base) - s.H + 1);
       blit(dir > 0 ? s.c : s.f, x0, y0);
+      if (type === 'bus') {
+        var side = ledSign('133P', true, 15, 5), front = ledSign('133P', false, 9, 3.5);
+        blit(side, dir > 0 ? x0 + s.L - 50 : x0 + 35, y0 + 2.5);
+        blit(front, dir > 0 ? x0 + s.L - 11.5 : x0 + 2.5, y0 + 1);
+      }
       var wf = Math.floor((dist || 0) / s.r * 1.3) % 4, w = wheelSprite(s.r, wf, null);
       for (var i = 0; i < s.ws.length; i++) {
         var wx = dir > 0 ? s.ws[i] : s.L - 1 - s.ws[i];
@@ -140,10 +159,10 @@
     }
     function drawBike(cx, base, dir, col, kind, dist) {
       var x0 = Math.round(X(cx) - 20), y0 = Math.round(Y(base) - 27), fr2 = bikeFrame(col, kind);
-      var wf = Math.floor((dist || 0) / 8 * 1.3) % 4, w = wheelSprite(8, wf, 'spoke');
+      var wf = Math.floor((dist || 0) / 1.6) % 4, w = wheelSprite(8, wf, 'spoke');
       blit(w.c, x0 + (dir > 0 ? 5 : 34) - 9, y0 + 19 - 9); blit(w.c, x0 + (dir > 0 ? 33 : 6) - 9, y0 + 19 - 9);
       if (dir > 0) blit(fr2, x0, y0);
-      else { D.save(); D.translate(x0 + 40, y0); D.scale(-1, 1); D.drawImage(fr2, 0, 0); D.restore(); }
+      else blitFlip(fr2, x0, y0);
     }
     /* Pedal çeviren yaya (bisiklet sürücüsü), Okan/Filiz'in rideFigure'ı ile aynı geometri */
     function pedRideSprite(sp, f) {

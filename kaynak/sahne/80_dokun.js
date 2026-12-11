@@ -2,7 +2,7 @@
     function charBox(c) {
       if (c.inCar || c.held) return null;
       if (c.inBed) { var hp = sleepHeadPos(c); return [X(hp[0]), Y(hp[1]) - 8, Y(hp[1]) + 10]; }
-      if (c.biking) { if (BIKE.state !== 'road') return null; return [X(BIKE.x), Y(BIKE.y) - 52, Y(BIKE.y)]; }
+      if (c.biking) { var BB = bikeOf(c); if (BB.state !== 'road') return null; return [X(BB.x), Y(BB.y) - 52, Y(BB.y)]; }
       var fo = frameOf(c);
       if (fo.lie && c.state === 'do') return [X(HAMMOCK.x0 + 18), Y(HAMMOCK.y) - 8, Y(HAMMOCK.y) + 12];
       if (fo.swim && c.state === 'do') return [X(c.swimX), Y(POOL.y0) - 4, Y(POOL.y0) + 16];
@@ -42,6 +42,7 @@
       if (catHit(lx, ly)) { CAT.say = { kind: 'heart', text: pick(['Miyav! Ben Tarçın.', 'Mırr mırr…', 'Mama vakti mi?']), ttl: 40 }; return true; }
       if (strayHit(lx, ly)) { STRAY.say = { kind: 'heart', text: STRAY.kind === 'dog' ? 'Hav hav! Karnım aç.' : 'Miyav! Karnım aç.', ttl: 40 }; return true; }
       var s = pedHit(lx, ly);
+      if (s && s.sp.zombie) { s.say = { kind: 'text', text: pick(ZSAY), ttl: 40 }; return true; }
       if (s) { s.say = { kind: 'text', text: s.sp.extra === 'dog' ? 'Köpeğimle yürüyüşteyiz!' : s.state === 'wait' ? 'Otobüsü bekliyorum.' : s.sp.age === 'c' ? 'Okula gidiyorum!' : pick(PEDSAY), ttl: 40 }; return true; }
       for (i = 0; i < BIRDS.length; i++) {
         var b = BIRDS[i];
@@ -80,7 +81,7 @@
       var lx = px / P, ly = py / P, q = sceneXY(px, py), i = charAt(lx, ly), s, p;
       if (i >= 0) {
         var c = chars[i];
-        if (c.biking) { c.biking = false; BIKE.state = 'home'; BIKE.rider = null; BIKE.ret = false; }
+        if (c.biking) { c.biking = false; bikeOf(c).state = 'home'; bikeOf(c).ret = false; }
         c.inBed = false; c.held = true; c.path = []; c.state = 'do'; c.task = null;
         c.act = 'held'; c.key = 'held';
         c.hx = q[0]; c.hy = q[1];
@@ -112,7 +113,7 @@
     }
     function zoneAt(lx, ly) {
       var d = lx - ox, y = ly - oy, f = floorAt(d, y), act = 'gaze', i, Z;
-      if (d > GAR.x0 && d < GAR.x1 && y > 218 && y < GAR.base + 2) return { f: 3, x: GAR_MID, act: CAR.state !== 'home' ? 'gaze' : (y < 286 ? 'bikeOut' : 'drive') };
+      if (d > GAR.x0 && d < GAR.x1 && y > 218 && y < GAR.base + 2) return { f: 3, x: GAR_MID, act: y < 286 ? 'bikeOut' : (CAR.state !== 'home' ? 'carOut' : 'drive') };
       if (f === 3) {
         if (d >= BAL.p0 && d <= BAL.p1 && y > 290 && y < 345) act = 'hammock';
         else if (d < 72 && y > 270 && y < 352) act = 'gWater';
@@ -204,10 +205,11 @@
       held = h; var z = zoneAt(lx, ly); held = null;
       var msg = null;
       if ((z.act === 'hammock' || z.act === 'swim') && rainy()) { msg = 'Yağmur yağıyor, ıslanmayayım!'; z.act = 'gaze'; }
-      else if (z.act === 'swim' && curT() < 22) { msg = 'Brr! Su çok soğuk, girmeyeyim.'; z.act = 'gaze'; }
+      else if (z.act === 'swim' && curT() < 20) { msg = 'Brr! Su çok soğuk, girmeyeyim.'; z.act = 'gaze'; }
       if (o && RES[z.act] && o.act !== 'held' && RES[o.act] === RES[z.act]) { msg = 'Burası dolu, ' + (o.id === 'okan' ? 'Okan' : 'Filiz') + ' kullanıyor.'; z.act = 'gaze'; }
       if (z.act === 'fireLight' && FIRE.lit) z.act = 'fireSit';
-      if (z.act === 'bikeOut' && (rainy() || BIKE.state !== 'home')) { msg = rainy() ? 'Yağmurda bisiklete binmeyeyim.' : 'Bisiklet şu an dışarıda.'; z.act = 'gaze'; }
+      if (z.act === 'carOut') { msg = 'Araba şu an dışarıda.'; z.act = 'gaze'; }
+      if (z.act === 'bikeOut' && (rainy() || bikeOf(c).state !== 'home')) { msg = rainy() ? 'Yağmurda bisiklete binmeyeyim.' : 'Bisiklet şu an dışarıda.'; z.act = 'gaze'; }
       c.f = z.f; c.x = z.x; c.state = 'do';
       var mins = z.act === 'drive' ? 20 : z.act === 'sleep' ? 10 : 15;
       c.manual = { act: z.act, until: new Date().getTime() + mins * 60000 };
@@ -247,6 +249,7 @@
       else if (O.act === 'weights' && O.state === 'do') L = [['F', 'text', 'Okan, kasların büyümüş!'], ['O', 'heart', 'Seni kucaklamak için çalışıyorum!']];
       else if ((O.act === 'swim' || F.act === 'swim')) L = [['F', 'text', 'Su nasıl?'], ['O', 'heart', 'Harika, sen de gel!']];
       else if (O.act === 'work' && O.state === 'do') L = pick([[['F', 'text', 'Okan, çok çalışma, biraz mola ver.'], ['O', 'heart', 'Senin için hemen geliyorum!']], [['F', 'text', 'Toplantın ne zaman bitiyor?'], ['O', 'text', 'Yarım saate biter.'], ['F', 'heart', 'Sana kahve getiririm!']]]);
+      else if (Math.random() < 0.45) L = babyDialog();
       else L = pick([
         [['O', 'heart', 'Filiz, seni çok seviyorum.'], ['F', 'heart', 'Ben de seni Okan, hem de çok!']],
         [['F', 'text', 'İyi ki varsın Okan.'], ['O', 'heart', 'Asıl sen iyi ki varsın.']],
@@ -287,9 +290,9 @@
       setWho: function (w) { if (w !== who) { who = w; if (running) setupChars(); } },
       debug: function () {
         return { startDialog: function () { dlgAt = 0; }, DLG: DLG, zoneAt: zoneAt, chars: chars, setAct: setAct, sprite: sprite, k: function () { return k; },
-          CAT: CAT, catPlan: catPlan, BIRDS: BIRDS, CAR: CAR, BIKE: BIKE, moon: moonInfo, phase: moonPhase, FIRE: FIRE, STREET: STREET, PROPS: PROPS,
+          CAT: CAT, catPlan: catPlan, BIRDS: BIRDS, CAR: CAR, BIKES: BIKES, moon: moonInfo, moonCanvas: moonCanvas, phase: moonPhase, FIRE: FIRE, STREET: STREET, PROPS: PROPS,
           stray: function () { return STRAY; },
-          spawnStray: function (kind) { STRAY = { kind: kind || 'cat', dog: randDog(), pal: 0, dir: 1, x: 150, state: 'walk', t: 0, stopAt: 170, say: null, dist: 0 }; },
+          spawnZombie: spawnZombie, spawnStray: function (kind) { STRAY = { kind: kind || 'cat', dog: randDog(), pal: 0, dir: 1, x: 150, state: 'walk', t: 0, stopAt: 170, say: null, dist: 0 }; },
           setTemp: function (t) { TEMP = t; STATIC = null; }, setCode: function (c) { wcode = c; STATIC = null; }, plane: function () { planeAt = 0; }, hug: hugAt, giveTask: giveTask,
           spawnVeh: function (n, lane, x) { var s = newVeh(n, lane); if (x !== undefined) s.x = x; if (n === 'bus') s.stopAt = STOP_BUSX; STREET.push(s); return s; },
           spawnPed: function (opt, dir, x) { var s = { kind: 'ped', sp: randPed(opt || {}), lane: 2, dir: dir || 1, x: x === undefined ? 100 : x, base: WALK_Y, dist: 0, state: 'walk', t: 0 }; STREET.push(s); return s; },
