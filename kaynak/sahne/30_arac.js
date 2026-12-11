@@ -299,30 +299,7 @@
     function pedRideSprite(sp, f) {
       var key = 'pride' + sp.id + '|' + f;
       if (cache[key]) return cache[key];
-      var G = new Grid(40, 56), p = pedPal(sp), th = f * Math.PI / 4, cx = 21, cy = 44, r = 4, hip = [15, 30], hs = { hx: 27, hy: 14, rx: 5, ry: 6.6 };
-      var tc = sp.top.c, pc = sp.bot.c[0], pcS = sp.bot.c[1];
-      pedHairBack(G, p, hs, sp.hair.st, f);
-      limb(G, [22, 22, 26, 25, 31, 28], 3, shadeHex(tc, -0.22)); G.rect(30, 27, 3, 3, p.skinS);
-      function leg(i) {
-        var a = th + (i === 0 ? Math.PI : 0), fx = Math.round(cx + r * Math.cos(a)), fy = Math.round(cy + r * Math.sin(a)), kn = ikKnee(hip[0], hip[1], fx, fy, 9, 10);
-        var col = sp.bot.t === 'shorts' || sp.bot.t === 'skirt' ? (i === 0 ? p.skinS : p.skin) : (i === 0 ? pcS : pc);
-        limb(G, [hip[0], hip[1], kn[0], kn[1], fx, fy - 1], 3, col);
-        if (sp.bot.t === 'shorts') limb(G, [hip[0], hip[1], (hip[0] + kn[0]) / 2, (hip[1] + kn[1]) / 2, kn[0], kn[1]], 3, i === 0 ? pcS : pc);
-        G.rect(fx - 1, fy - 1, 4, 2, i === 0 ? shadeHex(sp.shoe, -0.3) : sp.shoe);
-      }
-      leg(0);
-      G.line(17, 29, 22, 22, 6, tc); if (sp.top.t === 'puffer') G.line(17, 30, 22, 22, 7, tc);
-      if (sp.scarf) G.rect(21, 20, 4, 3, sp.scarf);
-      if (sp.bag === 'back') G.rect(13, 21, 5, 8, sp.bagC);
-      pedHead(G, p, hs, 'o');
-      if (sp.hat !== 'beanie') pedHair(G, p, hs, sp.hair.st);
-      if (sp.helmet) { G.ell(hs.hx - 0.5, hs.hy - 3, 6.2, 5, sp.helmet, hs.hy - 2); G.rect(hs.hx - 6, hs.hy - 3, 12, 1, shadeHex(sp.helmet, -0.3)); G.put(hs.hx - 2, hs.hy - 7, '#ffffff'); }
-      else if (sp.hat) pedHat(G, hs, sp.hat, sp.hatC);
-      leg(1);
-      var ta = sp.top.t === 'tank' ? p.skin : tc;
-      limb(G, [22, 23, 27, 26, 31, 28], 3, ta); if (sp.top.t === 'tee') limb(G, [22, 23, 24, 24, 25, 25], 3, tc);
-      G.rect(30, 27, 3, 3, p.skin);
-      G.outline();
+      var G = new Grid(40, 56); pedRideArt(sp, f).toGrid(G);
       cache[key] = { c: G.toCanvas(false), f: G.toCanvas(true) };
       return cache[key];
     }
@@ -330,25 +307,7 @@
     function motoRiderSprite(sp, kind) {
       var key = 'mrider' + sp.id + kind;
       if (cache[key]) return cache[key];
-      var G = new Grid(44, 56), p = pedPal(sp), tc = sp.top.c, pc = sp.bot.c[0], hs = { hx: 22, hy: 14, rx: 5, ry: 6.6 };
-      var hip = kind === 'scooter' ? [17, 37] : [18, 35], kneeX = kind === 'scooter' ? 26 : 27, footX = kind === 'scooter' ? 27 : 24;
-      limb(G, [hip[0], hip[1], kneeX, hip[1] - 1, footX, kind === 'scooter' ? 47 : 46], 4, sp.bot.c[1]);
-      G.rect(footX - 1, kind === 'scooter' ? 47 : 46, 5, 2, shadeHex(sp.shoe, -0.3));
-      limb(G, [21, 24, 27, 30, 33, 29], 3, shadeHex(tc, -0.22));
-      var lean = kind === 'sport' ? 3 : kind === 'scooter' ? 0 : 1;
-      G.line(hip[0], hip[1] - 2, 20 + lean, 22, 7, tc);
-      if (sp.scarf) G.rect(19 + lean, 20, 5, 3, sp.scarf);
-      limb(G, [hip[0] + 1, hip[1], kneeX + 1, hip[1] - 1, footX + 1, kind === 'scooter' ? 47 : 46], 4, pc);
-      G.rect(footX, kind === 'scooter' ? 47 : 46, 5, 2, sp.shoe);
-      hs.hx += lean;
-      pedHead(G, p, hs, 'o');
-      var hc = sp.helmet || '#c93a32';
-      G.ell(hs.hx - 0.3, hs.hy - 1.5, 6.4, 6.4, hc, kind === 'scooter' ? hs.hy - 1 : hs.hy + 4);
-      G.rect(hs.hx - 6, hs.hy - 3, 2, 3, shadeHex(hc, 0.3));
-      if (kind !== 'scooter') { G.rect(hs.hx + 1, hs.hy - 2, 5, 4, '#2a3440'); G.rect(hs.hx + 2, hs.hy - 2, 3, 1, '#6a8aa8'); }
-      limb(G, [21 + lean, 24, 27 + lean, 29, 33, 28], 3, tc);
-      G.rect(32, 27, 3, 3, '#2a2a30');
-      G.outline();
+      var G = new Grid(44, 56); motoRiderArt(sp, kind).toGrid(G);
       cache[key] = { c: G.toCanvas(false), f: G.toCanvas(true) };
       return cache[key];
     }

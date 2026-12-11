@@ -54,7 +54,8 @@ Yayındaki tek dosya kökteki `index.html`. Onu ELLE DÜZENLEME — `kaynak/` i�
 - Okan/Filiz ve yayalar `Art` sınıfıyla çizilir (80x112 sanat pikseli = 40x56 mantıksal; `A.toGrid(G)`).
   Duruş: 3/4 önden (`frontArt`), yürürken tam yandan (`walkArt`, IK). Eski POSES `poseMap` ile dönüştürülür.
   `artSprite(id,key,f)` → 10_figur `sprite()`; yayalar `pedArtFig(sp,i)` → 12_yaya `pedSprite` (zombi eski stil).
-  Eski çizim fonksiyonları dosyalarda duruyor (kullanılmıyor).
+  Bisikletli/motorlu yayalar: `pedRideArt`, `motoRiderArt` (`helmetS`). Egzersiz bisikleti `spin` anahtarı.
+  Önden oturuşta dizler öne (poseMap'te sabit bacak). Eski çizim fonksiyonları dosyalarda duruyor (kullanılmıyor).
 
 ## Dosyalar
 - `kaynak/app.html` — HTML+CSS+saat/panel JS. Yer tutucular: `/*FONTFACES*/`, `/*SAHNE*/`.
@@ -92,5 +93,4 @@ Yayındaki tek dosya kökteki `index.html`. Onu ELLE DÜZENLEME — `kaynak/` i�
    olmazsa simgeyi sil, Safari'de `okyman-art.github.io/saat/?v=N` aç, Paylaş → Ana Ekrana Ekle.
 
 ## Bilinen küçük sorunlar
-- Egzersiz bisikleti binicisi biraz önde duruyor; şömine başındaki oturma pozu ayakta gibi.
 - iPad'de gerçek cihazda performans henüz denenmedi.

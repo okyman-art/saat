@@ -165,7 +165,7 @@
         A(hx - 11 + ph * 2, hy, 3, 1, '#d8f2ff'); A(hx + 9 - ph * 2, hy, 3, 1, '#d8f2ff');
         return;
       }
-      if (fo.spin && c.state === 'do') { var sb = propBox(PROPI.spinbike); blit(sprite(c.id, 'ride', fo.f, false, out), X(sb.x) - 8, Y(FY[PROPI.spinbike.f]) - 53); return; }
+      if (fo.spin && c.state === 'do') { var sb = propBox(PROPI.spinbike); blit(sprite(c.id, 'spin', fo.f, false, out), X(sb.x) - 4, Y(FY[PROPI.spinbike.f]) - 51); return; }
       if (fo.basket && c.state === 'do') { var bkx = X(c.x) + (c.dir > 0 ? 6 : -15); A(bkx, Y(wy) - 6, 9, 5, '#a86b3c'); A(bkx, Y(wy) - 6, 9, 1, '#c98a52'); A(bkx + 1, Y(wy) - 8, 3, 2, '#e2483a'); A(bkx + 4, Y(wy) - 8, 3, 2, '#7ccc5a'); A(bkx + 6, Y(wy) - 7, 2, 1, '#f08a2a'); }
       var cvs = sprite(c.id, fo.key, fo.f || 0, !!fo.flip, out);
       if (c.state === 'walk' || !fo.sit) { D.fillStyle = 'rgba(20,12,24,0.2)'; D.fillRect(Math.round(X(c.x)) - 5, Math.round(Y(wy)) - 1, 12, 1.5); D.fillRect(Math.round(X(c.x)) - 3, Math.round(Y(wy)) - 1.5, 8, 0.5); }

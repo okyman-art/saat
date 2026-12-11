@@ -73,6 +73,7 @@
         n.armF = arm(s.armL); n.armN = arm(s.armR);
         n.legDefault = !sit && s.legL === FST.legL && s.legR === FST.legR;
         n.legF = leg(s.legL); n.legN = leg(s.legR);
+        if (sit) { n.legF = [[35, 87], [40, 94], [39, 101]]; n.legN = [[47, 87], [54, 93], [53, 101]]; }
       } else {
         if (s.lean) { n.hip = [hx(s.lean[0]), by(s.lean[1])]; n.sho = [hx(s.lean[2]), by(s.lean[3])]; }
         else { n.hip = [40, by(s.hip + dy) + (sit ? 0 : 0)]; n.sho = [40, by(s.sy + dy) + 2]; if (!sit) { n.hip[1] = 64 + dy * 2; n.sho[1] = 41 + dy * 2; } }
@@ -342,17 +343,18 @@
       return { view: 'S', eyes: 'o', mouth: '', head: [0, bob], hip: [40, hipY], sho: [40, 41 + bob], legB: leg(ph + 0.5), legF: leg(ph), armB: arm(ph + 0.5), armF: arm(ph) };
     }
     /* Bisiklet / egzersiz bisikleti (eski mantıksal geometri x2) */
-    function rideArt(A, p, f, belly) {
+    function rideArt(A, p, f, belly, spin) {
       var th = f * Math.PI / 4, cx = 42, cy = 88, r = 8, hip = [30, 60], sho = [43, 40];
       var n = { eyes: 'o', mouth: '', head: [sho[0] - 40 + 2, sho[1] - 41 - 1] };
       A.tx = n.head[0]; A.ty = n.head[1]; hairBackS(A, p); A.tx = 0; A.ty = 0;
-      armArt(A, p, [[sho[0], sho[1] + 1], [52, 50], [61, 55]], true);
+      var hB = spin ? [49, 52] : [61, 55], hF = spin ? [50, 53] : [62, 56];
+      armArt(A, p, [[sho[0], sho[1] + 1], ikA(sho[0], sho[1] + 1, hB[0], hB[1], 12, 12, -1), hB], true);
       function leg(i) { var a = th + (i === 0 ? Math.PI : 0), fx = cx + r * Math.cos(a), fy = cy + r * Math.sin(a), kn = ikA(hip[0], hip[1], fx, fy, 19, 19, 1); legArt(A, p, [hip, kn, [fx, fy - 1]], i === 0, true); }
       leg(0);
       torsoSide(A, p, hip, sho, belly);
       A.tx = n.head[0]; A.ty = n.head[1]; headSide(A, p, n); A.tx = 0; A.ty = 0;
       leg(1);
-      armArt(A, p, [[sho[0], sho[1] + 1], [54, 50], [62, 56]], false);
+      armArt(A, p, [[sho[0], sho[1] + 1], ikA(sho[0], sho[1] + 1, hF[0], hF[1], 12, 12, -1), hF], false);
     }
     /* Hamakta uzanma (eski 42x56 düzeni x2) */
     function lieArt(A, p, withBook, belly) {
@@ -369,7 +371,7 @@
 
     function artSprite(id, key, f, out) {
       var p = artPal(id, out), A = new Art(84, 112), belly = id === 'filiz' ? bellySize() : 0, n;
-      if (key === 'ride') rideArt(A, p, f || 0, belly);
+      if (key === 'ride' || key === 'spin') rideArt(A, p, f || 0, belly, key === 'spin');
       else if (key === 'lie' || key === 'lieRead') lieArt(A, p, key === 'lieRead', belly);
       else if (key === 'sideHead') { A.h = 60; hairBackS(A, p); headSide(A, p, { eyes: 'o' }); }
       else if (key === 'sleepHead' || key === 'swimHead') { A.h = 60; hairBackF(A, p); headFront(A, p, { eyes: key === 'swimHead' ? 'o' : 'c', mouth: key === 'swimHead' ? 'o' : '' }); }
@@ -504,4 +506,44 @@
       if (t === 'dress' && sp.dots) for (var dy2 = 0.15; dy2 < 0.9; dy2 += 0.25) { var dp = Q(-1, dy2); A.px(dp[0], dp[1], '#ffffff'); A.px(dp[0] + 3, dp[1] + 3, '#ffffff'); }
       if (t === 'sweater' && !kid) { var r0 = Q(bk, 0.08), r1 = Q(fr, 0.08); A.line(r0[0], r0[1], r1[0], r1[1], p.tpD); }
       if (p.scarf) { var s0 = Q(bk + 2, 1.03), s1 = Q(fr + 1, 1.03), sD = shadeHex(p.scarf, -0.3); A.thick([s0, s1], 4, p.scarf); A.line(s0[0], s0[1], s1[0], s1[1], sD); var s2 = Q(fr - 1, 0.95), s3 = Q(fr - 1.5, 0.55); A.thick([s2, s3], 3, p.scarf); A.line(s2[0] + 1, s2[1], s3[0] + 1, s3[1], sD); }
+    }
+    /* Yaya bisiklet sürücüsü (yan görünüş, pedal döngüsü f 0..7). 80x112 sanat = 40x56 mantıksal. */
+    function helmetS(A, c, full) {
+      var cD = shadeHex(c, -0.3), cL = shadeHex(c, 0.3);
+      A.poly([[32, 22], [32, 15], [37, 9], [44, 7], [50, 10], [53, 16], [53, 19], [47, 18], [40, 19], [36, 23]], c);
+      A.line(36, 11, 43, 8, cL); A.line(34, 15, 37, 12, cL); A.line(33, 20, 52, 18, cD);
+      A.line(40, 9, 42, 14, cD); A.line(46, 9, 47, 14, cD);
+      if (full) { A.poly([[32, 22], [36, 22], [37, 34], [44, 38], [52, 36], [52, 31], [36, 31]], c); A.poly([[42, 20], [53, 19], [53, 30], [42, 30]], '#2a3440'); A.line(44, 21, 51, 21, '#6a8aa8'); A.line(44, 22, 47, 22, '#6a8aa8'); A.line(33, 30, 36, 33, cD); }
+    }
+    function pedRideArt(sp, f) {
+      var p = pedPalArt(sp), A = new Art(80, 112), th = f * Math.PI / 4, cx = 42, cy = 88, r = 8, hip = [30, 60], sho = [44, 42], hd = [8, 0];
+      A.tx = hd[0]; A.ty = hd[1]; if (p.hst === 'long' && !sp.helmet && p.hat !== 'beanie') A.poly([[31, 26], [38, 26], [40, 40], [36, 50], [31, 48], [29, 40]], p.hr); A.tx = 0; A.ty = 0;
+      if (sp.bag === 'back') { A.poly([[sho[0] - 14, sho[1] + 3], [sho[0] - 5, sho[1] + 1], [sho[0] - 7, sho[1] + 17], [sho[0] - 16, sho[1] + 17]], sp.bagC); A.line(sho[0] - 14, sho[1] + 9, sho[0] - 6, sho[1] + 9, shadeHex(sp.bagC, 0.25)); }
+      armArt(A, p, [[sho[0], sho[1] + 1], [52, 51], [61, 55]], true);
+      function leg(i) { var a = th + (i === 0 ? Math.PI : 0), fx = cx + r * Math.cos(a), fy = cy + r * Math.sin(a), kn = ikA(hip[0], hip[1], fx, fy, 19, 19, 1); pedLegArt(A, p, [hip, kn, [fx - 2, fy - 1]], i === 0); }
+      leg(0);
+      pedTorsoArt(A, p, hip, sho, f, sp);
+      A.tx = hd[0]; A.ty = hd[1];
+      if (sp.helmet) { var hs = p.hat; p.hat = null; pedHeadS(A, p, { eyes: 'o' }, f); p.hat = hs; helmetS(A, sp.helmet, false); }
+      else pedHeadS(A, p, { eyes: 'o' }, f);
+      A.tx = 0; A.ty = 0;
+      leg(1);
+      armArt(A, p, [[sho[0], sho[1] + 1], [53, 50], [62, 56]], false);
+      A.seam(p.sk, p.hr, p.skS); A.outline(INK);
+      return A;
+    }
+    /* Motosiklet / scooter sürücüsü (88x112 sanat = 44x56 mantıksal) */
+    function motoRiderArt(sp, kind) {
+      var p = pedPalArt(sp), A = new Art(88, 112), sc = kind === 'scooter', lean = kind === 'sport' ? 3 : sc ? 0 : 1;
+      var hip = sc ? [34, 74] : [36, 70], kn = [sc ? 52 : 54, hip[1] - 2], ft = [sc ? 54 : 48, sc ? 94 : 92], sho = [40 + lean * 2, 44];
+      armArt(A, p, [[sho[0], sho[1] + 1], [54, 58], [66, 57]], true);
+      pedLegArt(A, p, [hip, kn, ft], true);
+      pedTorsoArt(A, p, hip, sho, 0, sp);
+      A.tx = lean * 2 + 2; A.ty = 2; var hs = p.hat, hst = p.hst; p.hat = null; if (!sc) p.hst = 'short'; pedHeadS(A, p, { eyes: 'o' }, 0); p.hat = hs; p.hst = hst;
+      helmetS(A, sp.helmet || '#c93a32', !sc); A.tx = 0; A.ty = 0;
+      pedLegArt(A, p, [[hip[0] + 2, hip[1]], [kn[0] + 2, kn[1]], [ft[0] + 2, ft[1]]], false);
+      armArt(A, p, [[sho[0], sho[1] + 1], [55, 57], [67, 56]], false);
+      A.rect(64, 53, 6, 6, '#2a2a30');
+      A.seam(p.sk, p.hr, p.skS); A.outline(INK);
+      return A;
     }
