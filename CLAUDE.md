@@ -50,6 +50,12 @@ Yayındaki tek dosya kökteki `index.html`. Onu ELLE DÜZENLEME — `kaynak/` i�
 - İki bisiklet `BIKES.okan/filiz`; ikisi birden binebilir, sokakta gidip gelir (kısa awayT). Arabada baş görünür (`sideHead`).
 - Sıcakta (≥23°) havuz; sürükleyince ≥20°. Gece 22–05 arası zombi (`spawnZombie`, kırmızı göz). Derinlik: `roomAO`, `floorTop`, havuz iç duvarı, bordür.
 
+## Karakter sanatı (11_sanat.js, Aralık 2026)
+- Okan/Filiz ve yayalar `Art` sınıfıyla çizilir (80x112 sanat pikseli = 40x56 mantıksal; `A.toGrid(G)`).
+  Duruş: 3/4 önden (`frontArt`), yürürken tam yandan (`walkArt`, IK). Eski POSES `poseMap` ile dönüştürülür.
+  `artSprite(id,key,f)` → 10_figur `sprite()`; yayalar `pedArtFig(sp,i)` → 12_yaya `pedSprite` (zombi eski stil).
+  Eski çizim fonksiyonları dosyalarda duruyor (kullanılmıyor).
+
 ## Dosyalar
 - `kaynak/app.html` — HTML+CSS+saat/panel JS. Yer tutucular: `/*FONTFACES*/`, `/*SAHNE*/`.
 - `kaynak/sahne/*.js` — Sahne modülü, ada göre sırayla birleştirilir:

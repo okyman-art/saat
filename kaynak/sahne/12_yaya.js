@@ -227,10 +227,9 @@
     function pedSprite(sp, i) {
       var key = 'ped' + sp.id + '|' + i;
       if (cache[key]) return cache[key];
-      var G = new Grid(44, 56), r = sp.zombie ? zombieFigure(G, sp, i) : pedFigure(G, sp, i);
-      if (!sp.zombie) pedTex(G, sp);
-      G.shadeEdges(!sp.zombie);
-      G.outline();
+      var G = new Grid(44, 56), r;
+      if (sp.zombie) { r = zombieFigure(G, sp, i); G.shadeEdges(false); G.outline(); }
+      else { var pa = pedArtFig(sp, i); pa.A.toGrid(G); r = pa; }
       cache[key] = { c: G.toCanvas(false), f: G.toCanvas(true), hand: r.hand };
       return cache[key];
     }

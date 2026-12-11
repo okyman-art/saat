@@ -486,24 +486,9 @@
       out = out || 'sweater';
       var ck = id + '|' + key + '|' + (f || 0) + '|' + (flip ? 1 : 0) + '|' + out + (id === 'filiz' ? '|' + Math.round(bellySize() * 20) : '');
       if (cache[ck]) return cache[ck];
-      CURPAL = getPal(id, out);
-      var G;
-      if (key === 'ride') { G = new Grid(40, 56); rideFigure(G, id, f); }
-      else if (key === 'lie' || key === 'lieRead') { G = new Grid(42, 56); lieFigure(G, id, key === 'lieRead'); }
-      else if (key === 'sideHead') {
-        G = new Grid(40, 30); var ps = palOf(id);
-        hairBack(G, id, ps, 20, 13, 'S', 26); headS(G, ps, 20, 13, { eyes: 'o' }); hairFront(G, id, ps, 20, 13, 'S');
-      }
-      else if (key === 'sleepHead' || key === 'swimHead') {
-        G = new Grid(40, 30);
-        var p = palOf(id);
-        hairBack(G, id, p, 20, 13, 'F', 24);
-        headF(G, p, 20, 13, { eyes: key === 'swimHead' ? 'o' : 'c', mouth: key === 'swimHead' ? 'o' : '' });
-        hairFront(G, id, p, 20, 13, 'F');
-      } else { G = new Grid(40, 56); drawFigure(G, id, POSES[key](f || 0)); }
-      textureFig(G, id, CURPAL, out);
-      G.shadeEdges(true);
-      G.outline();
+      var A = artSprite(id, key, f || 0, out);
+      var G = new Grid(key === 'lie' || key === 'lieRead' ? 42 : 40, (key === 'sideHead' || key === 'sleepHead' || key === 'swimHead') ? 30 : 56);
+      A.toGrid(G);
       var c = G.toCanvas(flip);
       cache[ck] = c;
       return c;
