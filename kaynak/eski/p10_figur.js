@@ -1,0 +1,396 @@
+    /* ---------- Karakterler ---------- */
+    var BASEPAL = {
+      okan: { skin: '#f0be98', skinS: '#d29a74', hair: '#3a2417', hairL: '#5d3b25', hairD: '#26160d',
+        pants: '#5a8cbf', pantsS: '#44709d', pantsL: '#7aa6d3', shoe: '#28447a', shoeS: '#1a2c4f', eye: '#2a1a14', mouth: '#a9473a', blush: '#f2a088' },
+      filiz: { skin: '#f4c8a6', skinS: '#d9a27f', hair: '#6b3e22', hairL: '#93603a', hairD: '#4a2814',
+        pants: '#94b6db', pantsS: '#7195bf', pantsL: '#bad2ec', shoe: '#222228', shoeS: '#131316', eye: '#2a1a14', mouth: '#b0503f', blush: '#f2a090' }
+    };
+    var OUTFIT = {
+      okan: { sweater: { top: '#3f72b9', topS: '#2d5590', topL: '#6497db' },
+        tee: { top: '#ece6d6', topS: '#c4bca8', topL: '#ffffff', short: 1 },
+        coat: { top: '#6b4a33', topS: '#4e3423', topL: '#8a6448', coat: 1, scarf: '#b03a2e' } },
+      filiz: { sweater: { top: '#b85c6e', topS: '#8f4253', topL: '#d67b8d', shirt: '#c76a7c', shirtS: '#a5566a' },
+        tee: { top: '#6fbf9f', topS: '#4f9a7d', topL: '#93d8bc', shirt: '#7dcaab', shirtS: '#5aa88a', short: 1 },
+        coat: { top: '#2f3a56', topS: '#212a40', topL: '#46557a', shirt: '#c0392b', shirtS: '#962d22', coat: 1 } }
+    };
+    var FEM = { okan: false, filiz: true };
+    var PSKIN = [['#f0be98', '#d29a74'], ['#e0a47c', '#c08660'], ['#c98a60', '#a86e48'], ['#8d5a3b', '#70442a'], ['#f4d2b8', '#dcb498']];
+    var PHAIR = [['#2a1a10', '#4a3020', '#1a0f08'], ['#6b3e22', '#93603a', '#4a2814'], ['#c9a050', '#e8c070', '#a07830'], ['#5a5a5a', '#888888', '#333333'], ['#8a3a1a', '#b8582a', '#5a2410'], ['#151518', '#33333a', '#08080a']];
+    var PTOP = ['#c0392b', '#2e86c1', '#27ae60', '#8e44ad', '#f39c12', '#16a085', '#7f8c8d', '#d35400', '#34495e', '#e84393'];
+    var PCOAT = ['#5d4037', '#37474f', '#4e342e', '#263238', '#6d4c41', '#455a64', '#7b1f2b', '#3e4a2e', '#283593', '#4a148c'];
+    var PPANTS = [['#3b4a6b', '#2c3852'], ['#5a8cbf', '#44709d'], ['#4a4a50', '#36363c'], ['#6b5a40', '#544630'], ['#2f2f36', '#202026']];
+    var palCache = {}, CURPAL = null;
+    function shadeHex(c, f) { return mix(c, f < 0 ? '#000000' : '#ffffff', Math.abs(f)); }
+    function getPal(id, out) {
+      var key = id + '|' + out;
+      if (palCache[key]) return palCache[key];
+      var p = {}, n, o;
+      if (BASEPAL[id]) {
+        for (n in BASEPAL[id]) p[n] = BASEPAL[id][n];
+        o = OUTFIT[id][out] || OUTFIT[id].sweater;
+        for (n in o) p[n] = o[n];
+      } else {
+        var i = parseInt(id.substr(1), 10), s = PSKIN[i % PSKIN.length], h = PHAIR[(i * 3 + 1) % PHAIR.length], pa = PPANTS[(i * 7 + 2) % PPANTS.length];
+        var top = out === 'coat' ? PCOAT[i % PCOAT.length] : PTOP[(i * 3) % PTOP.length];
+        p = { skin: s[0], skinS: s[1], hair: h[0], hairL: h[1], hairD: h[2], pants: pa[0], pantsS: pa[1], pantsL: shadeHex(pa[0], 0.25),
+          shoe: '#2a2a2e', shoeS: '#18181b', eye: '#2a1a14', mouth: '#a9473a', blush: mix(s[0], '#ff8080', 0.3),
+          top: top, topS: shadeHex(top, -0.25), topL: shadeHex(top, 0.25), shirt: top, shirtS: shadeHex(top, -0.15) };
+        if (out === 'tee') p.short = 1;
+        if (out === 'coat') { p.coat = 1; if (i % 3 === 0) p.scarf = PTOP[(i + 4) % PTOP.length]; }
+        FEM[id] = i % 2 === 1;
+      }
+      palCache[key] = p;
+      return p;
+    }
+    function palOf() { return CURPAL; }
+    var NAME = { okan: 'Okan', filiz: 'Filiz' };
+
+    function limb(G, a, th, col) {
+      var oc = darken(col);
+      G.line(a[0], a[1], a[2], a[3], th + 2, oc); G.line(a[2], a[3], a[4], a[5], th + 2, oc);
+      G.line(a[0], a[1], a[2], a[3], th, col); G.line(a[2], a[3], a[4], a[5], th, col);
+    }
+    function hand(G, p, x, y) { G.rect(x - 1, y - 1, 3, 3, p.skin); G.put(x + 1, y + 1, p.skinS); }
+
+    /* Baş — önden */
+    function headF(G, p, hx, hy, s) {
+      G.rect(hx - 2, hy + 5, 4, 4, p.skinS);
+      G.ell(hx, hy, 5.7, 6.7, p.skinS);
+      G.ell(hx - 0.4, hy - 0.4, 5.3, 6.3, p.skin);
+      var e = s.eyes || 'o', sh = e === 'r' ? 1 : e === 'l' ? -1 : 0, up = e === 'u' ? -1 : 0;
+      if (e === 'c') { G.rect(hx - 4, hy + 1, 2, 1, p.eye); G.rect(hx + 2, hy + 1, 2, 1, p.eye); }
+      else {
+        G.rect(hx - 4 + sh, hy + up, 2, 2, p.eye); G.rect(hx + 2 + sh, hy + up, 2, 2, p.eye);
+        G.put(hx - 4 + sh + (sh > 0 ? 1 : 0), hy + up, '#ffffff'); G.put(hx + 2 + sh + (sh > 0 ? 1 : 0), hy + up, '#ffffff');
+      }
+      G.rect(hx - 4, hy - 2, 2, 1, p.hairD); G.rect(hx + 2, hy - 2, 2, 1, p.hairD);
+      G.put(hx - 5, hy + 2, p.blush); G.put(hx + 4, hy + 2, p.blush);
+      if (s.mouth === 'o') G.rect(hx - 1, hy + 3, 2, 2, p.mouth);
+      else G.rect(hx - 1, hy + 3, 2, 1, p.mouth);
+    }
+    /* Baş — yandan (sağa bakıyor) */
+    function headS(G, p, hx, hy, s) {
+      G.rect(hx - 2, hy + 5, 4, 4, p.skinS);
+      G.ell(hx, hy, 5.2, 6.7, p.skinS);
+      G.ell(hx + 0.3, hy - 0.4, 4.8, 6.3, p.skin);
+      G.put(hx + 5, hy + 1, p.skin); G.put(hx + 5, hy + 2, p.skinS);
+      if (s.eyes === 'c') { G.rect(hx + 2, hy + 1, 2, 1, p.eye); }
+      else { G.rect(hx + 2, hy, 1, 2, p.eye); G.put(hx + 3, hy, '#ffffff'); G.put(hx + 3, hy + 1, p.eye); }
+      G.rect(hx + 2, hy - 2, 2, 1, p.hairD);
+      G.put(hx + 1, hy + 2, p.blush);
+      if (s.mouth === 'o') G.rect(hx + 3, hy + 3, 1, 2, p.mouth); else G.put(hx + 3, hy + 3, p.mouth);
+    }
+
+    /* Saçlar */
+    function hairBack(G, id, p, hx, hy, view, maxY) {
+      if (!FEM[id]) return;
+      var bottom = Math.min(hy + 22, maxY || 99);
+      for (var y = hy - 5; y <= bottom; y++) {
+        var w = 7.6 + Math.sin((y - hy) * 0.7) * 0.8 - (y > hy + 17 ? (y - hy - 17) * 1.1 : 0);
+        if (view === 'F') G.rect(Math.round(hx - w), y, Math.round(2 * w), 1, p.hairD);
+        else G.rect(Math.round(hx - 7 - Math.sin((y - hy) * 0.7) * 0.8), y, Math.round(w), 1, p.hairD);
+      }
+    }
+    function hairFront(G, id, p, hx, hy, view) {
+      var y;
+      if (!FEM[id]) {
+        if (view === 'F') {
+          G.ell(hx, hy - 3, 6.9, 4.9, p.hair, hy - 3);
+          var fr = [-6, -5, -3, -2, 0, 1, 3, 4, 5];
+          for (var i = 0; i < fr.length; i++) G.put(hx + fr[i], hy - 2, p.hair);
+          G.rect(hx - 6, hy - 3, 1, 4, p.hair); G.rect(hx + 5, hy - 3, 1, 4, p.hair);
+          G.put(hx - 4, hy - 9, p.hair); G.put(hx - 1, hy - 9, p.hair); G.put(hx + 2, hy - 9, p.hair); G.put(hx - 2, hy - 10, p.hair); G.put(hx + 3, hy - 10, p.hair);
+          G.put(hx - 7, hy - 5, p.hair); G.put(hx + 6, hy - 6, p.hair);
+          G.rect(hx - 3, hy - 7, 3, 1, p.hairL); G.put(hx + 1, hy - 6, p.hairL); G.put(hx - 5, hy - 5, p.hairL); G.put(hx + 3, hy - 8, p.hairL);
+        } else {
+          G.ell(hx - 0.5, hy - 3, 6.4, 5, p.hair, hy - 3);
+          G.rect(hx - 6, hy - 3, 4, 5, p.hair); G.rect(hx - 5, hy + 2, 2, 1, p.hair);
+          G.put(hx + 3, hy - 2, p.hair); G.put(hx + 4, hy - 2, p.hair); G.put(hx + 5, hy - 3, p.hair); G.put(hx + 1, hy - 2, p.hair);
+          G.put(hx - 3, hy - 9, p.hair); G.put(hx, hy - 9, p.hair); G.put(hx + 3, hy - 8, p.hair); G.put(hx - 1, hy - 10, p.hair);
+          G.put(hx - 7, hy - 4, p.hair); G.put(hx - 7, hy - 1, p.hair);
+          G.rect(hx - 3, hy - 7, 3, 1, p.hairL); G.put(hx + 1, hy - 6, p.hairL); G.put(hx - 5, hy - 4, p.hairL);
+          G.rect(hx - 2, hy, 2, 2, p.skinS);
+        }
+      } else {
+        if (view === 'F') {
+          G.ell(hx, hy - 3, 7.1, 4.9, p.hair, hy - 3);
+          G.rect(hx - 5, hy - 2, 3, 1, p.hair); G.rect(hx + 2, hy - 2, 3, 1, p.hair);
+          G.put(hx - 5, hy - 1, p.hair); G.put(hx + 4, hy - 1, p.hair);
+          for (y = hy - 3; y <= hy + 15; y++) {
+            var s = Math.round(Math.sin(y * 0.6) * 0.7);
+            G.rect(hx - 8 + s, y, 3, 1, p.hair); G.rect(hx + 5 - s, y, 3, 1, p.hair);
+            if ((y - hy) % 4 === 0) { G.put(hx - 7 + s, y, p.hairL); G.put(hx + 6 - s, y, p.hairL); }
+          }
+          G.put(hx - 1, hy - 7, p.hairD); G.put(hx - 1, hy - 6, p.hairD);
+          G.rect(hx - 4, hy - 6, 2, 1, p.hairL); G.rect(hx + 2, hy - 6, 2, 1, p.hairL);
+        } else {
+          G.ell(hx - 0.5, hy - 3, 6.6, 5, p.hair, hy - 3);
+          G.rect(hx - 6, hy - 3, 5, 9, p.hair);
+          G.rect(hx + 2, hy - 2, 3, 1, p.hair); G.put(hx + 4, hy - 1, p.hair);
+          for (y = hy + 3; y <= hy + 14; y++) G.rect(hx - 4 + Math.round(Math.sin(y * 0.6) * 0.7), y, 3, 1, p.hair);
+          G.rect(hx - 3, hy - 7, 3, 1, p.hairL); G.put(hx - 4, hy - 1, p.hairL); G.put(hx - 3, hy + 6, p.hairL);
+        }
+      }
+    }
+
+    /* Gövde */
+    function torsoF(G, id, p, sy, hip) {
+      G.rect(14, sy, 12, 1, p.top);
+      G.rect(13, sy + 1, 14, hip - sy, p.top);
+      G.rect(24, sy + 2, 2, hip - sy - 1, p.topS);
+      G.rect(14, sy + 2, 1, hip - sy - 4, p.topL);
+      if (!FEM[id]) {
+        G.rect(18, sy, 4, 1, p.skinS);
+        G.rect(17, sy + 1, 6, 1, p.topS);
+        G.rect(13, hip - 1, 14, 2, p.topS);
+      } else {
+        G.rect(17, sy, 6, hip - sy + 1, p.shirt);
+        G.rect(21, sy + 1, 2, hip - sy, p.shirtS);
+        G.rect(18, sy, 4, 1, p.skinS);
+        G.rect(16, sy + 1, 1, hip - sy - 1, p.topS); G.rect(23, sy + 1, 1, hip - sy - 1, p.topS);
+        G.rect(13, hip + 1, 4, 1, p.top); G.rect(23, hip + 1, 4, 1, p.top);
+      }
+      if (p.coat) {
+        G.rect(13, hip, 14, 6, p.top); G.rect(24, hip, 2, 6, p.topS); G.rect(13, hip + 5, 14, 1, p.topS);
+        G.rect(19, sy + 3, 2, hip - sy + 2, p.topS); G.put(17, sy + 6, '#d9c08a'); G.put(17, sy + 11, '#d9c08a');
+        if (p.scarf) { G.rect(15, sy, 10, 2, p.scarf); G.rect(21, sy + 2, 2, 4, p.scarf); }
+      }
+    }
+    function torsoS(G, id, p, sy, hip, lean) {
+      if (lean) {
+        G.line(lean[0], lean[1], lean[2], lean[3], 6, p.top);
+        if (FEM[id]) G.line(lean[0] + 3, lean[1] - 1, lean[2] + 3, lean[3], 2, p.shirt);
+        return;
+      }
+      G.rect(16, sy, 8, hip - sy + 2, p.top);
+      G.rect(16, sy, 2, hip - sy + 2, p.topS);
+      if (FEM[id]) { G.rect(22, sy, 2, hip - sy - 1, p.shirt); G.rect(15, hip, 9, 2, p.top); }
+      else G.rect(16, hip, 8, 2, p.topS);
+      if (p.coat) { G.rect(15, hip, 10, 6, p.top); G.rect(15, hip, 2, 6, p.topS); G.rect(15, hip + 5, 10, 1, p.topS); if (p.scarf) G.rect(17, sy, 8, 2, p.scarf); }
+    }
+    function legF(G, id, p, a) {
+      limb(G, a, 5, p.pants);
+      var fx = a[4], fy = a[5];
+      if (FEM[id]) { G.rect(fx - 3, fy - 4, 7, 4, p.pants); G.rect(fx - 3, fy - 1, 7, 1, p.pantsL); G.put(fx + 2, fy - 4, p.pantsS); }
+      else G.rect(fx - 1, a[3] - 1, 2, 2, p.pantsL);
+      G.rect(fx - 2, fy, 5, 2, p.shoe); G.rect(fx - 2, fy + 1, 5, 1, p.shoeS);
+    }
+    function legS(G, id, p, a, back) {
+      var col = back ? p.pantsS : p.pants;
+      limb(G, a, 4, col);
+      var fx = a[4], fy = a[5];
+      if (FEM[id] && a[5] - a[3] > 4) { G.rect(fx - 2, fy - 3, 6, 3, col); G.rect(fx - 2, fy - 1, 6, 1, back ? p.pants : p.pantsL); }
+      G.rect(fx - 1, fy, 5, 2, back ? p.shoeS : p.shoe); G.rect(fx - 1, fy + 1, 5, 1, p.shoeS);
+    }
+    function armF(G, p, a) {
+      if (p.short) { limb(G, a, 3, p.skin); limb(G, [a[0], a[1], a[2], a[3], a[2], a[3]], 3, p.top); }
+      else limb(G, a, 3, p.top);
+      hand(G, p, a[4], a[5]);
+    }
+    function armS(G, p, a, back) {
+      if (p.short) { limb(G, a, 3, back ? p.skinS : p.skin); limb(G, [a[0], a[1], (a[0] + a[2]) / 2, (a[1] + a[3]) / 2, a[2], a[3]], 3, back ? p.topS : p.top); }
+      else limb(G, a, 3, back ? p.topS : p.top);
+      hand(G, p, a[4], a[5]);
+    }
+
+    /* Eşyalar */
+    function mug(G, x, y, steam) {
+      G.rect(x, y, 3, 3, '#f4f4f4'); G.rect(x, y + 2, 3, 1, '#d4d4d4'); G.put(x + 3, y + 1, '#d4d4d4');
+      if (steam === 1) { G.put(x + 1, y - 2, '#eeeeee'); G.put(x, y - 4, '#eeeeee'); }
+      if (steam === 2) { G.put(x + 2, y - 2, '#eeeeee'); G.put(x + 1, y - 4, '#eeeeee'); }
+    }
+    function book(G, x, y, turn) {
+      G.rect(x, y, 10, 6, '#a8432f');
+      G.rect(x + 1, y, 4, 5, '#f6efdc'); G.rect(x + 5, y, 4, 5, '#ece2c8');
+      G.rect(x + 2, y + 1, 2, 1, '#b9ae95'); G.rect(x + 2, y + 3, 2, 1, '#b9ae95'); G.rect(x + 6, y + 2, 2, 1, '#b9ae95');
+      if (turn) G.rect(x + 4, y - 2, 3, 4, '#fbf6e9');
+    }
+    function phones(G, hx, hy) {
+      G.rect(hx - 6, hy - 8, 12, 1, '#2a2a2a'); G.put(hx - 7, hy - 7, '#2a2a2a'); G.put(hx + 6, hy - 7, '#2a2a2a');
+      G.rect(hx - 8, hy - 6, 1, 5, '#2a2a2a'); G.rect(hx + 7, hy - 6, 1, 5, '#2a2a2a');
+      G.rect(hx - 9, hy - 1, 3, 4, '#d9484f'); G.rect(hx + 6, hy - 1, 3, 4, '#d9484f');
+    }
+    function can(G, x, y, tilt, f) {
+      G.rect(x, y, 6, 5, '#4fa37a'); G.rect(x, y + 4, 6, 1, '#3b7d5c');
+      G.rect(x + 1, y - 2, 4, 1, '#2f6b4c'); G.put(x + 1, y - 1, '#2f6b4c'); G.put(x + 4, y - 1, '#2f6b4c');
+      if (tilt) {
+        G.line(x + 6, y + 2, x + 9, y + 5, 1, '#3b7d5c');
+        var d = [[10, 7], [11, 10], [10, 13], [11, 16]];
+        for (var i = 0; i < d.length; i++) if ((i + f) % 2 === 0) G.put(x + d[i][0], y + d[i][1], '#7ec8ff');
+      } else G.line(x + 6, y + 2, x + 9, y - 1, 1, '#3b7d5c');
+    }
+
+    /* ---------- Duruşlar ---------- */
+    function cp(o) { var r = {}; for (var n in o) r[n] = o[n]; return r; }
+    var FST = { view: 'F', hx: 20, hy: 13, sy: 21, hip: 37,
+      armL: [13, 23, 12, 29, 12, 34], armR: [26, 23, 27, 29, 27, 34],
+      legL: [17, 38, 17, 45, 17, 51], legR: [22, 38, 22, 45, 22, 51] };
+    var FSIT = { view: 'F', hx: 20, hy: 20, sy: 28, hip: 44, sit: true,
+      armL: [13, 30, 13, 36, 16, 42], armR: [26, 30, 26, 36, 23, 42],
+      legL: [17, 44, 17, 47, 17, 51], legR: [22, 44, 22, 47, 22, 51] };
+    var SST = { view: 'S', hx: 20, hy: 13, sy: 21, hip: 37,
+      armB: [19, 23, 19, 29, 20, 34], armF: [19, 23, 19, 29, 20, 34],
+      legB: [18, 38, 18, 45, 18, 51], legF: [20, 38, 20, 45, 20, 51] };
+    var SSIT = { view: 'S', hx: 20, hy: 19, sy: 27, hip: 43, sit: true,
+      armB: [19, 29, 21, 35, 25, 37], armF: [19, 29, 21, 35, 25, 37],
+      legB: [18, 43, 25, 43, 25, 51], legF: [20, 43, 27, 43, 27, 51] };
+    function with_(base, o) { var r = cp(base); for (var n in o) r[n] = o[n]; return r; }
+
+    var POSES = {
+      stand: function () { return FST; },
+      blink: function () { return with_(FST, { eyes: 'c' }); },
+      wave1: function () { return with_(FST, { armR: [26, 23, 29, 18, 29, 12], mouth: 'o' }); },
+      wave2: function () { return with_(FST, { armR: [26, 23, 30, 18, 31, 13], mouth: 'o' }); },
+      up: function () { return with_(FST, { armL: [13, 23, 12, 16, 14, 10], armR: [26, 23, 27, 16, 25, 10], eyes: 'c' }); },
+      yawn: function () { return with_(FST, { armL: [13, 23, 12, 16, 14, 10], armR: [26, 23, 27, 16, 25, 10], eyes: 'c', mouth: 'o' }); },
+      jackA: function () { return with_(FST, { armL: [13, 23, 9, 18, 8, 12], armR: [26, 23, 30, 18, 31, 12], legL: [17, 38, 15, 45, 13, 51], legR: [22, 38, 24, 45, 26, 51], dy: -2 }); },
+      tree: function () { return with_(FST, { armL: [13, 23, 15, 16, 18, 10], armR: [26, 23, 24, 16, 21, 10], legR: [22, 38, 27, 42, 21, 45], eyes: 'c' }); },
+      mug: function (f) { return with_(FST, { armR: [26, 23, 27, 29, 23, 30], prop: ['mug', 22, 28, f % 3], eyes: 'o' }); },
+      mugL: function (f) { return with_(FST, { armR: [26, 23, 27, 29, 23, 30], prop: ['mug', 22, 28, f % 3], eyes: 'l' }); },
+      sip: function () { return with_(FST, { armR: [26, 23, 27, 25, 22, 18], prop: ['mug', 21, 16, 0], eyes: 'c' }); },
+      sstand: function () { return SST; },
+      walk0: function () { return with_(SST, { legF: [20, 38, 23, 44, 25, 51], legB: [18, 38, 16, 45, 14, 51], armF: [19, 23, 17, 29, 15, 33], armB: [19, 23, 21, 29, 23, 33] }); },
+      walk1: function () { return with_(SST, { legF: [20, 38, 21, 45, 20, 51], legB: [18, 38, 19, 44, 18, 49], dy: -1 }); },
+      walk2: function () { return with_(SST, { legF: [20, 38, 17, 45, 15, 51], legB: [18, 38, 21, 44, 23, 51], armF: [19, 23, 21, 29, 23, 33], armB: [19, 23, 17, 29, 15, 33] }); },
+      walk3: function () { return with_(SST, { legF: [20, 38, 21, 44, 20, 49], legB: [18, 38, 19, 45, 18, 51], dy: -1 }); },
+      water0: function () { return with_(SST, { armF: [19, 23, 22, 28, 25, 30], prop: ['can', 25, 29, 0, 0] }); },
+      water1: function (f) { return with_(SST, { armF: [19, 23, 22, 28, 25, 31], prop: ['can', 25, 30, 1, f] }); },
+      sitRest: function () { return FSIT; },
+      sitBlink: function () { return with_(FSIT, { eyes: 'c' }); },
+      read0: function () { return with_(FSIT, { armL: [13, 30, 14, 37, 16, 37], armR: [26, 30, 25, 37, 23, 37], prop: ['book', 15, 33, 0], eyes: 'c' }); },
+      read1: function () { return with_(FSIT, { armL: [13, 30, 14, 37, 16, 37], armR: [26, 30, 25, 37, 23, 37], prop: ['book', 15, 33, 1], eyes: 'c' }); },
+      tv: function () { return with_(FSIT, { eyes: 'r' }); },
+      tvLaugh: function () { return with_(FSIT, { eyes: 'c', mouth: 'o', dy: -1 }); },
+      sitMug: function (f) { return with_(FSIT, { armR: [26, 30, 26, 36, 23, 37], prop: ['mug', 22, 35, f % 3], eyes: 'r' }); },
+      sitSip: function () { return with_(FSIT, { armR: [26, 30, 26, 32, 22, 25], prop: ['mug', 21, 23, 0], eyes: 'c' }); },
+      music0: function () { return with_(FSIT, { eyes: 'c', phones: true }); },
+      music1: function () { return with_(FSIT, { eyes: 'c', phones: true, dy: 1, mouth: 'o' }); },
+      ssit: function () { return SSIT; },
+      type0: function () { return with_(SSIT, { armB: [19, 29, 22, 35, 27, 35], armF: [19, 29, 23, 35, 28, 33] }); },
+      type1: function () { return with_(SSIT, { armB: [19, 29, 22, 35, 27, 33], armF: [19, 29, 23, 35, 28, 35] }); },
+      eat0: function () { return with_(SSIT, { armB: [19, 29, 22, 35, 27, 35], armF: [19, 29, 23, 35, 28, 35] }); },
+      eat1: function () { return with_(SSIT, { armB: [19, 29, 22, 35, 27, 35], armF: [19, 29, 24, 32, 23, 23], mouth: 'o' }); },
+      crouch0: function () { return { view: 'S', hx: 22, hy: 23, sy: 0, hip: 41, lean: [19, 41, 21, 30], sit: true, armB: [21, 31, 23, 38, 25, 45], armF: [21, 31, 25, 38, 27, 46], legB: [18, 42, 22, 50, 15, 51], legF: [20, 42, 26, 44, 25, 51] }; },
+      crouch1: function () { return { view: 'S', hx: 22, hy: 23, sy: 0, hip: 41, lean: [19, 41, 21, 30], sit: true, armB: [21, 31, 23, 38, 25, 45], armF: [21, 31, 25, 39, 28, 48], legB: [18, 42, 22, 50, 15, 51], legF: [20, 42, 26, 44, 25, 51] }; },
+      dig0: function () { return with_(SST, { armF: [19, 23, 23, 28, 26, 31], armB: [19, 23, 22, 29, 24, 33], prop: ['shovel', 25, 27, 32, 51] }); },
+      dig1: function () { return with_(SST, { dy: 1, armF: [19, 24, 24, 30, 27, 35], armB: [19, 24, 22, 31, 25, 37], prop: ['shovel', 26, 30, 34, 52] }); },
+      curl0: function () { return with_(FST, { armL: [13, 23, 12, 29, 13, 34], armR: [26, 23, 29, 27, 26, 21], prop: ['db', 13, 34, 26, 21], mouth: 'o' }); },
+      curl1: function () { return with_(FST, { armL: [13, 23, 10, 27, 14, 21], armR: [26, 23, 27, 29, 27, 34], prop: ['db', 14, 21, 27, 34] }); },
+      hug: function () { return with_(SST, { armF: [19, 23, 24, 26, 29, 24], armB: [19, 23, 23, 27, 28, 26], eyes: 'c', mouth: 'o' }); },
+      lookUp: function () { return with_(FST, { eyes: 'u' }); },
+      point: function () { return with_(FST, { eyes: 'u', armR: [26, 23, 29, 17, 31, 10], mouth: 'o' }); },
+      paint0: function () { return with_(SST, { armB: [19, 23, 21, 29, 24, 30], armF: [19, 23, 24, 23, 28, 19], prop: ['paint', 28, 19] }); },
+      paint1: function () { return with_(SST, { armB: [19, 23, 21, 29, 24, 30], armF: [19, 23, 24, 25, 28, 24], prop: ['paint', 28, 24] }); },
+      stir0: function () { return with_(FST, { armR: [26, 23, 26, 29, 22, 31], eyes: 'o' }); },
+      stir1: function () { return with_(FST, { armR: [26, 23, 27, 29, 25, 32], eyes: 'o' }); },
+      scope: function () { return with_(SST, { armF: [19, 23, 23, 27, 27, 25], armB: [19, 23, 22, 28, 26, 27], eyes: 'c' }); },
+      recline: function () { return { view: 'S', hx: 12, hy: 27, sy: 0, hip: 0, lean: [19, 43, 14, 34], sit: true,
+        armB: [15, 35, 18, 40, 22, 43], armF: [15, 35, 18, 41, 23, 43],
+        legB: [19, 44, 27, 45, 35, 45], legF: [20, 44, 28, 44, 36, 43], eyes: 'c' }; },
+      reclineOpen: function () { return { view: 'S', hx: 12, hy: 27, sy: 0, hip: 0, lean: [19, 43, 14, 34], sit: true,
+        armB: [15, 35, 18, 40, 22, 43], armF: [15, 35, 18, 41, 23, 43],
+        legB: [19, 44, 27, 45, 35, 45], legF: [20, 44, 28, 44, 36, 43], eyes: 'o' }; }
+    };
+
+    function drawFigure(G, id, s) {
+      var p = palOf(id), dy = s.dy || 0;
+      var hy = s.hy + dy, sy = s.sy + dy, hip = s.hip + dy;
+      function sh(a) { return [a[0], a[1] + dy, a[2], a[3] + dy, a[4], a[5] + (s.sit ? 0 : dy)]; }
+      var hx = s.hx;
+      if (s.view === 'F') {
+        hairBack(G, id, p, hx, hy, 'F', hip - 2);
+        G.rect(15, hip - 1, 10, 3, p.pants);
+        legF(G, id, p, sh(s.legL)); legF(G, id, p, sh(s.legR));
+        torsoF(G, id, p, sy, hip);
+        armF(G, p, sh(s.armL)); armF(G, p, sh(s.armR));
+        headF(G, p, hx, hy, s);
+        hairFront(G, id, p, hx, hy, 'F');
+        if (s.phones) phones(G, hx, hy);
+      } else {
+        hairBack(G, id, p, hx, hy, 'S', hip - 2);
+        armS(G, p, sh(s.armB), true);
+        legS(G, id, p, sh(s.legB), true);
+        legS(G, id, p, sh(s.legF), false);
+        torsoS(G, id, p, sy, hip, s.lean);
+        headS(G, p, hx, hy, s);
+        hairFront(G, id, p, hx, hy, 'S');
+        if (s.armF) armS(G, p, sh(s.armF), false);
+      }
+      if (s.prop) {
+        var q = s.prop;
+        if (q[0] === 'mug') mug(G, q[1], q[2] + dy, q[3]);
+        if (q[0] === 'book') book(G, q[1], q[2] + dy, q[3]);
+        if (q[0] === 'can') can(G, q[1], q[2] + dy, q[3], q[4]);
+        if (q[0] === 'db') {
+          var hs = [[q[1], q[2]], [q[3], q[4]]];
+          for (var di = 0; di < 2; di++) { var dx = hs[di][0], dyy = hs[di][1]; G.rect(dx - 3, dyy - 1, 7, 2, '#55555c'); G.rect(dx - 4, dyy - 2, 2, 4, '#26262b'); G.rect(dx + 3, dyy - 2, 2, 4, '#26262b'); }
+        }
+        if (q[0] === 'shovel') { G.line(q[1], q[2], q[3], q[4] - 2, 1, '#8a6a3a'); G.rect(q[3] - 1, q[4] - 3, 3, 4, '#9aa0a6'); G.put(q[3], q[4] - 3, '#c9cdd2'); }
+        if (q[0] === 'paint') {
+          G.ell(23, 31, 3.2, 2.2, '#e9d7b0'); G.put(22, 30, '#e2483a'); G.put(24, 30, '#3d6fb8'); G.put(23, 32, '#f0c05a'); G.put(25, 31, '#5aa05a');
+          G.line(q[1], q[2], q[1] + 2, q[2] - 4, 1, '#8a5530'); G.put(q[1] + 2, q[2] - 5, '#e2483a');
+        }
+      }
+    }
+
+    /* Bisiklet sürüş duruşu — pedal açısına göre bacaklar */
+    function ikKnee(hx, hy, fx, fy, L1, L2) {
+      var dx = fx - hx, dy = fy - hy, d = Math.sqrt(dx * dx + dy * dy);
+      if (d > L1 + L2 - 0.1) d = L1 + L2 - 0.1;
+      var a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+      var bx = hx + a * dx / d, by = hy + a * dy / d, px = -dy / d, py = dx / d;
+      if (px < 0) { px = -px; py = -py; }
+      return [Math.round(bx + h * px), Math.round(by + h * py)];
+    }
+    function rideFigure(G, id, f) {
+      var p = palOf(id), th = f * Math.PI / 4, cx = 21, cy = 44, r = 4, hip = [15, 30];
+      var hx = 27, hy = 14;
+      hairBack(G, id, p, hx, hy, 'S', 27);
+      armS(G, p, [22, 22, 26, 25, 31, 28], true);
+      function leg(i) {
+        var a = th + (i === 0 ? Math.PI : 0);
+        var fx = Math.round(cx + r * Math.cos(a)), fy = Math.round(cy + r * Math.sin(a)), kn = ikKnee(hip[0], hip[1], fx, fy, 9, 10);
+        var back = i === 0, col = back ? p.pantsS : p.pants;
+        limb(G, [hip[0], hip[1], kn[0], kn[1], fx, fy - 1], 3, col);
+        G.rect(fx - 1, fy - 1, 4, 2, back ? p.shoeS : p.shoe);
+      }
+      leg(0);
+      torsoS(G, id, p, 0, 0, [17, 29, 22, 23]);
+      headS(G, p, hx, hy, { eyes: 'o' });
+      hairFront(G, id, p, hx, hy, 'S');
+      leg(1);
+      armS(G, p, [22, 23, 27, 26, 31, 28], false);
+    }
+    function lieFigure(G, id, withBook) {
+      var p = palOf(id);
+      limb(G, [24, 46, 31, 46, 38, 45], 4, p.pantsS);
+      limb(G, [24, 44, 31, 44, 38, 43], 4, p.pants);
+      G.rect(38, 38, 2, 6, p.shoe); G.rect(39, 38, 1, 6, p.shoeS);
+      G.rect(11, 40, 15, 7, p.top); G.rect(11, 46, 15, 1, p.topS);
+      if (FEM[id]) G.rect(11, 40, 15, 2, p.shirt);
+      if (FEM[id]) { G.rect(0, 35, 6, 12, p.hairD); }
+      headF(G, p, 6, 41, { eyes: 'c' });
+      hairFront(G, id, p, 6, 41, 'F');
+      if (withBook) { limb(G, [14, 41, 15, 37, 17, 35], 3, p.top); hand(G, p, 17, 35); book(G, 13, 31, 0); }
+      else { limb(G, [14, 41, 18, 43, 22, 42], 3, p.top); hand(G, p, 22, 42); }
+    }
+    function sprite(id, key, f, flip, out) {
+      out = out || 'sweater';
+      var ck = id + '|' + key + '|' + (f || 0) + '|' + (flip ? 1 : 0) + '|' + out;
+      if (cache[ck]) return cache[ck];
+      CURPAL = getPal(id, out);
+      var G;
+      if (key === 'ride') { G = new Grid(40, 56); rideFigure(G, id, f); }
+      else if (key === 'lie' || key === 'lieRead') { G = new Grid(42, 56); lieFigure(G, id, key === 'lieRead'); }
+      else if (key === 'sleepHead' || key === 'swimHead') {
+        G = new Grid(40, 30);
+        var p = palOf(id);
+        hairBack(G, id, p, 20, 13, 'F', 24);
+        headF(G, p, 20, 13, { eyes: key === 'swimHead' ? 'o' : 'c', mouth: key === 'swimHead' ? 'o' : '' });
+        hairFront(G, id, p, 20, 13, 'F');
+      } else { G = new Grid(40, 56); drawFigure(G, id, POSES[key](f || 0)); }
+      G.outline();
+      var c = G.toCanvas(flip);
+      cache[ck] = c;
+      return c;
+    }

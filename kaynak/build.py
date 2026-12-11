@@ -1,4 +1,4 @@
-"""kaynak/app.html + fontlar + görseller -> ../index.html (her şey tek dosyaya gömülür).
+"""kaynak/app.html + kaynak/sahne/*.js + fontlar -> ../index.html (her şey tek dosyaya gömülür).
 Çalıştırma: python3 kaynak/build.py   (depo kök klasöründen ya da kaynak/ içinden)"""
 import base64, json, pathlib, re, sys
 
@@ -34,18 +34,15 @@ rules = [
     face('DSEG7', 'DSEG7Classic-Bold.woff2'),
 ]
 html = SRC.read_text(encoding='utf-8')
-assert '/*FONTFACES*/' in html and '/*ASSETS*/' in html
+assert '/*FONTFACES*/' in html and '/*SAHNE*/' in html
 html = html.replace('/*FONTFACES*/', '\n'.join(rules))
-assets = ("  var ASSETS = { bg: '" + durl('bg.jpg', 'image/jpeg') + "', mask: '" + durl('mask.png', 'image/png') +
-          "', atlas: '" + durl('atlas.png', 'image/png') + "', atlas2: '" + durl('atlas2.png', 'image/png') +
-          "', filler: '" + durl('filler_q.png', 'image/png') + "' };\n"
-          "  var ATLAS2 = " + json.dumps(json.load(open(K / 'atlas2.json'))) + ";\n"
-          "  var ATLAS = " + json.dumps(json.load(open(K / 'atlas.json'))) + ";")
-html = html.replace('/*ASSETS*/', assets)
+# Sahne: kaynak/sahne/*.js sırayla birleştirilir (hepsi koddan çizim, görsel yok)
+parts = sorted((K / 'sahne').glob('*.js'))
+html = html.replace('/*SAHNE*/', '\n'.join(p.read_text(encoding='utf-8') for p in parts))
 
 # Karakter çizimlerindeki satır uzunluklarını denetle
 bad = []
-for m in re.finditer(r"'([.a-zA-Z ]{8,})'", SRC.read_text(encoding='utf-8')):
+for m in re.finditer(r"'([.a-zA-Z ]{8,})'", html):
     g = m.group(1).split(' ')
     if len(g) == 4 and all(1 <= len(x) <= 4 for x in g) and '.' in m.group(1) and not all(len(x) == 4 for x in g):
         bad.append(m.group(1))

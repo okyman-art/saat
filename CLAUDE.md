@@ -38,27 +38,26 @@ Yayındaki tek dosya kökteki `index.html`. Onu ELLE DÜZENLEME — `kaynak/` i�
     class YOK. Derlemeden sonra acorn ile `ecmaVersion:5` kontrolü yap.
 
 ## Dosyalar
-- `kaynak/app.html` — tüm kaynak (HTML+CSS+JS). İçinde `/*FONTFACES*/` ve `/*ASSETS*/` yer tutucuları var.
-- `kaynak/build.py` — `python3 kaynak/build.py` → kökte `index.html` üretir (fontları + kalan görselleri base64 gömer).
-- `kaynak/referans/` — stil örnekleri (yalnız bakmak için, derlemeye girmez).
-- Eski görseller ve betikler (`bg_day.png`, `atlas*.png/json`, `filler_q.png`, `arkaplan_yama.py`,
-  `atlas2_uret.py`) yalnız başvuru içindir.
+- `kaynak/app.html` — HTML+CSS+saat/panel JS. Yer tutucular: `/*FONTFACES*/`, `/*SAHNE*/`.
+- `kaynak/sahne/*.js` — Sahne modülü, ada göre sırayla birleştirilir:
+  00_temel (tuval, palet PAL, Grid, zaman/hava), 10_figur (Okan/Filiz), 12_yaya (yayalar, köpekler),
+  20_ev (orman, ev, garaj, sera, havuz, durak — STATIC önbellek), 25_esya (taşınabilir eşyalar, localStorage `saatEsya`),
+  30_arac (araçlar, bisiklet, motor), 40_hayvan (Tarçın, kuşlar), 50_program (günlük program, aktiviteler),
+  60_sokak (trafik, otobüs durağı, sokak hayvanı, bizim araba/bisiklet), 70_cizim (çizim döngüsü, ışık, gökyüzü, balonlar),
+  80_dokun (dokunma, sürükle-bırak, sohbet, API).
+- `kaynak/build.py` — `python3 kaynak/build.py` → kök `index.html` (~380 KB; görsel yok).
+- `kaynak/eski/` — eski sahne kodu (yalnız başvuru). `kaynak/referans/` — stil örnekleri.
 
-## Mimari (app.html içindeki `Scene` modülü)
-- Canvas. Ölçek: `k = floor(min(W*dpr/512, H*dpr/340))`, mantıksal LW x LH. Sahne 512x397 mantıksal piksel,
-  alta hizalı: `X(v)=ox+v`, `Y(v)=oy+v`.
-- Kat zeminleri (sahne y): zemin 306, üst kat 249, çatı katı 165, balkon 241, ön bahçe yürüyüş çizgisi 347
-  (x<112 için 324, `yardY`). Kaldırım yürüyüşü y=357, şeritler: uzak 376 (sola gider), yakın 394 (sağa gider).
-- Merdivenler `ST`: zemin 388 ↔ üst 352, üst 140 ↔ çatı 196, zemin 214 ↔ bahçe 200, üst 134 ↔ balkon 122.
-  (Ev yeniden çizildikçe bu sayılar değişebilir; değişirse burayı güncelle.)
-- Okan/Filiz koddan çizilir (`Grid`, `POSES`, `drawFigure`, `sprite(id,key,f,flip,out)`); kıyafet `outfitOf`:
-  içeride ≥21° tişört, altı kazak; dışarıda <15° palto. Hava Open-Meteo'dan (`Scene.setWeather(code, temp)`).
-- Program: `SCHED` (hafta içi/sonu blokları), `POOL` (boş zaman aktiviteleri, koşullu), `RES` (kaynak kilidi),
-  `spotFor` (aktivite yeri [kat,x,yön]), görevler `giveTask` (şömine yakma, sokak hayvanı besleme, sarılma).
-- Gece/yağmur: `shade()` dış mekâna karartma, iç odalar (`INT` çokgenleri) ayrı aydınlatılır.
-- Sokak: `streetSpawn/streetStep/drawStreetItem`; en fazla 2 araç, 3 yaya, aynı tipten ikincisi yok.
-- Diğer: Tarçın (ev kedisi), kuşlar, uçak, baca dumanı, çöp kutusu, sürükle-bırak (uzun bas → bırak;
-  diğerinin üstüne bırakınca sarılma + kalpler), baloncuk konuşmalar.
+## Mimari
+- Sahne mantıksal çözünürlükte `fb` tuvaline çizilir, tek drawImage ile k kat büyütülür; balonlar sonra tam çözünürlükte.
+  `k = floor(min(W*dpr/512, H*dpr/340))`. Sahne 512x397, alta hizalı: `X(v)=ox+v`, `Y(v)=oy+v`.
+- Sabit dünya (orman+ev+bahçe+yol) `STATIC` önbelleği; mevsim/kar/ekran boyutu değişince yeniden çizilir.
+- Gece: `shade()` dış mekânı source-atop ile karartır, iç odalar (`intPolys`) ayrı aydınlatılır, gökyüzü en son destination-over.
+- Kat zeminleri: zemin 306, üst 232, çatı 160, balkon 232 (x 74–120), bahçe 347, kaldırım 357, şeritler 378 (sola) / 395 (sağa).
+- Merdivenler `ST`: zemin 388↔üst 354, üst 140↔çatı 190, zemin 216↔bahçe 216 (ön kapı), üst 130↔balkon 112.
+- Ev x 120–404, garaj 404–508 (araba ortası 456), sera 4–70, hamak balkon direkleri arasında, havuz 276–372,
+  durak tabelası x 150 (bank 158–182), otobüs x=224'te durur.
+- Aktivite yerleri eşyalara bağlı (`atProp`); eşya taşınınca karakterler onu yeni yerinde kullanır.
 
 ## Test
 - Playwright (hazır kurulu Chromium), viewport 1024x768, deviceScaleFactor 2. `index.html?t=HH:MM` saati sabitler.
@@ -75,4 +74,4 @@ Yayındaki tek dosya kökteki `index.html`. Onu ELLE DÜZENLEME — `kaynak/` i�
 
 ## Bilinen küçük sorunlar
 - Egzersiz bisikleti binicisi biraz önde duruyor; şömine başındaki oturma pozu ayakta gibi.
-- Dosya ~1.2 MB; iPad'de ilk açılış birkaç saniye sürebilir (koddan çizimle küçülecek).
+- iPad'de gerçek cihazda performans henüz denenmedi.
