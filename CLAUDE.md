@@ -38,7 +38,12 @@ Yayındaki tek dosya kökteki `index.html`. Onu ELLE DÜZENLEME — `kaynak/` i�
     class YOK. Derlemeden sonra acorn ile `ecmaVersion:5` kontrolü yap.
 
 ## Aralık 2026 eklemeleri
-- Çözünürlük: Grid HR=2 (her mantıksal piksel 2x2 ince piksel); `G.px`, 0.5 adımlı koordinatlar. fb 2x, `mkHi`, `blitFlip`.
+- Çözünürlük: Grid HR=4, çizim ölçeği FS=4 (iPad'de 1 ince piksel = 1 ekran noktası); 0.25 adımlı koordinatlar.
+  k===FS ise sahne doğrudan ekran tuvaline çizilir (fb kopyası yok). `?q=2` → FS=2 (eski incelik). `perfWatch()`:
+  kare aralığı ort. >200 ms ise otomatik FS=2. Tuvallerde `c.hr` = o tuvalin ölçeği (blit buna böler).
+- Detay yardımcıları: Grid `tex`, `shadeEdges`, `outline(fixed,wid)`; 20_ev `lineR`, `siding`, `gableRoof`, `bricks`, `stones`;
+  25_esya `rr` (yuvarlak gradyan kutu), `knob`, `propTex`; 10_figur `eyeF`, `textureFig`; 12_yaya `pedTex`; 40_hayvan `catSprite`, `birdSprite`;
+  30_arac `wheelSprite` (gerçek daire, jant/tel), `carBody`, `bikeFrame`; otobüs/kamyon/van/kamyonet ince çizim.
 - Okan sakallı; Filiz hamile: karın `bellySize()` (SAT 17.08.2026, doğum 24.05.2027, `pregWeek/pregLeft`). Bebek sohbetleri:
   `babyDialog`, `babyLines`, `FRUIT` (50_program) — bilgiler "Miniğimizin Yolculuğu" yapıtından.
 - Otobüs LED "133P" (`ledSign`), Ay r13 (`moonCanvas`), gökyüzü titreşimli + Samanyolu (`skyCanvas`), gölgeli bulut (`cloudCanvas`).

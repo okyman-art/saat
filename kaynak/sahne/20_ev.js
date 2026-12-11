@@ -17,70 +17,92 @@
     function hline(x0, x1, y, col) { R(x0, y, x1 - x0, 1, col); }
     function frameBox(x, y, w, h, col, lineC) { R(x, y, w, h, lineC || PAL.ink); R(x + 1, y + 1, w - 2, h - 2, col); }
     /* Basit doku: seyrek koyu/açık noktalar */
+    /* ince (0.25) benekler */
     function speckle(x, y, w, h, col, dens, seed) {
-      for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) if (rand01(seed + (x + i) * 7.13 + (y + j) * 3.71) < dens) R(x + i, y + j, 1, 1, col);
+      D.fillStyle = col;
+      for (var j = 0; j < h * 4; j++) for (var i = 0; i < w * 4; i++) if (rand01(seed + (x * 4 + i) * 7.13 + (y * 4 + j) * 3.71) < dens) D.fillRect(ox + x + i / 4, oy + y + j / 4, 0.25, 0.25);
+    }
+    /* kalın çizgi (0.25 adımlı) */
+    function lineR(x0, y0, x1, y1, th, col) {
+      D.fillStyle = col;
+      var n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 4));
+      for (var i = 0; i <= n; i++) { var t = i / n; D.fillRect(ox + Math.round((x0 + (x1 - x0) * t - th / 2) * 4) / 4, oy + Math.round((y0 + (y1 - y0) * t - th / 2) * 4) / 4, th, th); }
     }
 
     /* ---------- Ağaçlar ---------- */
     function leafCols(far) {
       var s = season(), L;
-      if (s === 'guz') L = [['#7a4a1e', '#b8642a', '#e09a3a', '#f2c460'], ['#5a5a22', '#8a8a2e', '#b8b048', '#d8d070'], [PAL.leafD, PAL.leaf, PAL.leafL, PAL.leafLL]];
+      if (s === 'guz') L = [['#6a3a16', '#a8562a', '#d88a3a', '#f2c460'], ['#4a4a1e', '#7a7a2a', '#a8a042', '#d8d070'], [PAL.leafD, PAL.leaf, PAL.leafL, PAL.leafLL]];
       else if (s === 'kis') L = [['#4a4038', '#5e5248', '#6e6258', '#80746a']];
       else if (s === 'ilk') L = [[PAL.leafD, '#4e9440', '#78bc4e', '#a8dc6a'], ['#3a6a34', '#5aa046', '#86c45a', '#f2b8c8']];
-      else L = [[PAL.leafD, PAL.leaf, PAL.leafL, PAL.leafLL], ['#2e5a2a', '#4a8236', '#6ea444', '#96c458']];
+      else L = [[PAL.leafD, PAL.leaf, PAL.leafL, PAL.leafLL], ['#2a5226', '#457c32', '#6aa042', '#94c456']];
       if (far) for (var i = 0; i < L.length; i++) L[i] = [mix(L[i][0], PAL.haze, 0.55), mix(L[i][1], PAL.haze, 0.55), mix(L[i][2], PAL.haze, 0.5), mix(L[i][3], PAL.hazeL, 0.5)];
       return L;
     }
     function pine(x, base, h, far, seed) {
       var cD = far ? mix(PAL.pineD, PAL.haze, 0.55) : PAL.pineD, c = far ? mix(PAL.pine, PAL.haze, 0.55) : PAL.pine, cL = far ? mix(PAL.pineL, PAL.hazeL, 0.5) : PAL.pineL;
-      var top = base - h, tw = Math.max(2, Math.round(h / 9));
-      R(x - 1, base - Math.round(h * 0.18), Math.max(2, tw - 1), Math.round(h * 0.18), far ? mix('#4a3020', PAL.haze, 0.5) : '#4a3020');
-      var tiers = Math.max(3, Math.round(h / 11));
-      for (var y = top; y < base - Math.round(h * 0.12); y++) {
+      var cDD = mix(cD, '#000000', far ? 0.1 : 0.3), cLL = mix(cL, '#e8f0c0', far ? 0.1 : 0.25);
+      var top = base - h, tr = far ? mix('#4a3020', PAL.haze, 0.5) : '#4a3020', tw = Math.max(1.5, h / 22);
+      R(x - tw / 2, base - h * 0.2, tw, h * 0.2, tr); R(x + tw / 4, base - h * 0.2, tw / 4, h * 0.2, mix(tr, '#000000', 0.35));
+      var tiers = Math.max(3, Math.round(h / 10)), y, snow = season() === 'kis' && wcat() === 'snow' && !far;
+      for (y = top; y < base - h * 0.12; y += 0.25) {
         var t = (y - top) / (h * 0.88), tier = Math.floor(t * tiers), tt = t * tiers - tier;
-        var w = Math.round((h * 0.32) * (0.25 + 0.75 * t) * (0.6 + 0.4 * tt)) + 1;
-        R(x - w, y, w * 2 + 1, 1, c);
-        R(x - w, y, Math.max(1, Math.round(w * 0.5)), 1, cL);
-        R(x + Math.round(w * 0.45), y, w - Math.round(w * 0.45) + 1, 1, cD);
-        if (tt > 0.85) R(x - w + 1, y, w * 2 - 1, 1, cD);
+        var w = (h * 0.33) * (0.22 + 0.78 * t) * (0.55 + 0.45 * tt) + 0.6;
+        var jl = (rand01(seed * 13.1 + y * 7.3) - 0.5) * 1.6 * tt, jr = (rand01(seed * 5.7 + y * 9.1) - 0.5) * 1.6 * tt;
+        var xl = x - w + jl, xr = x + w + jr, ww = xr - xl;
+        R(xl, y, ww * 0.3, 0.25, cL); R(xl + ww * 0.3, y, ww * 0.32, 0.25, c); R(xl + ww * 0.62, y, ww * 0.38, 0.25, cD);
+        if (tt > 0.82) R(xl + 0.5, y, ww - 1, 0.25, tt > 0.93 ? cDD : cD);
+        if (tt < 0.25 && tier > 0) R(x - w * 0.5, y, w * 0.6, 0.25, cDD);
+        if (!far && rand01(seed + y * 3.3) < 0.5) R(xl + 0.4 + rand01(seed + y * 5.1) * ww * 0.35, y, 0.5, 0.25, cLL);
+        if (snow && tt < 0.12 && tier > 0) R(xl + 0.5, y, ww * 0.7, 0.25, '#f4f8ff');
       }
-      R(x, top - 1, 1, 2, c);
-      if (season() === 'kis' && wcat() === 'snow' && !far) for (var q = 1; q < tiers; q++) { var yy = top + Math.round(q * h * 0.88 / tiers) - 1, ww = Math.round(h * 0.32 * (0.25 + 0.75 * q / tiers) * 0.6); R(x - ww, yy, ww + 2, 1, '#f4f8ff'); }
+      R(x - 0.25, top - 1, 0.5, 1.25, c);
+    }
+    /* çıplak ağaç dalları (kış) */
+    function branchR(x, y, ang, len, th, depth, seed, col) {
+      var x1 = x + Math.cos(ang) * len, y1 = y + Math.sin(ang) * len;
+      lineR(x, y, x1, y1, th, col);
+      if (depth <= 0 || th < 0.3) { return; }
+      var n = 2 + (rand01(seed) < 0.4 ? 1 : 0);
+      for (var i = 0; i < n; i++) {
+        var a2 = ang + (i - (n - 1) / 2) * (0.45 + rand01(seed + i) * 0.35) + (rand01(seed * 3 + i) - 0.5) * 0.3;
+        branchR(x1, y1, a2, len * (0.62 + rand01(seed + i * 7) * 0.18), th * 0.66, depth - 1, seed * 1.7 + i + 1, col);
+      }
     }
     function roundTree(x, base, r, far, seed) {
       var Ls = leafCols(far), L = Ls[Math.floor(rand01(seed) * Ls.length)], trunk = far ? mix('#5a3a22', PAL.haze, 0.5) : '#5a3a22';
-      var th = Math.round(r * 1.1);
-      R(x - 1, base - th, 3, th, trunk); R(x - 1, base - th, 1, th, mix(trunk, '#000000', 0.25));
+      var th = r * 1.1, tW = Math.max(1.5, r / 4.5);
+      R(x - tW / 2, base - th, tW, th, trunk); R(x - tW / 2, base - th, tW * 0.35, th, mix(trunk, '#ffffff', 0.12)); R(x + tW * 0.2, base - th, tW * 0.3, th, mix(trunk, '#000000', 0.3));
+      for (var bk = 0; bk < th; bk += 1.5) R(x - tW / 2 + rand01(seed + bk) * tW * 0.8, base - th + bk, 0.25, 1, mix(trunk, '#000000', 0.35));
       var cy = base - th - r + 2, bare = season() === 'kis';
       if (bare) {
-        for (var b = 0; b < 5; b++) { var a = -Math.PI / 2 + (b - 2) * 0.45; for (var s = 0; s < r; s++) R(Math.round(x + Math.cos(a) * s), Math.round(cy + r - 2 + Math.sin(a) * s), 1, 1, trunk); }
+        var bc = far ? trunk : '#4a3626';
+        for (var b = 0; b < 4; b++) branchR(x, base - th * 0.6, -Math.PI / 2 + (b - 1.5) * 0.42, r * 0.75, tW * 0.7, far ? 2 : 4, seed * 3.1 + b, bc);
         return;
       }
-      var blobs = [[0, 0, r], [-r * 0.6, r * 0.3, r * 0.7], [r * 0.6, r * 0.35, r * 0.7], [0, -r * 0.45, r * 0.65]];
-      for (var i = 0; i < blobs.length; i++) discS(x + blobs[i][0], cy + blobs[i][1], blobs[i][2], L[1]);
-      for (i = 0; i < blobs.length; i++) discS(x + blobs[i][0] - 1, cy + blobs[i][1] - 1, blobs[i][2] * 0.7, L[2]);
-      discS(x - r * 0.3, cy - r * 0.4, r * 0.35, L[3]);
-      for (var yy = Math.round(cy - r); yy < cy + r * 1.2; yy++) for (var xx = Math.round(x - r * 1.4); xx < x + r * 1.4; xx++) {
-        var dx = xx - x - r * 0.3, dy = yy - cy - r * 0.35;
-        if (dx * dx + dy * dy < r * r * 0.5 && rand01(seed + xx * 3.1 + yy * 7.7) < 0.5) {
-          R(xx, yy, 1, 1, L[0]);
-        }
-      }
-      speckle(Math.round(x - r), Math.round(cy - r), Math.round(r * 2), Math.round(r * 2), L[3], 0.04, seed);
-      if (season() === 'ilk' && L[3] === '#f2b8c8') speckle(Math.round(x - r), Math.round(cy - r), Math.round(r * 2), Math.round(r * 1.6), '#ffffff', 0.05, seed + 3);
+      var N = Math.round(r * r * 0.9), i, pts = [];
+      for (i = 0; i < N; i++) { var a = rand01(seed + i * 1.37) * Math.PI * 2, d = Math.sqrt(rand01(seed + i * 2.71)), px = x + Math.cos(a) * d * r * 1.15, py = cy + Math.sin(a) * d * r * 0.9; pts.push([px, py, 0.9 + rand01(seed + i * 4.1) * 1.3]); }
+      for (i = 0; i < N; i++) discS(pts[i][0] + 0.5, pts[i][1] + 0.6, pts[i][2], L[0]);
+      for (i = 0; i < N; i++) discS(pts[i][0], pts[i][1], pts[i][2] * 0.85, L[1]);
+      for (i = 0; i < N; i++) { var lt = (-(pts[i][0] - x) - (pts[i][1] - cy)) / r; if (lt > -0.1) discS(pts[i][0] - 0.3, pts[i][1] - 0.35, pts[i][2] * 0.55, L[2]); if (lt > 0.55) discS(pts[i][0] - 0.5, pts[i][1] - 0.5, pts[i][2] * 0.28, L[3]); }
+      if (season() === 'ilk' && L[3] === '#f2b8c8') speckle(Math.round(x - r), Math.round(cy - r), Math.round(r * 2), Math.round(r * 1.6), '#ffffff', 0.02, seed + 3);
     }
-    /* Doldurulmuş disk (yalnız zaten çizilmiş alanları değil, her yeri boyar) */
+    /* Doldurulmuş disk (0.25 adımlı) */
     function discS(cx, cy, r, col) {
-      for (var y = Math.floor(-r); y <= r; y++) { var w = Math.floor(Math.sqrt(Math.max(0, r * r - y * y))); R(Math.round(cx - w), Math.round(cy + y), w * 2 + 1, 1, col); }
+      D.fillStyle = col;
+      for (var y = -r; y <= r; y += 0.25) { var w = Math.sqrt(Math.max(0, r * r - y * y)); D.fillRect(ox + Math.round((cx - w) * 4) / 4, oy + Math.round((cy + y) * 4) / 4, Math.round(w * 8) / 4 + 0.25, 0.25); }
     }
     function bush(x, base, r, seed, flowers) {
-      var L = leafCols(false)[0];
+      var L = leafCols(false)[0], i;
       if (season() === 'kis') L = ['#2c4a30', '#3a5e3a', '#4e7448', '#62885a'];
-      discS(x, base - r, r, L[0]); discS(x - 1, base - r - 1, r - 1, L[1]); discS(x - 2, base - r - 2, Math.max(1, r - 3), L[2]);
-      R(x - r, base - 1, r * 2 + 1, 1, L[0]);
-      speckle(x - r, base - 2 * r, r * 2, r * 2 - 1, L[3], 0.08, seed);
+      R(x - r - 0.5, base - 0.75, r * 2 + 1.5, 0.75, 'rgba(0,0,0,0.2)');
+      var N = Math.round(r * r * 1.2), pts = [];
+      for (i = 0; i < N; i++) { var a = Math.PI + rand01(seed + i * 1.3) * Math.PI, d = Math.sqrt(rand01(seed + i * 2.9)); pts.push([x + Math.cos(a) * d * r, base - 1 + Math.sin(a) * d * r * 1.05, 0.8 + rand01(seed + i * 5.3) * 0.9]); }
+      for (i = 0; i < N; i++) discS(pts[i][0] + 0.4, pts[i][1] + 0.4, pts[i][2], L[0]);
+      for (i = 0; i < N; i++) discS(pts[i][0], pts[i][1], pts[i][2] * 0.8, L[1]);
+      for (i = 0; i < N; i++) { var lt = (-(pts[i][0] - x) - (pts[i][1] - base + r)) / r; if (lt > 0) discS(pts[i][0] - 0.3, pts[i][1] - 0.3, pts[i][2] * 0.5, L[2]); if (lt > 0.7) discS(pts[i][0] - 0.4, pts[i][1] - 0.4, pts[i][2] * 0.25, L[3]); }
       if (flowers && season() !== 'kis') {
-        for (var i = 0; i < r; i++) { var fx = Math.round(x - r + 1 + rand01(seed + i) * (2 * r - 2)), fy = Math.round(base - r * 1.6 + rand01(seed + i * 3) * r); R(fx, fy, 1, 1, flowers); R(fx + 1, fy + 1, 1, 1, PAL.yelL); }
+        for (i = 0; i < r * 1.5; i++) { var fx = x - r + 1 + rand01(seed + i) * (2 * r - 2), fy = base - r * 1.6 + rand01(seed + i * 3) * r; discS(fx, fy, 0.6, flowers); R(fx - 0.125, fy - 0.125, 0.25, 0.25, PAL.yelL); }
       }
     }
 
@@ -98,8 +120,8 @@
     function skyCanvas(sky, wc) {
       var key = sky + wc;
       if (SKYC[key]) return SKYC[key];
-      var W2 = LW * 2, H2 = LH * 2, c = mkCanvas(W2, H2), x2 = c.getContext('2d'), col = skyColors(sky, wc);
-      var hz = Math.max(2, Y(300) * 2), N = 20, bands = [], i, x, y;
+      var W2 = LW * FS, H2 = LH * FS, c = mkCanvas(W2, H2), x2 = c.getContext('2d'), col = skyColors(sky, wc);
+      var hz = Math.max(2, Y(300) * FS), N = 20, bands = [], i, x, y;
       for (i = 0; i < N; i++) { var t = i / (N - 1), cc = t < 0.55 ? mix(col[0], col[1], t / 0.55) : mix(col[1], col[2], (t - 0.55) / 0.45); bands.push(rgbOf(cc)); }
       var im = x2.createImageData(W2, H2), d = im.data, o = 0;
       var night = sky === 'night';
@@ -129,7 +151,7 @@
         }
       }
       x2.putImageData(im, 0, 0);
-      c.hr = true;
+      c.hr = FS;
       SKYC[key] = c;
       return c;
     }
@@ -170,11 +192,15 @@
     function drawForest() {
       var L0 = -ox - 4, L1 = LW - ox + 4, i, x;
       /* uzak tepeler */
-      for (x = L0; x < L1; x++) {
-        var hy = 214 + Math.round(Math.sin(x * 0.021) * 10 + Math.sin(x * 0.057 + 1) * 5);
-        R(x, hy, 1, 330 - hy, PAL.hazeL);
-        var hy2 = 236 + Math.round(Math.sin(x * 0.03 + 2) * 8 + Math.sin(x * 0.09) * 3);
-        R(x, hy2, 1, 330 - hy2, PAL.haze);
+      for (x = L0; x < L1; x += 0.25) {
+        var hy = 214 + Math.sin(x * 0.021) * 10 + Math.sin(x * 0.057 + 1) * 5 + Math.sin(x * 0.4) * 0.6;
+        hy = Math.round(hy * 4) / 4;
+        for (var hq = 0; hq < 6; hq++) R(x, hy + hq * 0.25, 0.25, 0.25, mix(PAL.hazeL, '#ffffff', 0.25 * (1 - hq / 6)));
+        R(x, hy + 1.5, 0.25, 330 - hy, PAL.hazeL);
+        if (rand01(x * 3.7) < 0.35) R(x, hy - 0.5 - rand01(x * 9.1) * 1.5, 0.25, 2, mix(PAL.hazeL, PAL.haze, 0.5));
+        var hy2 = Math.round((236 + Math.sin(x * 0.03 + 2) * 8 + Math.sin(x * 0.09) * 3 + Math.sin(x * 0.5) * 0.5) * 4) / 4;
+        R(x, hy2, 0.25, 330 - hy2, PAL.haze);
+        if (rand01(x * 5.3) < 0.5) R(x, hy2 - 0.5 - rand01(x * 2.9) * 2, 0.25, 3, mix(PAL.haze, PAL.hazeD, 0.4));
       }
       /* uzak ağaç sırası */
       for (i = 0, x = L0; x < L1; i++) {
@@ -288,40 +314,70 @@
     function windowView(x, y, w, h, opt) {
       opt = opt || {};
       WINDOWS.push([x, y, w, h]);
-      R(x - 2, y - 2, w + 4, h + 4, opt.frame || PAL.cream); R(x - 2, y + h + 1, w + 4, 1, '#c8bca0');
-      R(x - 3, y + h + 2, w + 6, 2, opt.sill || PAL.woodL); R(x - 3, y + h + 3, w + 6, 1, PAL.wood);
-      for (var j = 0; j < h; j++) R(x, y + j, w, 1, mix('#7ec4f0', '#d8f0ff', j / h));
-      for (var i = 0; i < w; i += 4) { var th = 3 + Math.round(rand01(x + i) * 5); R(x + i, y + h - th, 4, th, rand01(x + i * 2) < 0.5 ? '#4a8a5a' : '#3a7a4e'); R(x + i + 1, y + h - th - 1, 2, 1, '#4a8a5a'); }
-      R(x, y + h - 2, w, 2, '#3a6e44');
-      R(x + Math.floor(w / 2), y, 1, h, opt.frame || PAL.cream);
-      if (h > 14) R(x, y + Math.floor(h / 2), w, 1, opt.frame || PAL.cream);
-      R(x + 1, y + 1, 2, 1, '#ffffff'); R(x + 1, y + 2, 1, 1, '#ffffff');
+      var fr = opt.frame || PAL.cream, frS = mix(fr, '#000000', 0.18), frL = mix(fr, '#ffffff', 0.5), j, i;
+      R(x - 2.5, y - 2.5, w + 5, h + 5, 'rgba(40,20,10,0.12)');
+      R(x - 2, y - 2, w + 4, h + 4, fr); R(x - 2, y - 2, w + 4, 0.5, frL); R(x - 2, y - 2, 0.5, h + 4, frL); R(x + w + 1.5, y - 2, 0.5, h + 4, frS); R(x - 2, y + h + 1.5, w + 4, 0.5, frS);
+      R(x - 0.5, y - 0.5, w + 1, h + 1, frS);
+      /* manzara: gök, uzak tepe, ağaç kümeleri */
+      for (j = 0; j < h; j += 0.25) R(x, y + j, w, 0.25, mix('#6ab4ec', '#d4eefc', j / h));
+      for (i = 0; i < w; i += 0.25) { var hh = 4 + Math.sin((x + i) * 0.25) * 1.5 + Math.sin((x + i) * 0.7) * 0.6; R(x + i, y + h - hh, 0.25, hh, '#8ab8a0'); }
+      for (i = -1; i < w; i += 2.2) { var tr = 1.6 + rand01(x * 3 + i) * 1.4, ty = y + h - 3 - rand01(x + i * 2) * 2.5; discS(x + i + 1, ty, tr, '#3a7a4e'); discS(x + i + 0.6, ty - 0.5, tr * 0.6, '#5a9a5e'); }
+      R(x, y + h - 2, w, 2, '#3a6e44'); R(x, y + h - 2, w, 0.25, '#5a8e5a');
+      /* yansıma */
+      for (j = 0; j < h; j += 0.25) { var rx = (j * 0.8) % (w + 6); R(x + rx, y + j, 1.5, 0.25, 'rgba(255,255,255,0.22)'); R(x + rx + 3, y + j, 0.5, 0.25, 'rgba(255,255,255,0.18)'); }
+      /* kayıtlar */
+      R(x + Math.floor(w / 2) - 0.5, y, 1.25, h, fr); R(x + Math.floor(w / 2) + 0.5, y, 0.25, h, frS);
+      if (h > 14) { R(x, y + Math.floor(h / 2) - 0.5, w, 1.25, fr); R(x, y + Math.floor(h / 2) + 0.5, w, 0.25, frS); }
+      /* denizlik */
+      R(x - 3, y + h + 2, w + 6, 1.5, opt.sill || PAL.woodL); R(x - 3, y + h + 2, w + 6, 0.4, mix(opt.sill || PAL.woodL, '#ffffff', 0.35)); R(x - 3, y + h + 3.5, w + 6, 0.5, PAL.wood); R(x - 2, y + h + 4, w + 4, 1, 'rgba(40,20,10,0.15)');
       if (opt.curtain) {
-        var cc = opt.curtain, cS = shadeHex(cc, -0.25);
-        R(x - 6, y - 4, 5, h + 9, cc); R(x - 6, y - 4, 1, h + 9, cS); R(x - 3, y - 4, 1, h + 9, cS);
-        R(x + w + 1, y - 4, 5, h + 9, cc); R(x + w + 5, y - 4, 1, h + 9, cS); R(x + w + 2, y - 4, 1, h + 9, cS);
-        R(x - 8, y - 5, w + 16, 1, PAL.woodD);
+        var cc = opt.curtain, cS = shadeHex(cc, -0.3), cL = shadeHex(cc, 0.2);
+        for (var side = 0; side < 2; side++) {
+          var cx0 = side ? x + w + 1 : x - 6;
+          for (var q = 0; q < 5; q += 0.25) { var f = Math.sin(q / 5 * Math.PI * 2.5 + side); R(cx0 + q, y - 4, 0.25, h + 9 - (q > 3.5 && !side ? (q - 3.5) : 0), f > 0.4 ? cL : f < -0.4 ? cS : cc); }
+          R(cx0, y + h + 4.5, 5, 0.5, cS);
+        }
+        R(x - 8, y - 5.5, w + 16, 1, PAL.woodD); R(x - 8, y - 5.5, w + 16, 0.25, PAL.woodL); discS(x - 8.5, y - 5, 0.9, PAL.woodD); discS(x + w + 8.5, y - 5, 0.9, PAL.woodD);
+      }
+    }
+    /* tuğla duvar: 3x1.5 tuğlalar, harç, renk çeşitliliği, sol üst ışık */
+    function bricks(x0, y0, w, h) {
+      R(x0, y0, w, h, '#c8b8a8');
+      for (var y = y0, r = 0; y < y0 + h; y += 1.5, r++) for (var x = x0 - (r % 2) * 1.5; x < x0 + w; x += 3) {
+        var bx = Math.max(x0, x + 0.25), bw = Math.min(x0 + w, x + 3) - bx, v = rand01(x * 3.7 + y * 11.3), bc = v < 0.33 ? PAL.brickD : v < 0.8 ? PAL.brick : PAL.brickL;
+        if (bw <= 0) continue;
+        R(bx, y + 0.25, bw, 1.25, bc); R(bx, y + 0.25, bw, 0.25, mix(bc, '#ffffff', 0.2)); R(bx, y + 1.25, bw, 0.25, mix(bc, '#000000', 0.2));
+      }
+    }
+    function stones(x0, y0, w, h) {
+      R(x0, y0, w, h, mix(PAL.stoneD, '#000000', 0.15));
+      for (var y = y0, r = 0; y < y0 + h; y += 2.5, r++) for (var x = x0 - (r % 2) * 2.5; x < x0 + w; x += 4 + (r % 3) * 0.5) {
+        var bx = Math.max(x0, x + 0.25), bw = Math.min(x0 + w, x + 4) - bx - 0.25, v = rand01(x * 2.1 + y * 5.9), bc = mix(PAL.stone, v < 0.5 ? PAL.stoneD : PAL.stoneL, Math.abs(v - 0.5));
+        if (bw <= 0) continue;
+        R(bx, y + 0.25, bw, 2.25, bc); R(bx, y + 0.25, bw, 0.5, mix(bc, '#ffffff', 0.25)); R(bx + bw - 0.5, y + 0.25, 0.5, 2.25, mix(bc, '#000000', 0.2)); R(bx, y + 2, bw, 0.5, mix(bc, '#000000', 0.15));
       }
     }
     function stairs(xa, ya, xb, yb, n) {
-      /* xa,ya: alt uç; xb,yb: üst uç. Basamaklar + yan kiriş + korkuluk */
+      /* xa,ya: alt uç; xb,yb: üst uç. Basamaklar (burunlu, gölgeli) + yan kiriş + korkuluk */
       var dir = xb > xa ? 1 : -1, i;
+      for (i = 0; i <= 80; i++) { var t0 = i / 80; lineR(xa + (xb - xa) * t0 - dir * 1.5, ya + (yb - ya) * t0 + 0.5, xa + (xb - xa) * t0 - dir * 1.5, ya + (yb - ya) * t0 + 2.5, 1, PAL.woodD); }
       for (i = 0; i < n; i++) {
-        var t0 = i / n, sx = Math.round(xa + (xb - xa) * t0), sy = Math.round(ya + (yb - ya) * t0);
-        var stepW = Math.max(4, Math.round(Math.abs(xb - xa) / n) + 3);
-        var lx = dir > 0 ? sx - 1 : sx - stepW + 2;
-        R(lx, sy - 3, stepW, 3, PAL.woodL); R(lx, sy - 3, stepW, 1, PAL.woodLL); R(lx, sy - 1, stepW, 1, PAL.wood);
+        var t = i / n, sx = xa + (xb - xa) * t, sy = ya + (yb - ya) * t;
+        var stepW = Math.max(4, Math.abs(xb - xa) / n + 3), lx = dir > 0 ? sx - 1 : sx - stepW + 2;
+        R(lx, sy - 3, stepW, 3, PAL.woodM); R(lx, sy - 3, stepW, 0.75, PAL.woodLL); R(lx, sy - 2.25, stepW, 0.25, PAL.woodL);
+        R(lx, sy - 0.75, stepW, 0.75, PAL.wood); R(lx + (dir > 0 ? 0 : stepW - 0.5), sy - 3, 0.5, 3, PAL.woodD);
+        R(lx, sy, stepW, 0.5, 'rgba(30,15,5,0.25)');
       }
-      for (i = 0; i <= 40; i++) { var t = i / 40, x = Math.round(xa + (xb - xa) * t), y = Math.round(ya + (yb - ya) * t); R(x - (dir > 0 ? 3 : -1), y - 1, 3, 3, PAL.woodD); R(x + dir * 2, y - 22, 1, 1, PAL.woodD); }
-      for (i = 0; i <= 6; i++) { var t2 = i / 6, x2 = Math.round(xa + (xb - xa) * t2), y2 = Math.round(ya + (yb - ya) * t2); R(x2 + dir * 2, y2 - 22, 1, 20, PAL.wood); }
+      for (i = 0; i <= 6; i++) { var t2 = i / 6, x2 = xa + (xb - xa) * t2, y2 = ya + (yb - ya) * t2; R(x2 + dir * 2, y2 - 21.5, 0.75, 19.5, PAL.wood); R(x2 + dir * 2, y2 - 21.5, 0.25, 19.5, PAL.woodL); }
+      lineR(xa + dir * 2.3, ya - 22, xb + dir * 2.3, yb - 22, 1.1, PAL.woodD); lineR(xa + dir * 2.3, ya - 22.3, xb + dir * 2.3, yb - 22.3, 0.4, PAL.woodL);
     }
     function drawHouse() {
       var x0 = HOUSE.x0, x1 = HOUSE.x1, x, y, i;
       /* --- çatı katı iç duvarı (eğik tavan altında ahşap) --- */
-      for (x = x0 + 6; x < x1 - 6; x++) {
-        var cy = Math.ceil(ceilY(x));
-        R(x, cy, 1, FLOOR.a - cy, '#cf9e6a');
-        if ((x - x0) % 9 === 0) R(x, cy, 1, FLOOR.a - cy, '#b88654');
+      for (x = x0 + 6; x < x1 - 6; x += 0.25) {
+        var cy = Math.floor(ceilY(x) * 4) / 4 - 0.5, pk = (x - x0) % 9;
+        R(x, cy, 0.25, FLOOR.a - cy, pk < 0.3 ? '#a87444' : pk < 0.55 ? '#b88654' : pk > 8.5 ? '#dcae7a' : '#cf9e6a');
+        if (rand01(x * 7.3) < 0.08) R(x, cy + 2 + rand01(x) * 20, 0.25, 6 + rand01(x * 3) * 8, '#c49260');
       }
       /* kirişler */
       for (x = 150; x < x1 - 20; x += 46) { var by = Math.ceil(ceilY(x)); R(x, by, 4, FLOOR.a - by, '#a8743e'); R(x, by, 1, FLOOR.a - by, '#c08a52'); }
@@ -351,9 +407,11 @@
       floorTop(x0 + 6, 318, FLOOR.g, 3, '#9a6a40', '#c08a56', 'rgba(70,40,20,0.35)');
       floorTop(318, x1 - 6, FLOOR.g, 3, '#c8c4b8', '#e6e2d6', 'rgba(90,90,90,0.3)');
       /* mutfak tezgâhı ve üst dolaplar (sabit) */
-      R(336, 290, 58, 16, '#e8e2d4'); R(336, 288, 58, 3, '#7a6a5a'); R(336, 288, 58, 1, '#9a8a7a');
-      for (x = 340; x < 392; x += 13) { R(x, 293, 11, 11, '#f4efe4'); R(x + 1, 293, 1, 11, '#ffffff'); R(x + 9, 297, 1, 3, PAL.metalD); }
-      R(342, 284, 12, 4, PAL.metal); R(343, 285, 10, 2, PAL.metalD); R(347, 279, 1, 5, PAL.metalD); R(347, 279, 4, 1, PAL.metalD);
+      R(336, 290, 58, 16, '#e2dccc'); R(336, 288, 58, 3, '#6a5a4a'); R(336, 288, 58, 0.75, '#a89a8a'); R(336, 290.5, 58, 0.5, '#4a3e34');
+      for (x = 338; x < 392; x += 13) { R(x, 292, 12, 12.5, '#cfc8b8'); R(x + 0.5, 292.5, 11, 11.5, '#f6f1e6'); R(x + 1.5, 293.5, 9, 9.5, '#ece6d8'); R(x + 1.5, 293.5, 9, 0.25, '#ffffff'); R(x + 1.5, 293.5, 0.25, 9.5, '#ffffff'); R(x + 10.25, 293.5, 0.25, 9.5, '#c8c0b0'); R(x + 9, 296.5, 0.75, 3, '#8a9098'); R(x + 9, 296.5, 0.25, 3, '#d8dce2'); }
+      R(336, 304.5, 58, 1.5, '#2a2a30');
+      R(342, 284.5, 12, 3.5, '#c8ccd2'); R(343, 285.5, 10, 2, '#7a8088'); R(342, 284.5, 12, 0.5, '#f0f2f4');
+      lineR(347.5, 284.5, 347.5, 279.5, 0.6, '#9aa0a8'); lineR(347.5, 279.5, 350.5, 279.5, 0.6, '#9aa0a8'); R(350.2, 280, 0.5, 1, '#9aa0a8'); R(346.8, 279.3, 0.5, 0.3, '#ffffff');
       R(336, 248, 20, 14, '#f4efe4'); R(336, 248, 20, 1, '#ffffff'); R(336, 261, 20, 1, '#c8c0b0'); R(345, 248, 1, 14, '#c8c0b0'); R(343, 254, 1, 2, PAL.metalD); R(348, 254, 1, 2, PAL.metalD);
       /* --- döşemeler --- */
       woodFloor(x0 + 6, x1 - 6, FLOOR.g, 3);
@@ -385,18 +443,20 @@
       /* ön kapı basamakları (kapı x 204..228) */
       R(202, FLOOR.g + 3, 28, 4, PAL.stoneL); R(198, FLOOR.g + 7, 36, 4, PAL.stone); R(198, FLOOR.g + 7, 36, 1, PAL.stoneL);
       /* --- şömine ve baca (çatı katı) --- */
-      for (y = 72; y < 128; y++) for (x = 294; x < 308; x++) R(x, y, 1, 1, ((y % 4 === 0) || ((x + (Math.floor(y / 4) % 2) * 3) % 6 === 0)) ? PAL.brickD : (y % 4 === 1 ? PAL.brickL : PAL.brick));
+      bricks(294, 72, 14, 56);
       R(282, 124, 38, 5, PAL.woodM); R(282, 124, 38, 1, PAL.woodLL); R(282, 128, 38, 1, PAL.woodD);
-      for (y = 129; y < FLOOR.a; y++) for (x = 284; x < 318; x++) R(x, y, 1, 1, ((y % 5 === 0) || ((x + (Math.floor(y / 5) % 2) * 4) % 8 === 0)) ? PAL.stoneD : (y % 5 === 1 ? PAL.stoneL : PAL.stone));
-      R(291, 138, 20, 22, '#2a1a14'); R(292, 139, 18, 21, '#3a2418'); R(291, 138, 20, 1, PAL.stoneD);
+      stones(284, 129, 34, FLOOR.a - 129);
+      R(290.5, 137.5, 21, 22.5, PAL.stoneD); for (y = 138; y < FLOOR.a; y += 0.25) R(291.5, y, 19, 0.25, mix('#120a06', '#3a2418', (y - 138) / 22)); for (x = 292; x < 310; x += 2) R(x, 138.5, 0.5, 8, 'rgba(0,0,0,0.25)');
       R(290, FLOOR.a - 2, 22, 2, '#4a4a50');
       /* --- çatı --- */
-      for (x = ROOF.ex0; x <= ROOF.ex1; x++) {
-        var ry = Math.round(roofY(x));
-        R(x, ry, 1, 8, PAL.roof);
-        R(x, ry, 1, 1, PAL.roofL); R(x, ry + 7, 1, 1, PAL.roofD);
-        if ((x + (Math.floor(ry / 3) % 2) * 3) % 6 === 0) R(x, ry + 2, 1, 5, PAL.roofD);
-        if (Math.floor(ry) % 3 === 0) R(x, ry + 1, 1, 1, PAL.roofM);
+      for (x = ROOF.ex0; x <= ROOF.ex1; x += 0.25) {
+        var ry = roofY(x), ph = ((x - ROOF.px) % 4 + 4) % 4, bump = Math.sin(ph / 4 * Math.PI) * 0.9;
+        R(x, ry - bump, 0.25, 0.75, mix(PAL.roofL, '#ffffff', 0.15 * (1 - ph / 4)));
+        R(x, ry - bump + 0.75, 0.25, 3.2 + bump, mix(PAL.roof, PAL.roofD, ph / 4 * 0.6));
+        if (ph < 0.3) R(x, ry - bump, 0.25, 4, PAL.roofD);
+        R(x, ry + 3.6, 0.25, 0.5, mix(PAL.roofD, '#000000', 0.3));
+        R(x, ry + 4.1, 0.25, 2.4, ((x * 4) % 24 < 2) ? '#6a4024' : '#8a5a34');
+        R(x, ry + 6.5, 0.25, 1.5, mix('#a87048', '#6a4024', 0.5)); R(x, ry + 7.75, 0.25, 0.25, '#4a2a16');
       }
       R(ROOF.px - 2, ROOF.py - 2, 5, 3, PAL.roofD);
       /* çatı penceresi (sol eğimde, teleskobun üstü): çatı kesitinde cam */
@@ -407,97 +467,124 @@
       }
       /* baca dışı */
       var chT = 44;
-      for (y = chT; y < Math.round(roofY(300)) + 4; y++) for (x = 296; x < 310; x++) R(x, y, 1, 1, ((y % 4 === 0) || ((x + (Math.floor(y / 4) % 2) * 3) % 6 === 0)) ? PAL.brickD : (y % 4 === 1 ? PAL.brickL : PAL.brick));
-      R(294, chT - 3, 18, 3, PAL.stoneD); R(294, chT - 3, 18, 1, PAL.stoneL);
+      bricks(296, chT, 14, Math.round(roofY(300)) + 4 - chT); R(308.5, chT, 1.5, Math.round(roofY(300)) + 4 - chT, 'rgba(0,0,0,0.18)');
+      R(294, chT - 3, 18, 3, PAL.stone); R(294, chT - 3, 18, 0.75, PAL.stoneL); R(294, chT - 0.75, 18, 0.75, PAL.stoneD); R(298, chT - 5, 3, 2, '#5a5a60'); R(305, chT - 5, 3, 2, '#5a5a60'); R(298, chT - 5, 3, 0.5, '#8a8a90'); R(305, chT - 5, 3, 0.5, '#8a8a90');
       /* saçak altı (eave) */
       R(ROOF.ex0, Math.round(roofY(ROOF.ex0)) + 8, 18, 2, PAL.roofD); R(ROOF.ex1 - 17, Math.round(roofY(ROOF.ex1)) + 8, 18, 2, PAL.roofD);
       if (wcat() === 'snow') for (x = ROOF.ex0; x <= ROOF.ex1; x++) { var sy = Math.round(roofY(x)); R(x, sy - 2, 1, 3, '#f4f8ff'); }
     }
 
     /* ---------- GARAJ ---------- */
-    function drawGarage() {
-      var g0 = GAR.x0, g1 = GAR.x1, x, y, mid = (g0 + g1) / 2;
-      /* duvar (siding) */
-      for (y = GAR.y0; y < GAR.base; y++) { R(g0, y, g1 - g0, 1, (y - GAR.y0) % 5 === 0 ? PAL.sideD : PAL.side); }
-      R(g0, GAR.y0, 2, GAR.base - GAR.y0, PAL.sideL); R(g1 - 2, GAR.y0, 2, GAR.base - GAR.y0, PAL.sideD);
-      /* üçgen alın */
-      var top = 220;
-      for (y = top; y < GAR.y0; y++) { var hw = Math.round((y - top) * (g1 - g0 + 12) / 2 / (GAR.y0 - top)); R(mid - hw + 6, y, 2 * hw - 12 > 0 ? 2 * hw - 12 : 1, 1, (y - top) % 5 === 0 ? PAL.sideD : PAL.side); }
-      for (y = top - 4; y < GAR.y0 + 4; y++) {
-        var hw2 = Math.round((y - top + 4) * (g1 - g0 + 16) / 2 / (GAR.y0 - top + 4));
-        R(mid - hw2, y, 5, 1, PAL.roof); R(mid + hw2 - 5, y, 5, 1, PAL.roof);
-        R(mid - hw2, y, 1, 1, PAL.roofL); R(mid + hw2 - 1, y, 1, 1, PAL.roofD);
-      }
-      if (wcat() === 'snow') for (y = top - 4; y < GAR.y0 + 4; y++) { var hw3 = Math.round((y - top + 4) * (g1 - g0 + 16) / 2 / (GAR.y0 - top + 4)); R(mid - hw3 - 1, y - 1, 3, 1, '#f4f8ff'); R(mid + hw3 - 2, y - 1, 3, 1, '#f4f8ff'); }
-      /* alın penceresi */
-      R(mid - 6, 232, 12, 10, PAL.cream); R(mid - 5, 233, 10, 8, PAL.glass); R(mid, 233, 1, 8, PAL.cream); R(mid - 5, 237, 10, 1, PAL.cream);
-      WINDOWS.push([mid - 5, 233, 10, 8]);
-      /* kapı açıklığı: içerisi (arka duvar, raflar) */
-      R(GAR.dx0 - 2, GAR.dy0 - 2, GAR.dx1 - GAR.dx0 + 4, GAR.base - GAR.dy0 + 2, '#f4ead2');
-      R(GAR.dx0, GAR.dy0, GAR.dx1 - GAR.dx0, GAR.base - GAR.dy0, '#6a6258');
-      for (x = GAR.dx0 + 4; x < GAR.dx1; x += 8) R(x, GAR.dy0, 1, GAR.base - GAR.dy0, '#625a50');
-      R(GAR.dx0, GAR.base - 6, GAR.dx1 - GAR.dx0, 6, '#8a8478'); R(GAR.dx0, GAR.base - 6, GAR.dx1 - GAR.dx0, 1, '#a09a8e');
-      /* yan raf ve aletler */
-      R(GAR.dx1 - 9, 276, 8, 1, PAL.woodD); R(GAR.dx1 - 9, 290, 8, 1, PAL.woodD);
-      R(GAR.dx1 - 8, 271, 3, 5, PAL.red); R(GAR.dx1 - 4, 272, 3, 4, PAL.blue); R(GAR.dx1 - 8, 285, 6, 5, '#c8a040');
-      /* sarılmış garaj kapısı */
-      R(GAR.dx0 - 1, GAR.dy0, GAR.dx1 - GAR.dx0 + 2, 4, '#d8d0bc'); R(GAR.dx0 - 1, GAR.dy0 + 3, GAR.dx1 - GAR.dx0 + 2, 1, '#a8a08c');
-      /* lambalar */
-      R(g0 + 3, 270, 3, 5, PAL.ink); R(g0 + 3, 271, 3, 3, '#f2d48a'); R(g1 - 6, 270, 3, 5, PAL.ink); R(g1 - 6, 271, 3, 3, '#f2d48a');
-      /* garaj yolu */
-      for (y = GAR.base; y < 352; y++) { var e = Math.round((y - GAR.base) * 0.35); R(GAR.dx0 - 2 - e, y, GAR.dx1 - GAR.dx0 + 4 + 2 * e, 1, (y - GAR.base) % 7 === 6 ? '#9a968c' : '#b4b0a6'); }
-      R(GAR.dx0 - 2, GAR.base, GAR.dx1 - GAR.dx0 + 4, 1, '#8a867c');
+    /* bindirme dış cephe tahtası */
+    function siding(x0, y0, w, h, c, cL, cD) {
+      for (var y = y0; y < y0 + h; y += 0.25) { var ph = ((y - y0) % 2.5) / 2.5; R(x0, y, w, 0.25, ph < 0.12 ? cL : ph > 0.85 ? cD : mix(c, cD, ph * 0.25)); }
+      for (var x = x0 + 3; x < x0 + w; x += 9) for (var yy = y0 + 1; yy < y0 + h; yy += 5) R(x + ((yy * 3) % 4), yy, 0.25, 0.25, cD);
     }
+    function gableRoof(mid, top, y1, hw1, col, colL, colD) {
+      for (var y = top; y < y1; y += 0.25) { var hw = (y - top) * hw1 / (y1 - top);
+        R(mid - hw, y, 5.5, 0.25, col); R(mid + hw - 5.5, y, 5.5, 0.25, col);
+        var ph = ((y - top) % 2) / 2; if (ph < 0.25) { R(mid - hw, y, 5.5, 0.25, colL); R(mid + hw - 5.5, y, 5.5, 0.25, colL); } else if (ph > 0.8) { R(mid - hw, y, 5.5, 0.25, colD); R(mid + hw - 5.5, y, 5.5, 0.25, colD); }
+        R(mid - hw + 4.5, y, 1, 0.25, mix(colD, '#000000', 0.3)); R(mid + hw - 5.5, y, 0.5, 0.25, colD);
+      }
+    }
+    function drawGarage() {
+      var g0 = GAR.x0, g1 = GAR.x1, x, y, mid = (g0 + g1) / 2, top = 220;
+      siding(g0, GAR.y0, g1 - g0, GAR.base - GAR.y0, PAL.side, mix(PAL.side, '#ffffff', 0.35), PAL.sideD);
+      R(g0, GAR.y0, 2, GAR.base - GAR.y0, PAL.sideL); R(g0, GAR.y0, 0.5, GAR.base - GAR.y0, '#ffffff'); R(g1 - 2, GAR.y0, 2, GAR.base - GAR.y0, PAL.sideD);
+      for (y = top; y < GAR.y0; y += 0.25) { var hw = (y - top) * (g1 - g0 + 12) / 2 / (GAR.y0 - top), ph = ((y - top) % 2.5) / 2.5; if (2 * hw - 12 > 0) R(mid - hw + 6, y, 2 * hw - 12, 0.25, ph < 0.12 ? mix(PAL.side, '#ffffff', 0.35) : ph > 0.85 ? PAL.sideD : PAL.side); }
+      R(g0 - 2, GAR.y0, g1 - g0 + 4, 1.2, 'rgba(40,20,10,0.25)');
+      gableRoof(mid, top - 4, GAR.y0 + 4, (g1 - g0 + 16) / 2, PAL.roof, PAL.roofL, PAL.roofD);
+      R(mid - 1, top - 5, 2, 1.5, PAL.roofD);
+      if (wcat() === 'snow') for (y = top - 4; y < GAR.y0 + 4; y += 0.5) { var hw3 = (y - top + 4) * (g1 - g0 + 16) / 2 / (GAR.y0 - top + 4); R(mid - hw3 - 0.5, y - 1, 3, 0.5, '#f4f8ff'); R(mid + hw3 - 2.5, y - 1, 3, 0.5, '#f4f8ff'); }
+      /* alın penceresi */
+      R(mid - 6.5, 231.5, 13, 11, mix(PAL.cream, '#000000', 0.15)); R(mid - 6, 232, 12, 10, PAL.cream);
+      for (y = 233; y < 241; y += 0.25) R(mid - 5, y, 10, 0.25, mix('#7ab8e8', '#d4eefc', (y - 233) / 8));
+      R(mid - 0.5, 233, 1, 8, PAL.cream); R(mid - 5, 236.5, 10, 1, PAL.cream); R(mid - 4, 234, 1.5, 0.5, '#ffffff');
+      WINDOWS.push([mid - 5, 233, 10, 8]);
+      /* kapı açıklığı: içerisi */
+      R(GAR.dx0 - 2.5, GAR.dy0 - 2.5, GAR.dx1 - GAR.dx0 + 5, GAR.base - GAR.dy0 + 2.5, '#d8ccb0'); R(GAR.dx0 - 2, GAR.dy0 - 2, GAR.dx1 - GAR.dx0 + 4, GAR.base - GAR.dy0 + 2, '#f4ead2');
+      for (y = GAR.dy0; y < GAR.base; y += 0.25) R(GAR.dx0, y, GAR.dx1 - GAR.dx0, 0.25, mix('#4a443c', '#6e665a', (y - GAR.dy0) / (GAR.base - GAR.dy0)));
+      for (x = GAR.dx0 + 4; x < GAR.dx1; x += 8) R(x, GAR.dy0, 0.5, GAR.base - GAR.dy0, 'rgba(0,0,0,0.12)');
+      /* delikli pano + aletler */
+      R(GAR.dx0 + 28, 266, 30, 16, '#a08a6a'); for (y = 267; y < 281; y += 2) for (x = GAR.dx0 + 29; x < GAR.dx0 + 57; x += 2) R(x, y, 0.5, 0.5, '#6a5a44');
+      lineR(GAR.dx0 + 33, 268, GAR.dx0 + 33, 278, 0.6, '#8a8e96'); R(GAR.dx0 + 31.5, 267, 3, 2, '#3a3a40');
+      lineR(GAR.dx0 + 40, 268, GAR.dx0 + 40, 279, 0.5, '#c8a040'); R(GAR.dx0 + 38.5, 276, 3, 3, '#c0392b');
+      discS(GAR.dx0 + 50, 273, 3.5, '#2a6ab8'); discS(GAR.dx0 + 50, 273, 2, '#a08a6a');
+      for (y = GAR.base - 6; y < GAR.base; y += 0.25) R(GAR.dx0, y, GAR.dx1 - GAR.dx0, 0.25, mix('#9a9488', '#7a7468', (y - GAR.base + 6) / 6));
+      R(GAR.dx0, GAR.base - 6, GAR.dx1 - GAR.dx0, 0.5, '#b0aa9e'); discS(GAR.dx0 + 60, GAR.base - 3, 3, 'rgba(30,30,30,0.18)');
+      /* raf */
+      R(GAR.dx1 - 10, 276, 9, 1, PAL.woodM); R(GAR.dx1 - 10, 276, 9, 0.25, PAL.woodL); R(GAR.dx1 - 10, 290, 9, 1, PAL.woodM); R(GAR.dx1 - 10, 290, 9, 0.25, PAL.woodL);
+      R(GAR.dx1 - 8.5, 271, 3, 5, PAL.red); R(GAR.dx1 - 8.5, 271, 3, 0.5, PAL.redL); R(GAR.dx1 - 4.5, 272, 3, 4, PAL.blue); R(GAR.dx1 - 4.5, 272, 3, 0.5, PAL.blueL);
+      R(GAR.dx1 - 8.5, 285, 6, 5, '#c8a040'); R(GAR.dx1 - 8.5, 285, 6, 0.5, '#e8c870'); R(GAR.dx1 - 6.5, 286.5, 2, 1, '#8a6a20');
+      /* sarılmış garaj kapısı */
+      for (y = 0; y < 4.5; y += 0.25) R(GAR.dx0 - 1, GAR.dy0 + y, GAR.dx1 - GAR.dx0 + 2, 0.25, (y % 1.5) < 0.25 ? '#a8a08c' : mix('#e8e0cc', '#c8c0ac', y / 4.5));
+      R(GAR.dx0 - 1, GAR.dy0 + 4.5, GAR.dx1 - GAR.dx0 + 2, 0.75, 'rgba(0,0,0,0.25)');
+      /* lambalar */
+      [g0 + 3, g1 - 6].forEach(function (lx) { R(lx - 0.5, 269.5, 4, 6, '#26262c'); R(lx, 270.5, 3, 4, '#f2d48a'); R(lx, 270.5, 1, 4, '#fff4c8'); R(lx - 0.5, 268.5, 4, 1, '#3a3a40'); });
+      /* garaj yolu: beton plakalar, derz, lekeler */
+      for (y = GAR.base; y < 352; y += 0.25) { var e = (y - GAR.base) * 0.35, k2 = (y - GAR.base) % 8; R(GAR.dx0 - 2 - e, y, GAR.dx1 - GAR.dx0 + 4 + 2 * e, 0.25, k2 < 0.25 ? '#8a867c' : mix('#c4c0b6', '#aaa69c', (y - GAR.base) / 30)); }
+      R(GAR.dx0 - 2, GAR.base, GAR.dx1 - GAR.dx0 + 4, 0.75, '#7a766c'); R(GAR_MIDX(), GAR.base, 0.25, 352 - GAR.base, '#9a968c');
+      speckle(GAR.dx0 + 4, GAR.base + 2, GAR.dx1 - GAR.dx0 - 8, 26, '#9e9a90', 0.04, 61);
+    }
+    function GAR_MIDX() { return (GAR.dx0 + GAR.dx1) / 2; }
 
     /* ---------- SERA ---------- */
     function drawGreenhouse() {
-      var x0 = 4, x1 = 70, base = 348, top = 300, peak = 282, mid = 37, x, y;
-      /* içi: toprak, raflar, bitkiler */
-      for (y = peak; y < base; y++) {
-        var hw = y < top ? Math.round((y - peak) * (x1 - x0) / 2 / (top - peak)) : (x1 - x0) / 2;
-        R(mid - hw, y, hw * 2, 1, mix('#bfe2d8', '#e8f6f0', (y - peak) / (base - peak)));
+      var x0 = 4, x1 = 70, base = 348, top = 300, peak = 282, mid = 37, x, y, i;
+      R(x0 + 2, base - 1, x1 - x0 + 4, 2, 'rgba(0,0,0,0.18)');
+      for (y = peak; y < base; y += 0.25) {
+        var hw = y < top ? (y - peak) * (x1 - x0) / 2 / (top - peak) : (x1 - x0) / 2;
+        R(mid - hw, y, hw * 2, 0.25, mix('#b4dcd0', '#e4f4ee', (y - peak) / (base - peak)));
       }
-      R(x0, 336, x1 - x0, 12, '#6a4a30'); R(x0, 336, x1 - x0, 1, '#8a6440');
-      R(x0 + 2, 322, 24, 2, PAL.woodM); R(x1 - 26, 322, 24, 2, PAL.woodM);
+      /* toprak yatak + raflar */
+      for (y = 336; y < 348; y += 0.25) R(x0, y, x1 - x0, 0.25, mix('#7a5638', '#4e341e', (y - 336) / 12));
+      R(x0, 336, x1 - x0, 0.5, '#9a7450'); speckle(x0, 337, x1 - x0, 10, '#3a2614', 0.05, 71);
+      R(x0 + 2, 322, 24, 1.5, PAL.woodM); R(x0 + 2, 322, 24, 0.4, PAL.woodL); R(x1 - 26, 322, 24, 1.5, PAL.woodM); R(x1 - 26, 322, 24, 0.4, PAL.woodL);
+      R(x0 + 3, 323.5, 0.75, 12.5, PAL.wood); R(x0 + 24, 323.5, 0.75, 12.5, PAL.wood); R(x1 - 25, 323.5, 0.75, 12.5, PAL.wood); R(x1 - 4, 323.5, 0.75, 12.5, PAL.wood);
       for (x = x0 + 4; x < x1 - 2; x += 8) {
         if (season() === 'kis' && x % 16 === 4) continue;
-        var ph = 8 + Math.round(rand01(x) * 6);
-        R(x + 1, 336 - ph, 1, ph, '#3a7a3a'); R(x - 1, 336 - ph + 2, 2, 2, PAL.leafL); R(x + 2, 336 - ph + 4, 2, 2, PAL.leaf); R(x, 336 - ph, 2, 2, PAL.leafL);
-        if (season() !== 'kis') { R(x + 2, 336 - ph + 6, 2, 2, PAL.red); R(x - 1, 336 - ph + 8, 2, 2, x % 3 ? PAL.redL : PAL.orange); }
+        var ph = 8 + rand01(x) * 6;
+        lineR(x + 1, 336, x + 1, 336 - ph, 0.5, '#3a7a3a'); lineR(x + 1, 330, x + 4, 333, 0.25, '#3a7a3a');
+        for (i = 0; i < 4; i++) { var ly = 336 - ph + i * 2.6, lx = x + 1 + (i % 2 ? 1.6 : -1.6); discS(lx, ly, 1.1, PAL.leaf); discS(lx - 0.3, ly - 0.3, 0.5, PAL.leafL); }
+        if (season() !== 'kis') { discS(x + 2.8, 336 - ph + 6.5, 1.1, PAL.red); R(x + 2.4, 336 - ph + 6, 0.5, 0.4, '#ff9a8a'); discS(x - 0.8, 336 - ph + 9, 1, x % 3 ? PAL.redL : PAL.orange); }
       }
-      for (x = x0 + 6; x < x1 - 4; x += 10) { R(x, 317, 5, 5, '#c0623a'); R(x + 1, 313, 3, 4, PAL.leafL); }
-      /* çerçeve (beyaz) */
-      var fc = '#f0f2ee', fs = '#b8c0bc';
-      R(x0, top, 1, base - top, fc); R(x1 - 1, top, 1, base - top, fc);
-      for (x = x0 + 11; x < x1 - 2; x += 11) R(x, top, 1, base - top, fc);
-      R(x0, top, x1 - x0, 1, fc); R(x0, 320, x1 - x0, 1, fc); R(x0, base - 1, x1 - x0, 1, fs);
-      for (y = peak; y <= top; y++) { var hw2 = Math.round((y - peak) * (x1 - x0) / 2 / (top - peak)); R(mid - hw2, y, 1, 1, fc); R(mid + hw2 - 1, y, 1, 1, fc); }
-      R(mid, peak, 1, top - peak, fc);
-      /* camda parlama */
-      for (var i = 0; i < 6; i++) { R(x0 + 3 + i, 306 + i, 1, 1, '#ffffff'); R(x0 + 25 + i, 324 + i, 1, 1, '#ffffff'); R(x1 - 14 + i, 304 + i, 1, 1, '#ffffff'); }
+      for (x = x0 + 6; x < x1 - 4; x += 10) { for (y = 317; y < 322; y += 0.25) R(x + (y - 317) * 0.15, y, 5 - (y - 317) * 0.3, 0.25, mix('#d0703e', '#9a4a2a', (y - 317) / 5)); discS(x + 2.5, 315, 2, PAL.leaf); discS(x + 2, 314.4, 1, PAL.leafL); }
+      /* çerçeve (beyaz alüminyum) */
+      var fc = '#f4f6f2', fs = '#a8b0ac';
+      function bar(xa, ya, xb, yb) { lineR(xa + 0.25, ya + 0.25, xb + 0.25, yb + 0.25, 0.9, fs); lineR(xa, ya, xb, yb, 0.75, fc); }
+      bar(x0, top, x0, base); bar(x1 - 1, top, x1 - 1, base);
+      for (x = x0 + 11; x < x1 - 2; x += 11) bar(x, top, x, base);
+      bar(x0, top, x1 - 1, top); bar(x0, 320, x1 - 1, 320);
+      bar(x0, top, mid, peak); bar(mid, peak, x1 - 1, top); bar(mid, peak, mid, top);
+      for (x = x0 + 11; x < x1 - 2; x += 11) { var py2 = x < mid ? top - (x - x0) * (top - peak) / (mid - x0) : top - (x1 - x) * (top - peak) / (x1 - mid); bar(x, top, x, py2); }
+      /* cam yansımaları */
+      for (i = 0; i < 4; i++) { lineR(x0 + 3 + i * 16, 305, x0 + 8 + i * 16, 312, 0.5, 'rgba(255,255,255,0.7)'); lineR(x0 + 4 + i * 16, 324, x0 + 7 + i * 16, 328, 0.4, 'rgba(255,255,255,0.5)'); }
       /* kapı */
-      R(mid - 5, 324, 10, 24, fs); R(mid - 4, 325, 8, 23, 'rgba(255,255,255,0)'); R(mid - 4, 325, 8, 1, fc); R(mid + 3, 336, 1, 2, '#c8a040');
-      R(x0 - 1, base - 1, x1 - x0 + 2, 2, PAL.stone);
+      R(mid - 5, 324, 10, 24, fs); R(mid - 4.5, 324.5, 9, 23.5, 'rgba(200,230,225,0.6)'); R(mid - 4.5, 324.5, 9, 0.5, fc); R(mid + 2.8, 335, 0.75, 2.5, '#c8a040');
+      R(x0 - 1, base - 1, x1 - x0 + 2, 2, PAL.stone); R(x0 - 1, base - 1, x1 - x0 + 2, 0.5, PAL.stoneL);
     }
 
     /* ---------- BALKON (direkler aynı zamanda hamak direği) ---------- */
     var BAL = { x0: 74, x1: 120, p0: 77, p1: 116 };
     function drawBalcony() {
       var y = FLOOR.u, x;
-      /* direkler */
-      R(BAL.p0 - 1, y + 4, 4, FLOOR.yard - y - 3, PAL.woodM); R(BAL.p0 - 1, y + 4, 1, FLOOR.yard - y - 3, PAL.woodL); R(BAL.p0 + 2, y + 4, 1, FLOOR.yard - y - 3, PAL.woodD);
-      R(BAL.p1 - 1, y + 4, 4, FLOOR.yard - y - 3, PAL.woodM); R(BAL.p1 - 1, y + 4, 1, FLOOR.yard - y - 3, PAL.woodL); R(BAL.p1 + 2, y + 4, 1, FLOOR.yard - y - 3, PAL.woodD);
-      R(BAL.p0 - 3, FLOOR.yard - 1, 8, 2, PAL.stone); R(BAL.p1 - 3, FLOOR.yard - 1, 8, 2, PAL.stone);
-      /* zemin */
-      R(BAL.x0, y, BAL.x1 - BAL.x0, 5, PAL.woodM); R(BAL.x0, y, BAL.x1 - BAL.x0, 1, PAL.woodLL); R(BAL.x0, y + 4, BAL.x1 - BAL.x0, 1, PAL.woodD);
+      [BAL.p0, BAL.p1].forEach(function (px) {
+        R(px - 1, y + 4, 4, FLOOR.yard - y - 3, PAL.woodM); R(px - 1, y + 4, 1, FLOOR.yard - y - 3, PAL.woodL); R(px - 1, y + 4, 0.25, FLOOR.yard - y - 3, PAL.woodLL); R(px + 2, y + 4, 1, FLOOR.yard - y - 3, PAL.woodD);
+        R(px - 3, FLOOR.yard - 1.5, 8, 2.5, PAL.stone); R(px - 3, FLOOR.yard - 1.5, 8, 0.5, PAL.stoneL); R(px + 3, y + 4, 2, FLOOR.yard - y - 3, 'rgba(0,0,0,0.1)');
+      });
+      lineR(BAL.p0 + 2, y + 6, BAL.p0 + 9, y + 1, 1, PAL.wood); lineR(BAL.p1 - 1, y + 6, BAL.p1 - 8, y + 1, 1, PAL.wood);
+      R(BAL.x0, y, BAL.x1 - BAL.x0, 5, PAL.woodM); R(BAL.x0, y, BAL.x1 - BAL.x0, 0.75, PAL.woodLL); R(BAL.x0, y + 0.75, BAL.x1 - BAL.x0, 0.25, PAL.woodL); R(BAL.x0, y + 4, BAL.x1 - BAL.x0, 1, PAL.woodD);
+      for (x = BAL.x0; x < BAL.x1; x += 6) R(x, y + 1, 0.25, 3, PAL.wood);
+      R(BAL.x0, y + 5, BAL.x1 - BAL.x0, 1.5, 'rgba(0,0,0,0.15)');
       /* korkuluk */
-      R(BAL.x0, y - 18, BAL.x1 - BAL.x0, 2, PAL.wood); R(BAL.x0, y - 18, BAL.x1 - BAL.x0, 1, PAL.woodL);
-      for (x = BAL.x0; x < BAL.x1; x += 5) R(x, y - 16, 2, 16, PAL.woodM);
-      R(BAL.x0, y - 16, 1, 16, PAL.woodD);
-      /* tente */
-      for (x = BAL.x0 - 2; x < BAL.x1; x++) { var st = Math.floor((x - BAL.x0 + 2) / 4) % 2; R(x, 190, 1, 6, st ? '#ffffff' : '#d23a32'); }
-      for (x = BAL.x0 - 2; x < BAL.x1; x += 4) R(x, 196, 2, 2, Math.floor((x - BAL.x0 + 2) / 4) % 2 ? '#e8e8e8' : '#a82a24');
-      R(BAL.x0 - 2, 189, BAL.x1 - BAL.x0 + 2, 1, '#7a2a20');
+      R(BAL.x0, y - 18.5, BAL.x1 - BAL.x0, 2.5, PAL.wood); R(BAL.x0, y - 18.5, BAL.x1 - BAL.x0, 0.75, PAL.woodL); R(BAL.x0, y - 16.25, BAL.x1 - BAL.x0, 0.25, PAL.woodD);
+      for (x = BAL.x0 + 1; x < BAL.x1; x += 4) { R(x, y - 16, 1.75, 16, PAL.woodM); R(x, y - 16, 0.5, 16, PAL.woodL); R(x + 1.5, y - 16, 0.25, 16, PAL.woodD); }
+      R(BAL.x0, y - 3, BAL.x1 - BAL.x0, 1, PAL.wood);
+      /* tente: kumaş şeritler, sarkma, gölge */
+      for (x = BAL.x0 - 2; x < BAL.x1; x += 0.25) { var st = Math.floor((x - BAL.x0 + 2) / 4) % 2, sag = Math.sin(((x - BAL.x0 + 2) % 4) / 4 * Math.PI) * 0.6;
+        for (var yy = 190; yy < 196 + sag; yy += 0.25) R(x, yy, 0.25, 0.25, mix(st ? '#ffffff' : '#d23a32', '#000000', (yy - 190) / 6 * 0.15));
+        R(x, 196 + sag, 0.25, 1.5, st ? '#e8e8e8' : '#a82a24'); }
+      R(BAL.x0 - 2.5, 189, BAL.x1 - BAL.x0 + 2.5, 1, '#7a2a20'); R(BAL.x0 - 2, 198.5, BAL.x1 - BAL.x0 + 2, 2, 'rgba(0,0,0,0.12)');
     }
 
     /* ---------- HAVUZ ---------- */
@@ -529,41 +616,56 @@
 
     /* ---------- BAHÇE ---------- */
     function drawYardDetails() {
-      var x, i;
-      /* ön yol: kapıdan kaldırıma taşlar */
-      for (var y = 318; y < 352; y += 5) { var sx = 202 + ((y / 5) % 2 ? 2 : 0); R(sx, y, 12, 4, PAL.stoneL); R(sx + 14, y, 12, 4, PAL.stoneL); R(sx, y + 3, 12, 1, PAL.stone); R(sx + 14, y + 3, 12, 1, PAL.stone); }
-      /* çiçek tarhları (evin önü) */
-      R(126, 316, 72, 8, '#6a4a30'); R(126, 316, 72, 1, '#8a6440'); speckle(126, 317, 72, 7, '#4e341e', 0.2, 31);
+      var x, i, y;
+      /* ön yol: kapıdan kaldırıma taş plakalar */
+      for (y = 318; y < 352; y += 5) { var sx = 202 + ((y / 5) % 2 ? 2 : 0);
+        [sx, sx + 14].forEach(function (px) { R(px + 0.5, y + 0.5, 12, 4, 'rgba(0,0,0,0.2)'); R(px, y, 12, 4, PAL.stoneL); R(px, y, 12, 0.5, '#f0ece4'); R(px, y + 3.25, 12, 0.75, PAL.stone); R(px + 11.5, y, 0.5, 4, PAL.stone); speckle(px, y + 0.5, 12, 3, PAL.stone, 0.03, px + y); }); }
+      /* çiçek tarhı: kenar taşı, toprak, çiçekler */
+      for (y = 316; y < 324; y += 0.25) R(126, y, 72, 0.25, mix('#7a5638', '#4e341e', (y - 316) / 8));
+      speckle(126, 317, 72, 7, '#3a2614', 0.05, 31);
+      for (x = 126; x < 198; x += 3) { R(x, 323, 2.75, 1.5, PAL.stoneL); R(x, 323, 2.75, 0.4, '#f0ece4'); R(x + 2.5, 323, 0.25, 1.5, PAL.stoneD); }
       for (x = 130; x < 196; x += 7) {
-        if (season() === 'kis') { R(x + 2, 312, 1, 4, '#5a4a3a'); continue; }
-        R(x + 2, 309, 1, 7, PAL.grassD); R(x + 1, 308, 3, 2, PAL.leaf);
+        if (season() === 'kis') { lineR(x + 2, 316, x + 2, 312, 0.4, '#5a4a3a'); lineR(x + 2, 313, x + 3.5, 311.5, 0.25, '#5a4a3a'); continue; }
+        lineR(x + 2, 316, x + 2, 307, 0.5, PAL.grassD); discS(x + 0.8, 311, 1.1, PAL.leaf); discS(x + 3.2, 309.5, 1, PAL.leaf);
         var fc = ['#e85a7a', PAL.yelL, '#f2f2f2', '#b87ae8', PAL.orange][Math.floor(rand01(x) * 5)];
-        if (season() !== 'guz') { R(x + 1, 306, 3, 2, fc); R(x + 2, 305, 1, 1, fc); R(x + 2, 307, 1, 1, PAL.yel); }
+        if (season() !== 'guz') { for (var pt = 0; pt < 5; pt++) { var pa = pt / 5 * Math.PI * 2; discS(x + 2 + Math.cos(pa) * 1.1, 305.5 + Math.sin(pa) * 1.1, 0.8, fc); } discS(x + 2, 305.5, 0.6, PAL.yel); }
       }
-      /* çalılar */
       bush(244, 318, 7, 41, '#e85a7a'); bush(262, 320, 6, 42, PAL.yelL); bush(392, 320, 7, 43, null); bush(10, 352, 5, 44, null);
       bush(130, 348, 6, 45, '#f2f2f2'); bush(194, 350, 4, 46, '#b87ae8');
-      /* çit: garajın sağ tarafı ve seranın arkası */
-      for (x = -ox - 4; x < 2; x += 5) { R(x, 330, 2, 18, '#e8e0cc'); }
+      /* çit */
+      for (x = -ox - 4; x < 2; x += 5) { R(x + 0.5, 331, 2, 17, 'rgba(0,0,0,0.15)'); R(x, 330, 2, 18, '#ece4d0'); R(x, 330, 0.5, 18, '#ffffff'); R(x + 1.5, 330, 0.5, 18, '#c8c0ac'); R(x, 329, 2, 1, '#ece4d0'); R(x + 0.5, 328.5, 1, 0.5, '#ece4d0'); }
+      R(-ox - 4, 334, ox + 6, 1, '#d8d0bc'); R(-ox - 4, 342, ox + 6, 1, '#d8d0bc');
       /* posta kutusu */
-      R(236, 336, 2, 12, PAL.woodD); R(231, 330, 12, 7, PAL.blue); R(231, 330, 12, 1, PAL.blueL); R(243, 331, 1, 4, PAL.red);
+      R(236, 336, 2, 12, PAL.woodD); R(236, 336, 0.5, 12, PAL.woodL);
+      R(231, 331, 12, 6, PAL.blue); discS(237, 331, 6, PAL.blue); R(231, 331, 12, 6, PAL.blue); R(231, 336.5, 12, 0.5, PAL.blueD);
+      for (y = 325; y < 331; y += 0.25) { var hw = Math.sqrt(Math.max(0, 36 - (331 - y) * (331 - y))); R(237 - hw, y, hw * 2, 0.25, y < 327 ? PAL.blueL : PAL.blue); }
+      R(243, 328, 0.75, 6, '#3a3a40'); R(243.75, 328, 2.5, 2, PAL.red); R(232, 333, 4, 0.5, PAL.blueD);
       /* sokak lambası (sağ) */
-      R(506, 300, 2, 52, '#3a3a40'); R(500, 298, 10, 3, '#3a3a40'); R(500, 301, 6, 2, '#f2e2a0');
-      /* çakıl ve çiçekler çimende */
-      for (i = 0; i < 40; i++) { var fx2 = 72 + Math.round(rand01(i * 9.1) * 330), fy2 = 326 + Math.round(rand01(i * 4.7) * 20); if (fx2 > POOL.x0 - 6 && fx2 < POOL.x1 + 6 && fy2 < POOL.y1 + 4) continue; if (fx2 > 198 && fx2 < 232) continue; if (fx2 > GAR.dx0 - 14) continue; if (season() !== 'kis') R(fx2, fy2, 1, 1, ['#f2f2f2', PAL.yelL, '#e85a7a'][i % 3]); }
+      R(506, 300, 2, 52, '#3a3a40'); R(506, 300, 0.5, 52, '#6a6a72'); R(505, 349, 4, 3, '#2a2a30');
+      lineR(507, 300, 502, 298.5, 1, '#3a3a40'); R(499, 297.5, 9, 2.5, '#2e2e34'); R(499.5, 300, 6, 1.5, '#f2e2a0'); R(500, 300, 2, 1, '#ffffff');
+      /* çimende küçük çiçek/çakıl */
+      for (i = 0; i < 60; i++) { var fx2 = 72 + rand01(i * 9.1) * 330, fy2 = 326 + rand01(i * 4.7) * 20; if (fx2 > POOL.x0 - 6 && fx2 < POOL.x1 + 6 && fy2 < POOL.y1 + 6) continue; if (fx2 > 198 && fx2 < 232) continue; if (fx2 > GAR.dx0 - 14) continue;
+        if (season() !== 'kis') { discS(fx2, fy2, 0.45, ['#f2f2f2', PAL.yelL, '#e85a7a'][i % 3]); R(fx2 - 0.125, fy2 - 0.125, 0.25, 0.25, PAL.yel); } else R(fx2, fy2, 0.5, 0.25, '#8a8070'); }
+      /* çim tutamları */
+      for (x = -ox; x < LW - ox; x += 0.75) if (rand01(x * 3.9) < 0.35) { var gy = 312 + rand01(x * 7.1) * 38; if (gy > 316 && x > 124 && x < 200 && gy < 325) continue; if (x > POOL.x0 - 5 && x < POOL.x1 + 5 && gy > POOL.y0 - 5 && gy < POOL.y1 + 6) continue; if (x > GAR.dx0 - 14 && x < GAR.dx1 + 14) continue; if (x > 198 && x < 232) continue; if (x > 2 && x < 72 && gy > 282) continue;
+        R(x, gy - 1, 0.25, 1, PAL.grassD); R(x + 0.25, gy - 1.5, 0.25, 1, season() === 'kis' ? '#6a8a50' : PAL.grassL); }
     }
 
     /* ---------- OTOBÜS DURAĞI (tabela + bank) ---------- */
     function drawStopStatic() {
-      var x = STOP.x, b0 = STOP.bx0, b1 = STOP.bx1;
+      var x = STOP.x, b0 = STOP.bx0, b1 = STOP.bx1, q;
       /* bank */
-      R(b0, 344, b1 - b0, 2, PAL.woodL); R(b0, 344, b1 - b0, 1, PAL.woodLL); R(b0, 338, b1 - b0, 2, PAL.woodM);
-      R(b0 + 1, 346, 2, 7, '#3a3a40'); R(b1 - 3, 346, 2, 7, '#3a3a40'); R(b0 + 1, 338, 1, 8, '#3a3a40'); R(b1 - 2, 338, 1, 8, '#3a3a40');
+      R(b0 + 1, 352.5, b1 - b0, 1, 'rgba(0,0,0,0.2)');
+      R(b0, 343.5, b1 - b0, 2.5, PAL.woodM); R(b0, 343.5, b1 - b0, 0.75, PAL.woodLL); R(b0, 345.5, b1 - b0, 0.5, PAL.woodD);
+      for (q = 0; q < 2; q++) { R(b0, 337 + q * 2.6, b1 - b0, 2, PAL.woodM); R(b0, 337 + q * 2.6, b1 - b0, 0.5, PAL.woodL); R(b0, 338.75 + q * 2.6, b1 - b0, 0.25, PAL.woodD); }
+      [b0 + 1, b1 - 3].forEach(function (lx) { R(lx, 346, 2, 7, '#3a3a40'); R(lx, 346, 0.5, 7, '#6a6a72'); R(lx + 0.5, 337, 1, 9, '#3a3a40'); });
       /* tabela direği */
-      R(x, 316, 2, 40, '#4a4a52'); R(x, 316, 1, 40, '#6a6a72'); R(x - 2, 355, 6, 2, '#3a3a40');
+      R(x, 316, 2, 40, '#4a4a52'); R(x, 316, 0.6, 40, '#8a8a94'); R(x + 1.5, 316, 0.5, 40, '#2a2a30'); R(x - 2, 355, 6, 2, '#3a3a40'); R(x - 2, 355, 6, 0.5, '#5a5a62');
       /* yuvarlak tabela + otobüs simgesi */
-      discS(x + 1, 311, 6, '#ffffff'); discS(x + 1, 311, 5, '#2a6ab8');
-      R(x - 2, 308, 7, 5, '#ffffff'); R(x - 1, 309, 5, 2, '#2a6ab8'); R(x - 1, 313, 1, 1, '#ffffff'); R(x + 3, 313, 1, 1, '#ffffff');
+      discS(x + 1, 311, 6.2, '#c8ccd2'); discS(x + 1, 311, 5.6, '#ffffff'); discS(x + 1, 311, 4.8, '#2a6ab8'); discS(x, 310, 3, '#3a7ac8');
+      R(x - 2, 308, 6, 4.5, '#ffffff'); R(x - 1.25, 308.75, 4.5, 1.75, '#2a6ab8'); R(x - 1.25, 311, 1, 0.75, '#f2c040'); R(x + 2.25, 311, 1, 0.75, '#f2c040');
+      discS(x - 0.75, 313, 0.7, '#ffffff'); discS(x + 2.75, 313, 0.7, '#ffffff');
       /* sefer tablosu */
-      R(x + 3, 322, 8, 10, '#f4f0e0'); R(x + 3, 322, 8, 1, PAL.yel); R(x + 4, 325, 6, 1, '#8a8a8a'); R(x + 4, 327, 5, 1, '#8a8a8a'); R(x + 4, 329, 6, 1, '#8a8a8a');
+      R(x + 3, 322, 8.5, 10.5, '#5a5a62'); R(x + 3.5, 322.5, 7.5, 9.5, '#f4f0e0'); R(x + 3.5, 322.5, 7.5, 1.5, PAL.yel);
+      for (q = 0; q < 5; q++) { R(x + 4.25, 325 + q * 1.4, 2, 0.5, '#5a5a5a'); R(x + 7, 325 + q * 1.4, 3, 0.5, '#9a9a9a'); }
     }

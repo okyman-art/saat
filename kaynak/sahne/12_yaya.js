@@ -25,20 +25,25 @@
     }
     function pedPal(sp) {
       return { skin: sp.skin[0], skinS: sp.skin[1], eye: '#2a1a14', mouth: mix(sp.skin[1], '#a03030', 0.45), blush: mix(sp.skin[0], '#ff8080', 0.28),
-        hair: sp.hair.c[0], hairL: sp.hair.c[1], hairD: sp.hair.c[2] };
+        hair: sp.hair.c[0], hairL: sp.hair.c[1], hairD: sp.hair.c[2], fem: sp.fem, old: sp.age === 'o' };
     }
     /* Baş (yandan) */
     function pedHead(G, p, sk, eyes) {
       var hx = sk.hx, hy = sk.hy, rx = sk.rx, ry = sk.ry;
-      G.rect(hx - 2, hy + Math.round(ry * 0.7), 4, 4, p.skinS);
+      G.rect(hx - 1.8, hy + ry * 0.55, 3.6, 4, p.skinS); G.rect(hx - 1.8, hy + ry * 0.55, 3.6, 1, mix(p.skinS, '#000000', 0.12));
       G.ell(hx, hy, rx, ry, p.skinS);
-      G.ell(hx + 0.3, hy - 0.4, rx - 0.4, ry - 0.4, p.skin);
-      G.put(hx + Math.round(rx), hy + 1, p.skin); G.put(hx + Math.round(rx), hy + 2, p.skinS);
-      if (eyes === 'down') G.rect(hx + 2, hy + 1, 2, 1, p.eye);
-      else { G.rect(hx + 2, hy, 1, 2, p.eye); G.put(hx + 3, hy, '#ffffff'); G.put(hx + 3, hy + 1, p.eye); }
-      G.rect(hx + 2, hy - 2, 2, 1, p.hairD);
-      G.put(hx + 1, hy + 2, p.blush);
-      G.put(hx + 3, hy + 3, p.mouth);
+      G.ell(hx + 0.3, hy - 0.4, rx - 0.45, ry - 0.45, p.skin);
+      G.ell(hx + 1.8, hy - 2, 1.6, 1.2, mix(p.skin, '#ffffff', 0.18));
+      G.ell(hx + rx - 0.1, hy + 0.9, 0.95, 0.85, p.skin); G.rect(hx + rx - 0.4, hy + 0.4, 0.5, 0.5, mix(p.skin, '#ffffff', 0.3)); G.rect(hx + rx - 0.6, hy + 1.6, 0.75, 0.25, p.skinS);
+      G.line(hx + rx - 0.6, hy + 2.3, hx + 1.5, hy + ry - 0.6, 0.25, mix(p.skin, p.skinS, 0.5));
+      G.ell(hx - 1.3, hy + 0.6, 1.1, 1.5, p.skinS); G.ell(hx - 1.15, hy + 0.6, 0.55, 0.9, mix(p.skinS, '#000000', 0.15));
+      G.ell(hx + 1.4, hy + 1.8, 1, 0.6, p.blush);
+      if (eyes === 'down') G.line(hx + 2.1, hy + 0.3, hx + 3.3, hy + 0.4, 0.3, p.eye);
+      else { G.ell(hx + 2.7, hy, 0.75, 0.62, '#fbf6f0'); G.ell(hx + 3, hy + 0.05, 0.4, 0.55, p.eye); G.rect(hx + 2.85, hy - 0.35, 0.25, 0.25, '#ffffff');
+        G.line(hx + 2, hy - 0.6, hx + 3.5, hy - 0.65, 0.3, mix(p.eye, p.skinS, 0.3)); if (p.fem) G.line(hx + 3.4, hy - 0.6, hx + 3.8, hy - 0.95, 0.2, p.eye); }
+      G.line(hx + 1.7, hy - 1.7, hx + 3.6, hy - 1.75, 0.45, p.hairD);
+      if (p.old) { G.line(hx + 3.5, hy + 0.5, hx + 3.9, hy + 0.9, 0.2, p.skinS); G.line(hx + 1.5, hy + 2.6, hx + 2.3, hy + 3.1, 0.2, p.skinS); }
+      G.line(hx + 2.6, hy + 2.95, hx + rx - 0.4, hy + 2.8, 0.35, p.mouth); G.rect(hx + 2.9, hy + 3.3, 0.75, 0.25, mix(p.mouth, p.skin, 0.5));
     }
     /* Saç: arka kısım (vücudun arkasında kalan uzun saç) */
     function pedHairBack(G, p, sk, st, f) {
@@ -209,11 +214,22 @@
       G.rect(28, 26 + bob, 1, 1, sh[1]);
       return { hand: [36, 25] };
     }
+    function nz(X, Y) { var n = Math.sin(X * 12.9898 + Y * 78.233) * 43758.5453; return n - Math.floor(n); }
+    function pedTex(G, sp) {
+      var h = sp.hair.c, tc = sp.top.c, pc = sp.bot.c;
+      G.tex(h[0], function (X, Y) { var n = nz(X >> 1, Y); return n < 0.25 ? h[2] : n > 0.8 ? h[1] : null; });
+      var t = sp.top.t;
+      if (t === 'puffer') G.tex(tc, function (X, Y) { var n = nz(X, Y); return n < 0.06 ? mix(tc, '#ffffff', 0.2) : null; });
+      else if (t === 'trench' || t === 'jacket') G.tex(tc, function (X, Y) { return (X + Y) % 4 === 0 ? mix(tc, '#000000', 0.08) : nz(X, Y) > 0.93 ? mix(tc, '#ffffff', 0.12) : null; });
+      else G.tex(tc, function (X, Y) { var n = nz(X, Y); return (Y % 3 === 0 && n < 0.4) ? mix(tc, '#000000', 0.07) : n > 0.95 ? mix(tc, '#ffffff', 0.15) : null; });
+      if (pc) [pc[0], pc[1]].forEach(function (c) { G.tex(c, function (X, Y) { return (X + Y * 2) % 5 === 0 ? mix(c, '#000000', 0.1) : nz(X, Y) > 0.92 ? mix(c, '#ffffff', 0.15) : null; }); });
+    }
     function pedSprite(sp, i) {
       var key = 'ped' + sp.id + '|' + i;
       if (cache[key]) return cache[key];
       var G = new Grid(44, 56), r = sp.zombie ? zombieFigure(G, sp, i) : pedFigure(G, sp, i);
-      if (sp.zombie) G.shadeEdges(false);
+      if (!sp.zombie) pedTex(G, sp);
+      G.shadeEdges(!sp.zombie);
       G.outline();
       cache[key] = { c: G.toCanvas(false), f: G.toCanvas(true), hand: r.hand };
       return cache[key];
@@ -322,36 +338,35 @@
     function dogSprite(di, f, st) {
       return cached('dog' + di + st + f, function () {
         var d = DOGS[di], W = d.len + 12, H = d.h + d.leg + d.head + 6, G = new Grid(W, H);
-        var by = H - 1 - d.leg - d.h, bx = 3, i;
-        var legs = [bx + 1, bx + 4, bx + d.len - 4, bx + d.len - 1], sw = [0, 0, 0, 0];
-        if (st === 'walk') { var s2 = [[2, -1, -2, 1], [1, 0, -1, 0], [-2, 1, 2, -1], [-1, 0, 1, 0]][f % 4]; sw = s2; }
-        var sit = st === 'sit';
-        for (i = 0; i < 4; i++) {
-          var lx = legs[i], back = i === 1 || i === 3;
-          if (sit && i < 2) continue;
-          G.line(lx, by + d.h - 1, lx + sw[i], H - 2, 2, back ? d.cS : d.c);
-          G.rect(lx + sw[i], H - 2, 2, 1, back ? d.cS : (d.w));
-        }
-        if (sit) { G.ell(bx + 4, H - 4, 4, 3, d.c); G.rect(bx + 1, H - 2, 5, 1, d.cS); }
-        var tilt = sit ? -3 : 0;
-        for (i = 0; i < d.len; i++) { var yy = by + (sit ? Math.round((d.len - i) * 0.25) : 0); G.rect(bx + i, yy + (i < 2 ? 1 : 0), 1, d.h - (i < 2 ? 2 : 0) + (sit ? Math.round((d.len - i) * -0.25) + 2 : 0), d.c); }
-        G.rect(bx + 2, by + d.h - 2, d.len - 4, 1, d.w);
-        if (d.spots) { G.rect(bx + 4, by + 1, 3, 2, d.spots); G.rect(bx + 10, by + 2, 2, 2, d.spots); }
-        G.rect(bx, by, d.len, 1, mix(d.c, '#ffffff', 0.12));
+        var by = H - 1 - d.leg - d.h, bx = 3, i, L = mix(d.c, '#ffffff', 0.2);
+        var legs = [bx + 1.5, bx + 3.5, bx + d.len - 3.5, bx + d.len - 1.5], sw = [0, 0, 0, 0];
+        if (st === 'walk') sw = [[2, -1, -2, 1], [1, 0, -1, 0], [-2, 1, 2, -1], [-1, 0, 1, 0]][f % 4];
+        var sit = st === 'sit', tilt = sit ? -3 : 0;
+        for (i = 0; i < 4; i++) { var back = i === 1 || i === 3; if (!back) continue; if (sit && i < 2) continue;
+          G.line(legs[i], by + d.h - 1.5, legs[i] + sw[i] * 0.8, H - 2.2, 1.5, d.cS); G.ell(legs[i] + sw[i] * 0.8 + 0.5, H - 1.8, 1.1, 0.6, d.cS); }
         /* kuyruk */
-        if (d.tail === 'stub') G.rect(bx - 2, by, 2, 2, d.c);
-        else if (d.tail === 'up') { G.line(bx, by + 1, bx - 3, by - 3 + (f % 2), 2, d.c); }
-        else { G.line(bx, by + 1, bx - 4, by + 1 + (f % 2), 2, d.c); G.put(bx - 5, by + 2 + (f % 2), d.w); }
+        var wag = f % 2 ? 0.8 : -0.4;
+        if (d.tail === 'stub') G.ell(bx - 0.5, by + 1, 1.4, 1.1, d.c);
+        else if (d.tail === 'up') { G.line(bx + 0.5, by + 1.5, bx - 2, by - 1 + wag, 1.4, d.c); G.line(bx - 2, by - 1 + wag, bx - 2.6, by - 3 + wag, 1.1, d.c); }
+        else { G.line(bx + 0.5, by + 1.5, bx - 3, by + 1.5 + wag, 1.6, d.c); G.line(bx - 3, by + 1.5 + wag, bx - 5, by + 3 + wag, 1.2, d.c); G.ell(bx - 5, by + 3 + wag, 0.6, 0.6, d.w); }
+        if (sit) { G.ell(bx + 4, H - 4.5, 4.2, 3.4, d.c); G.ell(bx + 3.5, H - 1.8, 3, 0.8, d.cS); for (i = 0; i <= d.len; i += 0.25) { var yy = by + (d.len - i) * 0.28; G.rect(bx + i, yy + 0.5, 0.25, d.h - (d.len - i) * 0.1, d.c); } }
+        else { G.ell(bx + d.len / 2, by + d.h / 2, d.len / 2 + 0.3, d.h / 2, d.c); G.ell(bx + d.len - 2, by + d.h / 2 - 0.3, 3, d.h / 2 + 0.3, d.c); G.ell(bx + d.len / 2, by + 1.2, d.len / 2 - 1.5, 0.9, L); G.ell(bx + d.len / 2 + 1, by + d.h - 1, d.len / 2 - 3, 0.9, d.w); }
+        if (d.spots) { G.ell(bx + 5, by + 2, 1.8, 1.3, d.spots); G.ell(bx + 10.5, by + 3, 1.3, 1.1, d.spots); G.ell(bx + 2.5, by + 4, 0.8, 0.7, d.spots); }
+        for (i = 0; i < 4; i++) { if (i === 1 || i === 3) continue; if (sit && i < 2) continue;
+          G.line(legs[i], by + d.h - 2, legs[i] + sw[i] * 0.8, H - 2.2, 1.7, d.c); G.ell(legs[i] + sw[i] * 0.8 + 0.6, H - 1.8, 1.2, 0.65, d.w); }
         /* baş */
         var hx = bx + d.len + 1, hy = by - d.head + 2 + tilt + (st === 'eat' ? d.head + 2 : 0);
-        G.rect(hx - 3, hy + 2, 4, d.head + 1, d.c);
-        G.ell(hx, hy + 2, d.head * 0.75 + 1, d.head * 0.7, d.c);
-        G.rect(hx + 1, hy + 3, 4, 3, d.w); G.put(hx + 5, hy + 3, '#1a1a1a');
-        G.put(hx + 1, hy + 1, '#1a1a1a');
-        if (d.ear === 'up') { G.rect(hx - 2, hy - 2, 2, 3, d.cS); G.put(hx - 1, hy - 3, d.cS); }
-        else G.rect(hx - 3, hy, 2, 4, d.cS);
-        if (st !== 'eat') { G.put(hx + 3, hy + 6, '#c03a3a'); }
-        G.outline();
+        G.line(hx - 2.5, hy + 4, bx + d.len - 2, by + 2, 3, d.c);
+        G.ell(hx, hy + 2.3, d.head * 0.72 + 0.8, d.head * 0.68, d.c); G.ell(hx - 0.4, hy + 1.2, d.head * 0.45, d.head * 0.3, L);
+        G.ell(hx + 2.8, hy + 3.6, 2.4, 1.45, d.w); G.ell(hx + 4.9, hy + 3, 0.75, 0.65, '#1a1a1a'); G.rect(hx + 4.6, hy + 2.6, 0.25, 0.25, '#8a8a8a');
+        G.line(hx + 3, hy + 4.7, hx + 4.6, hy + 4.4, 0.25, '#3a2a20');
+        G.ell(hx + 1.5, hy + 1.6, 0.6, 0.65, '#1a1a1a'); G.rect(hx + 1.5, hy + 1.2, 0.25, 0.25, '#ffffff');
+        if (d.ear === 'up') { for (var e = 0; e < 3; e += 0.25) G.rect(hx - 2.2 + e * 0.25, hy - 2.5 + e, 2.2 - e * 0.5, 0.25, d.cS); G.line(hx - 1.4, hy - 1.6, hx - 1.2, hy, 0.5, mix(d.cS, '#f0a0a0', 0.4)); }
+        else { G.ell(hx - 1.6, hy + 2.6, 1.3, 2.6, d.cS); G.ell(hx - 1.9, hy + 1.6, 0.5, 1.2, mix(d.cS, '#ffffff', 0.12)); }
+        if (st === 'walk') G.ell(hx + 3.6, hy + 5.4, 0.6, 0.9, '#e06a6a');
+        if (st !== 'eat') G.rect(hx - 2.8, hy + 5, 3, 0.8, ['#c03a3a', '#2a6ab8', '#e8b040'][di % 3]);
+        G.tex(d.c, function (X, Y) { var n = nz(X, Y); return n < 0.1 ? d.cS : n > 0.92 ? L : null; });
+        G.shadeEdges(true); G.outline();
         return { c: G.toCanvas(false), f: G.toCanvas(true), w: W, h: H, neck: [hx - 2, hy + 3] };
       });
     }

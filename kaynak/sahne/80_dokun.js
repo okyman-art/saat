@@ -228,7 +228,7 @@
       else if (held.t === 'ped') { var spr = pedSprite(o.sp, Math.floor(frame / 2) % 2 ? 8 : 2); blit(o.dir < 0 ? spr.f : spr.c, Math.round(X(o.hx)) - 20, Math.round(Y(o.hy)) - 14); }
       else if (held.t === 'stray') {
         if (o.kind === 'dog') { var dg = dogSprite(o.dog, Math.floor(frame / 2) % 4, 'walk'); blit(o.dir < 0 ? dg.f : dg.c, Math.round(X(o.hx)) - Math.floor(dg.w / 2), Math.round(Y(o.hy)) - 6); }
-        else { var fl = o.dir < 0, pal = CAT_PALS[o.pal], cs = cached('stcatwalk0' + o.pal + (fl ? 'L' : 'R'), function () { return pixSprite(CAT_ROWS.walk0, pal, true, fl); }); blit(cs.c, Math.round(X(o.hx)) - 11, Math.round(Y(o.hy)) - 6); }
+        else { var fl = o.dir < 0, pal = CAT_PALS[o.pal], cs = cached('stcatwalk0' + o.pal + (fl ? 'L' : 'R'), function () { return catSprite("walk0", pal, fl); }); blit(cs.c, Math.round(X(o.hx)) - 11, Math.round(Y(o.hy)) - 6); }
       }
     }
 

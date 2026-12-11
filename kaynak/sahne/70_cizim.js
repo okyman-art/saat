@@ -1,6 +1,16 @@
     /* =================== GÖKYÜZÜ: uçak, baca dumanı =================== */
     var PLANE = null, planeAt = 600, SMOKE = [];
     var PLANE_ROWS = ['.b..................', '.bb.................', '.bbwwwwwwwwwwwwwww..', 'bwwwcwcwcwcwcwcwwwww', '.gwwwwwwwbbwwwwwwww.', '..gggggggbbbbgggg...', '........bb..........'];
+    function planeSprite(fl) {
+      var G = new Grid(22, 9), y, x;
+      for (x = 1; x < 20.5; x += 0.25) { var t = x < 3 ? (x - 1) / 2 : x > 18 ? (20.5 - x) / 2.5 : 1, hh = 1.6 * Math.sqrt(Math.max(0, t)); for (y = 4.6 - hh; y < 4.6 + hh; y += 0.25) G.rect(x, y, 0.25, 0.25, mix('#ffffff', '#b8c2cc', (y - 4.6 + hh) / (2 * hh))); }
+      for (y = 0.5; y < 3.4; y += 0.25) { var tx = 1.5 + (3.4 - y) * 0.6; G.rect(tx, y, 2.4, 0.25, mix('#4a80c8', '#2a5a98', y / 3.4)); }
+      G.line(9, 5.4, 12.5, 7.8, 1.2, '#9aa4ae'); G.line(9.2, 5, 12.2, 7.2, 0.4, '#d8dee4'); G.ell(11.8, 7.2, 1.4, 0.7, '#6a7480');
+      for (x = 5; x < 17; x += 1.1) G.rect(x, 3.8, 0.55, 0.6, '#3a5a7a');
+      G.rect(18.6, 3.8, 1.2, 0.7, '#2a3a4a'); G.rect(3, 5.2, 16.5, 0.4, '#3a6fb8'); G.rect(3, 5.6, 16.5, 0.2, '#e85a3a');
+      G.shadeEdges(true); G.outline(false, 1);
+      return { c: G.toCanvas(fl), w: G.w, h: G.h };
+    }
     function planeStep() {
       if (!PLANE && frame > planeAt) {
         planeAt = frame + rnd(1600, 4200);
@@ -12,7 +22,7 @@
     function planeDraw(dk) {
       if (!PLANE) return;
       var fl = PLANE.dir < 0;
-      var sp = cached('plane' + (fl ? 'L' : 'R'), function () { return pixSprite(PLANE_ROWS, { b: '#3a6fb8', w: '#eef2f6', c: '#5a7a9a', g: '#b8c2cc' }, true, fl); });
+      var sp = cached('plane' + (fl ? 'L' : 'R'), function () { return planeSprite(fl); });
       var x = Math.round(PLANE.x), y = PLANE.y;
       if (dk > 0.6) {
         if (frame % 8 < 3) A(x + (fl ? -2 : 20), y + 4, 2, 2, '#ff4040');
@@ -120,12 +130,22 @@
     function charTop(c) { return sitting(c) ? 46 : 54; }
     var HAMMOCK = { x0: BAL.p0 + 2, x1: BAL.p1, y: 318 };
     function hammockDraw(front) {
+      var bx = HAMMOCK.x0 - 3, by = HAMMOCK.y - 5, hc = cached('hammock' + (front ? 'F' : 'B') + FS, function () {
+        var c = mkHi(HAMMOCK.x1 - HAMMOCK.x0 + 6, 20), x2 = c.getContext('2d'), save = D; x2.translate(-X(bx), -Y(by)); D = x2; hammockPaint(front); D = save; return c; });
+      blit(hc, X(bx), Y(by));
+    }
+    function hammockPaint(front) {
       var h = HAMMOCK, x, n = h.x1 - h.x0;
-      for (x = 0; x <= n; x++) {
-        var t = x / n, sag = Math.round(Math.sin(t * Math.PI) * 9), y = h.y + sag;
-        if (!front) { R(h.x0 + x, y - 1, 1, 1, '#8a5a3a'); }
-        else { R(h.x0 + x, y, 1, 3, Math.floor(x / 4) % 2 ? '#e8b04a' : '#d0603a'); R(h.x0 + x, y + 3, 1, 1, '#a8442e'); }
+      if (!front) { lineR(h.x0 - 1, h.y - 3, h.x0 + 1, h.y, 0.4, '#c8b088'); lineR(h.x1 + 1, h.y - 3, h.x1 - 1, h.y, 0.4, '#c8b088');
+        R(h.x0 - 1.5, h.y - 3.5, 1.5, 1, '#5a5a62'); R(h.x1, h.y - 3.5, 1.5, 1, '#5a5a62');
+        for (x = 0; x <= n; x += 0.25) { var t0 = x / n, y0 = h.y + Math.sin(t0 * Math.PI) * 9; R(h.x0 + x, y0 - 1, 0.25, 0.5, '#8a5a3a'); }
+        return; }
+      for (x = 0; x <= n; x += 0.25) {
+        var t = x / n, sag = Math.sin(t * Math.PI) * 9, y = h.y + sag, band = Math.floor(x / 3) % 3, base = ['#d0603a', '#e8b04a', '#3a8ab8'][band];
+        for (var yy = 0; yy < 3.25; yy += 0.25) { var c = mix(base, '#ffffff', yy < 0.5 ? 0.3 : 0); c = mix(c, '#000000', yy / 3.25 * 0.3); if ((Math.floor(x * 4) + Math.floor(yy * 4)) % 4 === 0) c = mix(c, '#000000', 0.12); R(h.x0 + x, y + yy, 0.25, 0.25, c); }
+        if (Math.floor(x * 4) % 3 === 0) R(h.x0 + x, y + 3.25, 0.25, 0.75 + (Math.floor(x * 4) % 2) * 0.5, mix(base, '#ffffff', 0.4));
       }
+      lineR(h.x0, h.y, h.x0 + 3, h.y + 1, 0.5, '#c8b088'); lineR(h.x1, h.y, h.x1 - 3, h.y + 1, 0.5, '#c8b088');
     }
     function drawChar(c) {
       if (c.inBed || c.inCar || c.biking) return;
@@ -253,7 +273,7 @@
       if (wc !== 'clear') {
         var ccol = night ? '#3a4672' : sky === 'dusk' ? '#eab8a6' : (wc === 'rain' || wc === 'snow' ? '#c4cad4' : '#fbfcff');
         for (i = 0; i < clouds.length; i++) {
-          var cl = clouds[i], cxp = Math.round(((cl[0] + frame * 0.04 * cl[2]) % (LW + 80)) * 2) / 2 - 40;
+          var cl = clouds[i], cxp = Math.round(((cl[0] + frame * 0.04 * cl[2]) % (LW + 80)) * FS) / FS - 40;
           blit(cloudCanvas(i, ccol), cxp, cl[1] - 8);
         }
       }
@@ -276,11 +296,14 @@
     /* =================== ANA ÇİZİM =================== */
     function draw() {
       var dk = darkness(), wc = wcat(), i, c;
-      D = g;
-      g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false; g.webkitImageSmoothingEnabled = false;
       if (!STATIC || staticKey !== worldKey()) buildStatic();
-      g.clearRect(0, 0, LW, LH);
-      g.drawImage(STATIC, 0, 0, LW, LH);
+      /* ekran ölçeği = ince ölçek ise doğrudan ekran tuvaline çiz (bir tam kopya az) */
+      var direct = k === FS && cv.width === fb.width && cv.height === fb.height, G2 = direct ? ctx : g;
+      D = G2;
+      G2.setTransform(FS, 0, 0, FS, 0, 0); G2.imageSmoothingEnabled = false; G2.webkitImageSmoothingEnabled = false;
+      G2.globalCompositeOperation = 'copy';
+      G2.drawImage(STATIC, 0, 0, LW, LH);
+      G2.globalCompositeOperation = 'source-over';
       smokeDraw(dk);
       drawGarageContents();
       drawFire();
@@ -317,8 +340,9 @@
       skyBehind(dk);
 
       /* büyüt: mantıksal tuval -> ekran */
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.imageSmoothingEnabled = false; ctx.webkitImageSmoothingEnabled = false;
-      ctx.drawImage(fb, 0, 0, LW * k, LH * k);
+      if (!direct) ctx.drawImage(fb, 0, 0, LW * k, LH * k);
       bubbles();
     }
 
@@ -351,7 +375,7 @@
     function icon(n) { return cached('icon' + n, function () { return pixSprite(ICONS[n].rows, ICONS[n].pal, false, false); }); }
     /* ekran tuvali üzerinde mantıksal koordinatla çizim */
     function frm(x, y, w, h, col) { ctx.fillStyle = col; ctx.fillRect(x * k, y * k, w * k, h * k); }
-    function blitK(cvs, x, y) { var s2 = cvs.hr ? k / 2 : k; ctx.drawImage(cvs, Math.round(x) * k, Math.round(y) * k, cvs.width * s2, cvs.height * s2); }
+    function blitK(cvs, x, y) { var s2 = cvs.hr ? k / cvs.hr : k; ctx.drawImage(cvs, Math.round(x) * k, Math.round(y) * k, cvs.width * s2, cvs.height * s2); }
     function wrapText(text, maxW) {
       var words = text.split(' '), lines = [], cur = '';
       for (var i = 0; i < words.length; i++) {
@@ -393,7 +417,16 @@
     }
 
     /* =================== DÖNGÜ =================== */
+    /* Otomatik kalite: iPad yetişemezse (kare aralığı uzarsa) ince çizimi 2x'e düşür */
+    var lastLoop = 0, lagSum = 0, lagN = 0, lagWin = 0;
+    function perfWatch() {
+      var t = Date.now(), dt = t - lastLoop; lastLoop = t;
+      if (document.hidden || dt > 1500 || dt <= 0) { lagSum = lagN = 0; return; }
+      lagSum += dt; lagN++;
+      if (lagN >= 40) { lagWin++; if (lagWin > 2 && FS > 2 && lagSum / lagN > 200) { FS = 2; layout(); } lagSum = lagN = 0; }
+    }
     function loop() {
+      perfWatch();
       frame++;
       if (frame % 8 === 0 && (window.innerWidth !== lastW || window.innerHeight !== lastH)) layout();
       if (bikeDay !== dayKey()) { bikeDay = dayKey(); bikeDone = false; TRASH.n = 0; }

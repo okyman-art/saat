@@ -1,9 +1,9 @@
     /* ---------- Karakterler ---------- */
     var BASEPAL = {
       okan: { skin: '#f0be98', skinS: '#d29a74', hair: '#3a2417', hairL: '#5d3b25', hairD: '#26160d',
-        pants: '#5a8cbf', pantsS: '#44709d', pantsL: '#7aa6d3', shoe: '#28447a', shoeS: '#1a2c4f', eye: '#2a1a14', mouth: '#a9473a', blush: '#f2a088', beard: '#3a2417', beardL: '#5d3b25', beardD: '#26160d' },
+        pants: '#5a8cbf', pantsS: '#44709d', pantsL: '#7aa6d3', shoe: '#28447a', shoeS: '#1a2c4f', eye: '#2a1a14', iris: '#5a3a22', mouth: '#a9473a', lip: '#b8645a', blush: '#f0a88a', beard: '#3a2417', beardL: '#5d3b25', beardD: '#26160d' },
       filiz: { skin: '#f4c8a6', skinS: '#d9a27f', hair: '#6b3e22', hairL: '#93603a', hairD: '#4a2814',
-        pants: '#94b6db', pantsS: '#7195bf', pantsL: '#bad2ec', shoe: '#222228', shoeS: '#131316', eye: '#2a1a14', mouth: '#b0503f', blush: '#f2a090', fem: 1 }
+        pants: '#94b6db', pantsS: '#7195bf', pantsL: '#bad2ec', shoe: '#222228', shoeS: '#131316', eye: '#2a1a14', iris: '#6a4a26', mouth: '#b04a48', lip: '#d06a6e', blush: '#f4a2a0', fem: 1 }
     };
     var OUTFIT = {
       okan: { sweater: { top: '#3f72b9', topS: '#2d5590', topL: '#6497db' },
@@ -33,7 +33,7 @@
       G.line(a[0], a[1], a[2], a[3], th + 1, oc); G.line(a[2], a[3], a[4], a[5], th + 1, oc);
       G.line(a[0], a[1], a[2], a[3], th, col); G.line(a[2], a[3], a[4], a[5], th, col);
     }
-    function hand(G, p, x, y) { G.rect(x - 1, y - 1, 3, 3, p.skin); G.put(x + 1, y + 1, p.skinS); }
+    function hand(G, p, x, y) { G.ell(x + 0.5, y + 0.6, 1.45, 1.55, p.skinS); G.ell(x + 0.35, y + 0.4, 1.2, 1.3, p.skin); G.ell(x - 0.4, y - 0.2, 0.45, 0.4, mix(p.skin, '#ffffff', 0.2)); G.rect(x - 0.3, y + 1.5, 0.25, 0.6, p.skinS); G.rect(x + 0.6, y + 1.6, 0.25, 0.6, p.skinS); }
 
     /* Hamilelik: son adet tarihi 17 Ağustos 2026, tahmini doğum 24 Mayıs 2027 */
     var LMP = Date.UTC(2026, 7, 17), EDD = Date.UTC(2027, 4, 24);
@@ -54,63 +54,105 @@
         }
       }
     }
-    function eyeF(G, p, ex, ey, e, sh, fem) {
-      if (e === 'c') { G.rect(ex, ey + 0.5, 2, 0.5, p.eye); if (fem) G.px(ex - 0.5, ey, p.eye); return; }
-      var up = e === 'u' ? -0.5 : 0;
-      G.rect(ex, ey - 0.5, 2, 2, '#f6f1ea');
-      G.rect(ex + 0.5 + sh * 0.5, ey - 0.5 + up, 1, 2, p.eye);
-      G.px(ex + 0.5 + sh * 0.5, ey - 0.5 + up, '#ffffff');
-      G.rect(ex, ey - 1, 2, 0.5, darken(p.skinS));
-      if (fem) { G.px(ex - 0.5, ey - 1, p.eye); G.px(ex + 2, ey - 1, p.eye); }
+    /* Göz (önden): beyaz, iris, göz bebeği, parıltı, üst kapak; kadın: kirpik */
+    function eyeF(G, p, cx, cy, e, sh, fem, outer) {
+      var lid = mix(p.eye, p.skinS, 0.25);
+      if (e === 'c') {
+        G.line(cx - 1.25, cy + 0.1, cx, cy + 0.55, 0.45, lid); G.line(cx, cy + 0.55, cx + 1.1, cy + 0.1, 0.45, lid);
+        if (fem) G.line(cx + outer * 1.1, cy + 0.1, cx + outer * 1.6, cy - 0.3, 0.3, p.eye);
+        return;
+      }
+      var up = e === 'u' ? -0.35 : 0, ix = cx + sh * 0.35, iy = cy + 0.1 + up;
+      G.ell(cx, cy, 1.2, 0.98, '#f8f4ee'); G.ell(cx, cy + 0.45, 1.0, 0.45, '#e8e0d8');
+      G.ell(ix, iy, 0.72, 0.82, p.iris || '#5b3a24'); G.ell(ix, iy + 0.25, 0.55, 0.45, mix(p.iris || '#5b3a24', '#c89060', 0.35));
+      G.ell(ix, iy, 0.36, 0.42, '#120a06');
+      G.rect(ix - 0.5, iy - 0.6, 0.35, 0.35, '#ffffff'); G.rect(ix + 0.25, iy + 0.25, 0.25, 0.25, '#dfe6ee');
+      G.line(cx - 1.3, cy - 0.55, cx, cy - 1.05, 0.45, lid); G.line(cx, cy - 1.05, cx + 1.3, cy - 0.55, 0.45, lid);
+      G.rect(cx - 0.9, cy + 0.95, 1.8, 0.25, p.skinS);
+      if (fem) { G.line(cx + outer * 1.2, cy - 0.7, cx + outer * 1.8, cy - 1.25, 0.3, p.eye); G.line(cx + outer * 0.6, cy - 0.95, cx + outer * 0.9, cy - 1.55, 0.25, p.eye); }
+    }
+    function brow(G, col, cx, cy, outer, th) {
+      G.line(cx - outer * 1.5, cy + 0.35, cx - outer * 0.2, cy - 0.15, th, col); G.line(cx - outer * 0.2, cy - 0.15, cx + outer * 1.3, cy + 0.2, th * 0.8, col);
+    }
+    function mouthF(G, p, hx, y, kind) {
+      var lip = p.lip || p.mouth;
+      if (kind === 'o') { G.ell(hx, y + 0.3, 0.9, 0.8, darken(p.mouth)); G.ell(hx, y + 0.65, 0.55, 0.35, '#d87a7a'); G.rect(hx - 0.5, y - 0.4, 1, 0.25, lip); return; }
+      G.line(hx - 1.4, y - 0.2, hx, y + 0.25, 0.4, p.mouth); G.line(hx, y + 0.25, hx + 1.4, y - 0.2, 0.4, p.mouth);
+      G.ell(hx, y + 0.75, 0.8, 0.32, mix(lip, p.skin, 0.35));
+      G.px(hx - 1.5, y - 0.5, p.skinS); G.px(hx + 1.25, y - 0.5, p.skinS);
     }
     /* Baş — önden */
     function headF(G, p, hx, hy, s) {
-      G.rect(hx - 2, hy + 5, 4, 4, p.skinS);
-      G.ell(hx - 5.6, hy + 1, 1.1, 1.6, p.skinS); G.ell(hx + 5.6, hy + 1, 1.1, 1.6, p.skinS);
+      G.rect(hx - 2, hy + 5, 4, 4, p.skinS); G.rect(hx - 2, hy + 5, 4, 1, mix(p.skinS, '#000000', 0.12));
+      G.ell(hx - 5.6, hy + 1, 1.15, 1.65, p.skinS); G.ell(hx + 5.6, hy + 1, 1.15, 1.65, p.skinS);
+      G.ell(hx - 5.6, hy + 1.1, 0.5, 0.9, darken(p.skinS)); G.ell(hx + 5.6, hy + 1.1, 0.5, 0.9, darken(p.skinS));
       G.ell(hx, hy, 5.7, 6.7, p.skinS);
-      G.ell(hx - 0.4, hy - 0.4, 5.3, 6.3, p.skin);
-      G.ell(hx - 2.2, hy - 2.4, 2.2, 1.5, mix(p.skin, '#ffffff', 0.16));
+      G.ell(hx - 0.35, hy - 0.4, 5.3, 6.3, p.skin);
+      G.ell(hx - 2.2, hy - 2.6, 2.4, 1.7, mix(p.skin, '#ffffff', 0.14));
+      G.ell(hx + 3.8, hy + 1.5, 1.2, 3, mix(p.skin, p.skinS, 0.45));
       var e = s.eyes || 'o', sh = e === 'r' ? 1 : e === 'l' ? -1 : 0, fem = !!p.fem;
-      eyeF(G, p, hx - 4, hy, e, sh, fem); eyeF(G, p, hx + 2, hy, e, sh, fem);
-      G.rect(hx - 4.5, hy - 2.5, 2.5, 0.5, p.hairD); G.rect(hx + 2, hy - 2.5, 2.5, 0.5, p.hairD);
-      G.px(hx - 0.5, hy + 2, p.skinS); G.px(hx, hy + 2, p.skinS);
-      G.rect(hx - 5, hy + 2, 1.5, 1, p.blush); G.rect(hx + 3.5, hy + 2, 1.5, 1, p.blush);
+      eyeF(G, p, hx - 2.8, hy + 0.3, e, sh, fem, -1); eyeF(G, p, hx + 2.8, hy + 0.3, e, sh, fem, 1);
+      brow(G, p.hairD, hx - 2.8, hy - 1.9, 1, fem ? 0.4 : 0.6); brow(G, p.hairD, hx + 2.8, hy - 1.9, -1, fem ? 0.4 : 0.6);
+      /* burun */
+      G.rect(hx - 0.25, hy + 0.2, 0.3, 1.4, mix(p.skin, '#ffffff', 0.2));
+      G.ell(hx + 0.1, hy + 2.05, 0.95, 0.45, p.skinS); G.px(hx - 0.75, hy + 2.0, darken(p.skinS)); G.px(hx + 0.5, hy + 2.0, darken(p.skinS));
+      G.ell(hx - 3.7, hy + 2.4, 1.1, 0.6, p.blush); G.ell(hx + 3.7, hy + 2.4, 1.1, 0.6, p.blush);
       if (p.beard) {
-        ellBand(G, hx, hy + 2.6, 5.5, 4.5, p.beard, hy + 1.5);
-        G.rect(hx - 5.5, hy - 1, 1, 3, p.beard); G.rect(hx + 4.5, hy - 1, 1, 3, p.beard);
-        for (var bi = 0; bi < 7; bi++) G.px(hx - 3.5 + bi, hy + 4.5 + (bi % 2) * 0.5, p.beardL);
-        G.rect(hx - 2, hy + 2.5, 4, 0.5, p.beardD);
-        G.rect(hx - 1.5, hy + 3, 3, 1, p.skinS);
+        ellBand(G, hx, hy + 2.6, 5.5, 4.6, p.beard, hy + 1.2);
+        G.rect(hx - 5.6, hy - 1.2, 1.1, 3.5, p.beard); G.rect(hx + 4.5, hy - 1.2, 1.1, 3.5, p.beard);
+        G.ell(hx, hy + 2.85, 2.7, 0.85, p.beardD); G.ell(hx, hy + 2.7, 2.5, 0.6, p.beard);
+        G.ell(hx, hy + 4.0, 1.5, 0.55, mix(p.skinS, p.beard, 0.45));
       }
-      if (s.mouth === 'o') { G.rect(hx - 1, hy + 3, 2, 1.5, p.mouth); G.px(hx - 0.5, hy + 3.5, darken(p.mouth)); }
-      else { G.rect(hx - 1, hy + 3.5, 2, 0.5, p.mouth); G.px(hx - 1.5, hy + 3, p.mouth); G.px(hx + 1, hy + 3, p.mouth); }
+      mouthF(G, p, hx, hy + 3.6, s.mouth);
+      if (p.beard) G.ell(hx, hy + 5.0, 0.6, 0.5, p.beardD);
     }
     /* Baş — yandan (sağa bakıyor) */
     function headS(G, p, hx, hy, s) {
       G.rect(hx - 2, hy + 5, 4, 4, p.skinS);
       G.ell(hx, hy, 5.2, 6.7, p.skinS);
       G.ell(hx + 0.3, hy - 0.4, 4.8, 6.3, p.skin);
-      G.ell(hx + 1.5, hy - 2.6, 2, 1.4, mix(p.skin, '#ffffff', 0.16));
-      G.rect(hx + 5, hy + 0.5, 1, 1.5, p.skin); G.px(hx + 5.5, hy + 2, p.skinS); G.px(hx + 5, hy + 2, p.skinS);
-      G.ell(hx - 1.6, hy + 1, 1.1, 1.6, p.skinS); G.px(hx - 1.5, hy + 1, darken(p.skinS));
-      if (s.eyes === 'c') { G.rect(hx + 2, hy + 0.5, 2, 0.5, p.eye); }
-      else { G.rect(hx + 2.5, hy - 0.5, 1.5, 2, '#f6f1ea'); G.rect(hx + 2.5, hy - 0.5, 1, 2, p.eye); G.px(hx + 3, hy - 0.5, '#ffffff'); G.rect(hx + 2, hy - 1, 2, 0.5, darken(p.skinS)); if (p.fem) G.px(hx + 4, hy - 1, p.eye); }
-      G.rect(hx + 2, hy - 2.5, 2.5, 0.5, p.hairD);
-      G.rect(hx + 1, hy + 2, 1.5, 1, p.blush);
-      if (p.beard) {
-        ellBand(G, hx + 0.8, hy + 2.6, 4.8, 4.4, p.beard, hy + 1.5, hx - 2.5);
-        G.rect(hx - 2.5, hy - 1, 1.5, 3, p.beard);
-        for (var bi = 0; bi < 5; bi++) G.px(hx - 1 + bi, hy + 4.5 + (bi % 2) * 0.5, p.beardL);
-        G.rect(hx + 3, hy + 2.5, 2.5, 0.5, p.beardD);
+      G.ell(hx + 1.5, hy - 2.8, 2.2, 1.5, mix(p.skin, '#ffffff', 0.14));
+      G.ell(hx + 5.0, hy + 1.2, 0.95, 1.2, p.skin); G.ell(hx + 5.2, hy + 1.9, 0.5, 0.3, p.skinS); G.px(hx + 4.6, hy + 1.9, darken(p.skinS));
+      G.ell(hx - 1.6, hy + 1, 1.15, 1.65, p.skinS); G.ell(hx - 1.5, hy + 1.1, 0.55, 0.95, darken(p.skinS));
+      var ey = hy + 0.3;
+      if (s.eyes === 'c') { G.line(hx + 2.2, ey + 0.1, hx + 3.6, ey + 0.4, 0.45, p.eye); }
+      else {
+        G.ell(hx + 3.1, ey, 0.8, 0.98, '#f8f4ee'); G.ell(hx + 3.35, ey + 0.1, 0.5, 0.8, p.iris || '#5b3a24'); G.ell(hx + 3.45, ey + 0.1, 0.25, 0.42, '#120a06');
+        G.rect(hx + 3.0, ey - 0.5, 0.3, 0.3, '#ffffff');
+        G.line(hx + 2.2, ey - 0.75, hx + 3.9, ey - 0.6, 0.45, mix(p.eye, p.skinS, 0.25));
+        if (p.fem) G.line(hx + 3.8, ey - 0.7, hx + 4.4, ey - 1.2, 0.3, p.eye);
       }
-      if (s.mouth === 'o') G.rect(hx + 3.5, hy + 3, 1.5, 1.5, p.mouth); else { G.rect(hx + 3.5, hy + 3.5, 1.5, 0.5, p.mouth); G.px(hx + 4.5, hy + 3, p.mouth); }
+      G.line(hx + 1.8, hy - 1.7, hx + 4.2, hy - 1.9, p.fem ? 0.4 : 0.6, p.hairD);
+      G.ell(hx + 2.4, hy + 2.5, 1.1, 0.6, p.blush);
+      if (p.beard) {
+        ellBand(G, hx + 0.8, hy + 2.6, 4.8, 4.5, p.beard, hy + 1.2, hx - 2.5);
+        G.rect(hx - 2.6, hy - 1.2, 1.6, 3.4, p.beard);
+        G.ell(hx + 3.2, hy + 2.95, 1.2, 0.65, p.beardD); G.ell(hx + 3.1, hy + 2.8, 1.0, 0.45, p.beard);
+      }
+      if (s.mouth === 'o') G.ell(hx + 3.5, hy + 3.8, 0.55, 0.65, darken(p.mouth)); else { G.line(hx + 2.7, hy + 3.75, hx + 3.8, hy + 3.55, 0.4, p.mouth); G.ell(hx + 3.3, hy + 4.2, 0.5, 0.28, mix(p.lip || p.mouth, p.skin, 0.35)); }
+    }
+    /* Kıyafet ve saç dokuları (çizimden sonra) */
+    function textureFig(G, id, p, out) {
+      var wavy = !!p.fem;
+      function hairTex(base) {
+        return function (X, Y, x, y) {
+          var v = wavy ? Math.sin(x * 2.4 + Math.sin(y * 0.7) * 1.6) : Math.sin(x * 2.8 + y * 1.3) * Math.cos(y * 1.9 - x * 0.8);
+          if (v > 0.6) return mix(base, p.hairL, 0.65); if (v < -0.65) return mix(base, '#000000', 0.25); return null;
+        };
+      }
+      G.tex(p.hair, hairTex(p.hair)); G.tex(p.hairD, hairTex(p.hairD));
+      if (p.beard) { G.tex(p.beard, function (X, Y) { var r = rand01(X * 12.9 + Y * 78.2); return r < 0.2 ? mix(p.beard, p.beardL, 0.8) : r > 0.82 ? p.beardD : null; }); }
+      if (out === 'sweater') G.tex(p.top, function (X, Y) { return X % 3 === 0 ? mix(p.top, '#000000', 0.08) : (Y % 4 === 0 && X % 3 === 1) ? mix(p.top, '#ffffff', 0.06) : null; });
+      if (out === 'coat') G.tex(p.top, function (X, Y) { var r = rand01(X * 3.1 + Y * 17.3); return r < 0.15 ? mix(p.top, '#ffffff', 0.08) : r > 0.88 ? mix(p.top, '#000000', 0.1) : null; });
+      function denim(base) { return function (X, Y) { return (X + Y) % 4 === 0 ? mix(base, '#000000', 0.09) : rand01(X * 7.7 + Y * 3.3) < 0.05 ? mix(base, '#ffffff', 0.18) : null; }; }
+      G.tex(p.pants, denim(p.pants)); G.tex(p.pantsS, denim(p.pantsS));
     }
     /* Hamile karın: önden (iki yana dolgun) */
     function bellyF(G, p, hip, col, colS) {
       var b = bellySize(); if (!b) return;
       var cy = hip - 4, rx = 6 + 1.2 * b, ry = 3 + 2.2 * b;
       G.ell(20, cy, rx, ry, colS); G.ell(19.6, cy - 0.3, rx - 0.6, ry - 0.5, col);
-      G.ell(18, cy - 1.5, 2.2 + b, 1.4 + b * 0.6, mix(col, '#ffffff', 0.18));
+      G.ell(18, cy - 1.5, 2.2 + b, 1.4 + b * 0.6, mix(col, '#ffffff', 0.09));
     }
     /* Hamile karın: yandan (öne çıkıntı) */
     function bellyS(G, p, hip, col, colS) {
@@ -459,6 +501,7 @@
         headF(G, p, 20, 13, { eyes: key === 'swimHead' ? 'o' : 'c', mouth: key === 'swimHead' ? 'o' : '' });
         hairFront(G, id, p, 20, 13, 'F');
       } else { G = new Grid(40, 56); drawFigure(G, id, POSES[key](f || 0)); }
+      textureFig(G, id, CURPAL, out);
       G.shadeEdges(true);
       G.outline();
       var c = G.toCanvas(flip);

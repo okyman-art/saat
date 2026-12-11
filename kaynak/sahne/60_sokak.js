@@ -270,7 +270,7 @@
         if (a.state === 'eat') { A(Math.round(X(a.x + a.dir * 12)) - 3, Math.round(Y(WALK_Y)) - 2, 7, 2, '#c0392b'); A(Math.round(X(a.x + a.dir * 12)) - 2, Math.round(Y(WALK_Y)) - 3, 5, 1, '#e8b04a'); }
         if (a.kind === 'dog') { var dg = dogSprite(a.dog, Math.floor(a.dist / 3) % 4, walking ? 'walk' : a.state === 'eat' ? 'eat' : 'sit'); blit(fl ? dg.f : dg.c, Math.round(X(a.x)) - Math.floor(dg.w / 2), Math.round(Y(WALK_Y)) - dg.h + 1); return; }
         var nm = walking ? (Math.floor(a.dist / 4) % 2 ? 'walk1' : 'walk0') : a.state === 'eat' ? 'eat' : 'sit', pal = CAT_PALS[a.pal];
-        var sp = cached('stcat' + a.pal + nm + (fl ? 'L' : 'R'), function () { return pixSprite(CAT_ROWS[nm], pal, true, fl); });
+        var sp = cached('stcat' + a.pal + nm + (fl ? 'L' : 'R'), function () { return catSprite(nm, pal, fl); });
         blit(sp.c, Math.round(X(a.x)) - Math.floor(sp.w / 2), Math.round(Y(WALK_Y)) - sp.h + 1);
         return;
       }

@@ -3,56 +3,121 @@
        Gövde ve tekerlek ayrı çizilir; tekerlek kat edilen yola göre döner (4 dönüş karesi). */
     var CARCOL = ['#c93a32', '#3a6fb8', '#e8e8ec', '#2a2a30', '#9aa0a8', '#2f7a4a', '#e8b030', '#7a2a3a', '#4a8ac8', '#d86a2a', '#6a4a8a', '#b8b0a0'];
     var GLASS = '#34495e', GLASSL = '#6a8aa8';
+    /* Tekerlek: gerçek daire, ince çözünürlükte. Araba: 5 kollu alaşım jant (8 kare = 72°). Bisiklet: 18 tel + reflektör (16 kare = tam tur) */
+    var WHEEL_N = { car: 8, spoke: 16 };
     function wheelSprite(r, wf, style) {
-      return cached('wh' + r + wf + (style || ''), function () {
-        var G = new Grid(2 * r + 3, 2 * r + 3), c = r + 1;
-        if (style === 'spoke') {
-          G.ring(c + 0.5, c + 0.5, r - 1.2, r + 0.5, '#26262c');
-          for (var s = 0; s < 4; s++) { var a = (wf / 16 + s / 4) * Math.PI; G.line(c - Math.cos(a) * (r - 1), c - Math.sin(a) * (r - 1), c + Math.cos(a) * (r - 1), c + Math.sin(a) * (r - 1), 0.5, '#9a9ea6'); }
-          G.put(c, c, '#c8ccd2');
-        } else wheel(G, c, c, r, wf, '#26262c', style === 'white' ? '#e8e8e8' : '#a8aeb6', '#e8ecf0');
+      return cached('wh' + r + '|' + wf + (style || ''), function () {
+        var S = 2 * r + 3, G = new Grid(S, S), c = S / 2, X, Y, bike = style === 'spoke', TAU = Math.PI * 2;
+        var rot = bike ? wf / 16 * TAU : wf / 8 * TAU / 5, white = style === 'white';
+        for (Y = 0; Y < S * HR; Y++) for (X = 0; X < S * HR; X++) {
+          var x = (X + 0.5) / HR - c, y = (Y + 0.5) / HR - c, d = Math.sqrt(x * x + y * y), col = null, lt = (-x - y) / (d + 0.001);
+          if (bike) {
+            if (d <= r && d > r - 0.9) col = mix('#1c1c20', '#3a3a42', Math.max(0, lt) * 0.6 * (d > r - 0.45 ? 0.5 : 1));
+            else if (d <= r - 0.9 && d > r - 1.5) col = mix('#9aa0a8', '#eef2f6', Math.max(0, lt));
+            else if (d <= 1) col = d < 0.5 ? '#e8ecf0' : '#8a9098';
+          } else {
+            if (d <= r) {
+              col = d > r - 0.35 ? '#141417' : mix('#1e1e23', '#34343c', Math.max(0, lt) * 0.8);       /* lastik + yanak */
+              if (d > r * 0.78 && d < r * 0.83) col = '#2a2a30';
+              var rr = r * 0.66;
+              if (d <= rr) {
+                var base = white ? '#e8e8ea' : '#b4bac4';
+                col = mix(base, '#f4f8fc', Math.max(0, lt) * 0.7);
+                if (d > rr - 0.35) col = mix(base, '#6a7078', 0.5);
+                var ang = Math.atan2(y, x) - rot, sp = ((ang % (TAU / 5)) + TAU / 5) % (TAU / 5), dev = Math.abs(sp - TAU / 10);
+                var halfW = 0.16 + 0.35 / Math.max(0.6, d);
+                if (d > rr * 0.32 && d < rr - 0.45 && dev < TAU / 10 - halfW) col = mix('#2a2d33', '#4a4e56', Math.max(0, -lt) * 0.5);
+                if (d <= rr * 0.3) col = mix('#d8dce2', '#ffffff', Math.max(0, lt) * 0.6);
+                for (var n = 0; n < 5; n++) { var la = rot + n * TAU / 5 + TAU / 10, lx = Math.cos(la) * rr * 0.2, ly = Math.sin(la) * rr * 0.2; if ((x - lx) * (x - lx) + (y - ly) * (y - ly) < 0.06) col = '#5a5e66'; }
+                if (d < 0.3) col = '#3a3d44';
+              }
+            }
+          }
+          if (col) G.P(X, Y, col);
+        }
+        if (bike) {
+          for (var k2 = 0; k2 < 18; k2++) {
+            var a1 = rot + k2 * TAU / 18, side = k2 % 2 ? 0.6 : -0.6, ha = a1 + side * 0.5;
+            G.line(c - 0.125 + Math.cos(ha) * 0.7, c - 0.125 + Math.sin(ha) * 0.7, c - 0.125 + Math.cos(a1) * (r - 1.4), c - 0.125 + Math.sin(a1) * (r - 1.4), 0.25, k2 % 2 ? '#c4cad2' : '#9aa0aa');
+          }
+          var rf = rot + 0.4; G.ell(c + Math.cos(rf) * (r * 0.55), c + Math.sin(rf) * (r * 0.55), 0.7, 0.7, '#f08a20');
+          var va = rot + 2.2; G.rect(c + Math.cos(va) * (r - 1.3) - 0.25, c + Math.sin(va) * (r - 1.3) - 0.25, 0.5, 0.5, '#d8dce0');
+          G.ell(c, c, 0.9, 0.9, '#c8ccd2'); G.ell(c - 0.2, c - 0.2, 0.4, 0.4, '#ffffff');
+        }
         return { c: G.toCanvas(false), r: r };
       });
     }
-    /* Genel araba gövdesi:
-       o = { L, H, r, wb, wf, top (gövde üstü), cab: [x0 alt-arka, x1 üst-arka, x2 üst-ön, x3 alt-ön], roof (tavan y), col, roofCol, type } */
+    function wheelFrame(dist, r, dir, n) {
+      var step = n === 16 ? (Math.PI * 2 / 16) * r : (Math.PI * 2 / 5 / 8) * r, f = Math.floor((dist || 0) / step) % n;
+      return dir < 0 ? (n - f) % n : f;
+    }
+    /* Genel araba gövdesi (ince çözünürlükte hesaplanır):
+       o = { L, H, r, wb, wf, top (gövde üstü), cab: [x0 alt-arka, x1 üst-arka, x2 üst-ön, x3 alt-ön], roof (tavan y), col, roofCol, nose, tail, pillar, pillar2, noDoor } */
     function carBody(o) {
-      var G = new Grid(o.L, o.H), c = o.col, cS = shadeHex(c, -0.22), cD = shadeHex(c, -0.4), cL = shadeHex(c, 0.25);
-      var gy = o.H - 1, bot = gy - Math.round(o.r * 0.6), top = o.top, x, y, cab = o.cab;
-      /* kabin */
-      if (cab) {
-        for (y = o.roof; y < top; y++) {
-          var t = (y - o.roof) / Math.max(1, top - o.roof), xa = Math.round(cab[1] + (cab[0] - cab[1]) * t), xb = Math.round(cab[2] + (cab[3] - cab[2]) * t);
-          G.rect(xa, y, xb - xa + 1, 1, o.roofCol && y < o.roof + 2 ? o.roofCol : c);
+      var G = new Grid(o.L, o.H), c = o.col, cS = shadeHex(c, -0.2), cD = shadeHex(c, -0.42), cL = shadeHex(c, 0.3), cLL = shadeHex(c, 0.5);
+      var bot = o.H - 1 - Math.round(o.r * 0.6), top = o.top, cab = o.cab, X, Y, x, y, i;
+      var wcy = o.H - o.r - 0.5, ws = [o.wb, o.wf], classic = !!o.tail, L = o.L;
+      var pil = cab ? (o.pillar || Math.round((cab[1] + cab[2]) / 2)) : 0;
+      function inBody(x, y) {
+        if (y < top || y > bot + 1 || x < 0 || x > L) return false;
+        var nz = o.nose ? o.nose * Math.max(0, 1 - (y - top) / o.nose) : 0, tl = o.tail ? o.tail * Math.max(0, 1 - (y - top) / o.tail) : 0;
+        if (x > L - nz || x < tl) return false;
+        var rc = 2.2, cx2, cy2;
+        if (y < top + rc && (x < rc + tl || x > L - nz - rc)) { cx2 = x < L / 2 ? rc + tl : L - nz - rc; cy2 = top + rc; if ((x - cx2) * (x - cx2) + (y - cy2) * (y - cy2) > rc * rc) return false; }
+        if (y > bot + 1 - 1.4 && (x < 1.4 || x > L - 1.4)) { cx2 = x < L / 2 ? 1.4 : L - 1.4; cy2 = bot + 1 - 1.4; if ((x - cx2) * (x - cx2) + (y - cy2) * (y - cy2) > 1.96) return false; }
+        return true;
+      }
+      function cabX(y) { var t = (y - o.roof) / Math.max(1, top - o.roof); return [cab[1] + (cab[0] - cab[1]) * t, cab[2] + (cab[3] - cab[2]) * t]; }
+      for (Y = 0; Y < o.H * HR; Y++) for (X = 0; X < L * HR; X++) {
+        x = (X + 0.5) / HR; y = (Y + 0.5) / HR;
+        var col = null, sx = x / L;
+        /* kabin */
+        if (cab && y >= o.roof && y < top + 0.5) {
+          var cx = cabX(y), rr = 1.6;
+          var inC = x >= cx[0] && x <= cx[1];
+          if (inC && y < o.roof + rr) { var ccx = x < (cx[0] + cx[1]) / 2 ? cab[1] + rr : cab[2] - rr; if (Math.abs(x - ccx) > 0 && ((x < ccx && x < cab[1] + rr) || (x > ccx && x > cab[2] - rr))) { var ddx = x - ccx, ddy = y - (o.roof + rr); if (ddx * ddx + ddy * ddy > rr * rr) inC = false; } }
+          if (inC) {
+            col = o.roofCol && y < o.roof + 1.5 ? mix(o.roofCol, '#ffffff', 0.2 * (1 - (y - o.roof) / 1.5)) : mix(cL, c, Math.min(1, (y - o.roof) / 2));
+            /* camlar */
+            var g0 = cabX(y);
+            if (y > o.roof + 1.25 && y < top - 0.6 && x > g0[0] + 1.1 && x < g0[1] - 1.1) {
+              var gt = (y - o.roof - 1.25) / Math.max(1, top - o.roof - 1.85);
+              col = mix('#8cb4d4', '#2a3a4e', Math.min(1, gt * 1.2 + 0.1));
+              var refl = ((x + y * 1.1) % 11 + 11) % 11; if (refl < 1.6) col = mix(col, '#e8f4ff', 0.45); else if (refl < 2.2) col = mix(col, '#e8f4ff', 0.2);
+              if (x > pil - 0.2 && x < pil + 1.6) col = classic ? mix(c, '#000000', 0.1) : '#1c1f24';
+              if (o.pillar2 && x > o.pillar2 - 0.2 && x < o.pillar2 + 1.6) col = '#1c1f24';
+              if (y > top - 1.0) col = classic ? '#d8dce2' : '#26292e';
+            }
+          }
         }
-        /* camlar */
-        for (y = o.roof + 2; y < top - 1; y++) {
-          var t2 = (y - o.roof) / Math.max(1, top - o.roof), wa = Math.round(cab[1] + (cab[0] - cab[1]) * t2) + 2, wb2 = Math.round(cab[2] + (cab[3] - cab[2]) * t2) - 2;
-          if (wb2 > wa) G.rect(wa, y, wb2 - wa + 1, 1, y < o.roof + 4 ? GLASSL : GLASS);
+        /* gövde */
+        if (inBody(x, y)) {
+          var t = (y - top) / Math.max(1, bot + 1 - top);
+          col = t < 0.1 ? mix(cLL, cL, t / 0.1) : t < 0.38 ? mix(cL, c, (t - 0.1) / 0.28) : t < 0.42 ? cLL : t < 0.46 ? cS : t < 0.8 ? mix(c, cS, (t - 0.46) / 0.34) : mix(cS, cD, (t - 0.8) / 0.2);
+          col = mix(col, '#000000', sx * 0.07);
+          /* tampon şeritleri */
+          if (y > bot - 1.6 && (x < 3.2 || x > L - 3.2)) col = classic ? mix('#c8ccd2', '#ffffff', t < 0.9 ? 0.3 : 0) : mix(col, '#1a1c20', 0.55);
+          if (y > bot + 0.5) col = '#24262a';
         }
-        var pil = o.pillar || Math.round((cab[1] + cab[2]) / 2);
-        G.rect(pil, o.roof + 1, 2, top - o.roof, c);
-        if (o.pillar2) G.rect(o.pillar2, o.roof + 1, 2, top - o.roof, c);
-        if (o.roofCol) G.rect(cab[1], o.roof, cab[2] - cab[1] + 1, 2, o.roofCol);
+        /* tekerlek yuvası */
+        for (i = 0; i < 2; i++) { var wx = ws[i] + 0.5, dx2 = x - wx, dy2 = y - wcy, dd = Math.sqrt(dx2 * dx2 + dy2 * dy2);
+          if (col && dd < o.r + 1.5) col = dd < o.r + 1.05 ? '#101013' : mix(c, '#000000', 0.5); }
+        if (col) G.P(X, Y, col);
       }
-      /* gövde (yuvarlatılmış uçlar) */
-      for (y = top; y <= bot; y++) {
-        var inset = y === top ? 2 : y === top + 1 ? 1 : y === bot ? 1 : 0, nose = o.nose && y < top + o.nose ? o.nose - (y - top) : 0;
-        G.rect(inset + (o.tail && y < top + o.tail ? o.tail - (y - top) : 0), y, o.L - 2 * inset - nose - (o.tail && y < top + o.tail ? o.tail - (y - top) : 0), 1, c);
+      /* kapı çizgileri, kollar, ayna, farlar, stop lambası, yakıt kapağı */
+      if (cab && !o.noDoor) {
+        var d0 = cab[0] + 1.5, d2 = Math.min(L - 8, cab[3] + 0.5);
+        G.rect(pil + 0.75, top + 0.25, 0.25, bot - top - 1.5, cD);
+        G.rect(d2, top + 0.25, 0.25, bot - top - 1.5, cD);
+        if (o.pillar2 || pil - d0 > 8) G.rect(d0, top + 0.25, 0.25, bot - top - 1.75, cD);
+        G.rect(pil + 3, top + 2.25, 2.5, 0.75, cD); G.rect(pil + 3, top + 2.25, 2.5, 0.25, cLL);
+        if (pil - d0 > 8) { G.rect(d0 + 3, top + 2.25, 2.5, 0.75, cD); G.rect(d0 + 3, top + 2.25, 2.5, 0.25, cLL); }
+        G.ell(cab[3] - 0.6, top - 0.9, 1.4, 1, cD); G.ell(cab[3] - 0.8, top - 1.1, 1.1, 0.7, c);
+        G.ell(o.wb + o.r + 3.5, top + 2.5, 0.8, 0.8, cS);
       }
-      G.rect(2, top, o.L - 4, 1, cL);
-      G.rect(1, Math.round((top + bot) / 2), o.L - 2, 1, cS);
-      G.rect(1, bot - 1, o.L - 2, 2, cD);
-      /* tekerlek yuvaları */
-      var ws = [o.wb, o.wf];
-      for (var i = 0; i < ws.length; i++) for (y = bot - o.r - 1; y <= bot + 1; y++) for (x = ws[i] - o.r - 2; x <= ws[i] + o.r + 2; x++) {
-        var dx = x - ws[i], dy = y - (gy - o.r);
-        if (dx * dx + dy * dy <= (o.r + 1.6) * (o.r + 1.6)) G.put(x, y, '#1a1a1e');
-      }
-      /* ışıklar, kapı kolu, tampon */
-      G.rect(o.L - 2, top + 1, 2, 2, '#fff2b0'); G.rect(0, top + 1, 2, 2, '#e8342a');
-      G.rect(o.L - 3, bot - 2, 3, 2, '#c8ccd2'); G.rect(0, bot - 2, 3, 2, '#c8ccd2');
-      if (cab && !o.noDoor) { var dxh = (o.pillar || Math.round((cab[1] + cab[2]) / 2)); G.rect(dxh + 4, top + 2, 3, 1, cD); G.rect(dxh, top, 1, bot - top - 2, cS); }
+      G.ell(L - 1.6, top + 2.1, 1.7, 1.15, '#8a8e94'); G.ell(L - 1.5, top + 2.0, 1.4, 0.9, '#fff4c0'); G.ell(L - 1.2, top + 1.7, 0.6, 0.4, '#ffffff');
+      G.rect(L - 1.5, top + 3.6, 1.2, 0.6, '#f0a030');
+      G.rect(0, top + 1, 1.8, 2.2, '#8a1a14'); G.rect(0.1, top + 1.1, 1.5, 1.3, '#e8342a'); G.rect(0.2, top + 1.2, 0.8, 0.4, '#ff9a8a');
       return { G: G, ws: ws, r: o.r, L: o.L, H: o.H };
     }
     var VEH = {
@@ -64,38 +129,78 @@
       mini: function () { return carBody({ L: 62, H: 30, r: 5, wb: 13, wf: 49, top: 15, roof: 4, cab: [7, 10, 38, 46], pillar: 24, col: '#c8302a', roofCol: '#f4f0e6', nose: 2 }); },
       pickup: function (col) {
         var b = carBody({ L: 78, H: 34, r: 6, wb: 16, wf: 62, top: 17, roof: 4, cab: [44, 45, 58, 66], pillar: 52, col: col, nose: 2 });
-        var G = b.G, cS = shadeHex(col, -0.25);
-        G.rect(2, 12, 40, 5, col); G.rect(2, 12, 40, 1, shadeHex(col, 0.25)); G.rect(2, 16, 40, 1, cS); G.rect(42, 10, 2, 7, cS);
-        G.rect(8, 6, 10, 6, '#c89a5a'); G.rect(8, 6, 10, 1, '#e0b878'); G.rect(20, 8, 9, 4, '#a87a3a'); G.rect(20, 8, 9, 1, '#c89a5a');
+        var G = b.G, y;
+        for (y = 11.5; y < 17; y += 0.25) G.rect(2, y, 40.5, 0.25, mix(shadeHex(col, 0.3), shadeHex(col, -0.25), (y - 11.5) / 5.5));
+        G.rect(2, 11.5, 40.5, 0.5, shadeHex(col, 0.45)); G.rect(2, 16.75, 40.5, 0.25, shadeHex(col, -0.4)); G.rect(42.5, 10, 1.75, 7, shadeHex(col, -0.3)); G.rect(1.5, 11.5, 1, 5.5, shadeHex(col, -0.15));
+        rr(G, 7.5, 5.5, 10.5, 6.5, 0.3, '#e0b878', '#a87a3a', true); G.rect(12, 5.5, 1.5, 6.5, 'rgba(230,220,190,0.6)'); rr(G, 19.5, 7.5, 9.5, 4.5, 0.3, '#c89a5a', '#8a6030', true);
+        G.line(8, 5.6, 29, 7.6, 0.25, '#3a3a40'); G.line(18, 5.6, 29.5, 11.8, 0.25, '#3a3a40');
         return b;
       },
       van: function (col) {
         var b = carBody({ L: 76, H: 38, r: 6, wb: 15, wf: 60, top: 18, roof: 2, cab: [56, 56, 64, 72], pillar: 58, col: col, noDoor: true });
-        var G = b.G; G.rect(2, 2, 56, 17, col); G.rect(2, 2, 56, 1, shadeHex(col, 0.3)); G.rect(1, 3, 1, 15, shadeHex(col, -0.2));
-        G.rect(10, 8, 30, 6, '#f4f4f4'); G.rect(12, 10, 26, 2, PAL.red); G.rect(46, 6, 1, 22, shadeHex(col, -0.25));
+        var G = b.G, y;
+        for (y = 1.5; y < 19; y += 0.25) G.rect(1.5, y, 57, 0.25, mix(shadeHex(col, 0.22), col, (y - 1.5) / 17.5));
+        G.rect(3, 1.5, 54, 0.5, shadeHex(col, 0.45)); G.rect(1, 3, 0.75, 15, shadeHex(col, -0.25));
+        G.rect(45.75, 5, 0.25, 24, shadeHex(col, -0.35)); G.rect(46, 5, 0.25, 24, shadeHex(col, 0.3)); G.rect(4, 3, 0.25, 26, shadeHex(col, -0.3)); G.rect(43, 15, 2, 0.75, '#3a3a40');
+        G.rect(46.5, 3.5, 8, 1, '#3a3a40');
+        rr(G, 9, 7, 32, 8, 1.5, '#ffffff', '#e0e4e8', true); G.ell(15, 11, 2.6, 2.6, PAL.red); G.ell(15, 11, 1.4, 1.4, '#ffffff'); G.rect(19.5, 9.25, 18, 1.5, PAL.red); G.rect(19.5, 11.75, 13, 1, '#5a5a62');
+        for (y = 4; y < 9; y += 0.25) G.rect(1.75, y, 3, 0.25, mix('#5a7a98', '#2a3a4a', (y - 4) / 5));
         return b;
       },
       truck: function (col) {
         var b = carBody({ L: 108, H: 52, r: 7, wb: 18, wf: 90, top: 30, roof: 12, cab: [80, 80, 96, 104], pillar: 84, col: col, noDoor: true });
-        var G = b.G, box = '#e8e4d8', boxS = '#c8c4b8';
-        G.rect(1, 2, 76, 34, box); G.rect(1, 2, 76, 1, '#ffffff'); for (var x = 6; x < 76; x += 8) G.rect(x, 3, 1, 33, boxS);
-        G.rect(1, 35, 76, 2, '#5a5a60'); G.rect(10, 14, 56, 10, '#2f7a4a'); G.rect(12, 16, 52, 6, '#3f9a5e'); G.rect(16, 18, 44, 2, '#ffffff');
-        G.rect(30, 44, 8, 1, '#3a3a40');
+        var G = b.G, x, y;
+        for (x = 1; x < 77; x += 0.25) { var ph = (x - 1) % 4 / 4, cc = mix('#f4f0e6', '#c8c4b8', 0.5 - 0.5 * Math.cos(ph * 6.283)); G.rect(x, 2, 0.25, 33, cc); }
+        G.rect(1, 1.5, 76, 1, '#ffffff'); G.rect(1, 2.5, 76, 0.5, '#d8d4c8'); G.rect(1, 34, 76, 1, '#a8a49a'); G.rect(0.5, 2, 1, 33, '#a8a49a'); G.rect(76, 2, 1, 33, '#b8b4aa');
+        G.rect(1, 35, 76, 2, '#3a3a40'); G.rect(1, 35, 76, 0.5, '#6a6a72');
+        rr(G, 10, 13, 56, 11, 2, '#3f9a5e', '#256238', true); G.ell(18, 18.5, 3.2, 3.2, '#ffffff'); G.ell(18.6, 17.8, 2, 2, '#3f9a5e'); G.line(16.5, 20, 19.5, 16.5, 0.5, '#ffffff');
+        G.rect(24, 16, 36, 2, '#ffffff'); G.rect(24, 19.5, 24, 1, '#c8f0d8');
+        for (x = 12; x < 74; x += 12) { G.rect(x, 38, 6, 3, '#26262c'); G.rect(x, 38, 6, 0.5, '#4a4a52'); }
+        G.rect(30, 44, 8, 1, '#3a3a40'); G.rect(1, 37, 1.5, 4, '#e8342a');
         b.ws = [18, 34, 90];
         return b;
       },
       bus: function (col) {
-        var L = 156, H = 66, r = 8, G = new Grid(L, H), c = col, cS = shadeHex(c, -0.2), cD = shadeHex(c, -0.38), cL = shadeHex(c, 0.25), x, y;
-        for (y = 2; y < H - 5; y++) { var ins = y === 2 ? 3 : y === 3 ? 1 : 0; G.rect(ins, y, L - 2 * ins, 1, c); }
-        G.rect(3, 2, L - 6, 1, cL); G.rect(10, 0, 30, 2, '#c8ccd2'); G.rect(90, 0, 26, 2, '#c8ccd2');
-        G.rect(1, 38, L - 2, 3, cS); G.rect(1, 38, L - 2, 1, cL); G.rect(1, H - 7, L - 2, 2, cD);
-        for (x = 6; x < L - 16; x += 15) { G.rect(x, 9, 13, 24, GLASS); G.rect(x, 9, 13, 4, GLASSL); }
-        G.rect(L - 14, 7, 12, 28, GLASS); G.rect(L - 14, 7, 12, 4, GLASSL); G.rect(L - 12, 1, 10, 4, '#1c1c22'); G.rect(L - 11, 2, 8, 2, '#f2c040');
+        var L = 156, H = 66, r = 8, G = new Grid(L, H), c = col, cS = shadeHex(c, -0.2), cD = shadeHex(c, -0.38), cL = shadeHex(c, 0.25), x, y, i;
+        rr(G, 0.5, 1.5, L - 1, H - 6.5, 3, cL, cS, true);
+        for (y = 3; y < 38; y += 0.25) G.rect(1, y, L - 2, 0.25, mix(cL, c, Math.min(1, (y - 3) / 10)));
+        for (y = 41; y < H - 7; y += 0.25) G.rect(1, y, L - 2, 0.25, mix(c, cS, (y - 41) / (H - 48)));
+        rr(G, 1, H - 7.5, L - 2, 3, 1, '#4a4a52', '#1e1e24', true);
+        /* klima kutuları */
+        [[10, 30], [90, 26]].forEach(function (u) { rr(G, u[0], -0.25, u[1], 2.5, 0.8, '#e4e8ec', '#a8b0b8', true); for (var q = u[0] + 2; q < u[0] + u[1] - 2; q += 1.5) G.rect(q, 0.5, 0.5, 1.25, '#8a929a'); });
+        /* kemer çizgisi + şerit */
+        G.rect(1, 36.5, L - 2, 0.5, '#ffffff'); G.rect(1, 37.5, L - 2, 1.5, PAL.red); G.rect(1, 39, L - 2, 0.25, cD);
+        G.rect(1, 39.5, L - 2, 1, '#c8ccd2'); G.rect(1, 39.5, L - 2, 0.25, '#ffffff');
+        /* yan pencereler */
+        for (x = 6; x < L - 16; x += 15) {
+          if (x + 13 > 70 && x < 82) continue; if (x + 13 > L - 30 && x < L - 18) continue;
+          rr(G, x - 0.5, 8.5, 14, 25, 1, '#1a1e24', '#0e1014', false);
+          for (y = 9; y < 33; y += 0.25) G.rect(x, y, 13, 0.25, mix('#6a90b4', '#1e3448', (y - 9) / 24));
+          G.line(x + 2, 32, x + 9, 10, 1.2, 'rgba(255,255,255,0.22)'); G.line(x + 6, 32, x + 12, 14, 0.5, 'rgba(255,255,255,0.15)');
+          G.rect(x, 14, 13, 0.5, '#1a1e24'); G.rect(x, 9, 13, 0.5, 'rgba(255,255,255,0.35)');
+          G.rect(x + 13.5, 34, 0.25, 4, cD);
+        }
+        /* ön cam + ayna + silecek */
+        rr(G, L - 15, 6.5, 13.5, 29, 1.5, '#1a1e24', '#0e1014', false);
+        for (y = 7; y < 35; y += 0.25) G.rect(L - 14.5, y, 12.5, 0.25, mix('#7aa0c4', '#26405a', (y - 7) / 28));
+        G.line(L - 12, 34, L - 5, 9, 1.5, 'rgba(255,255,255,0.25)'); G.line(L - 9, 34, L - 3.5, 15, 0.5, 'rgba(255,255,255,0.2)');
+        G.line(L - 13, 34.5, L - 6, 29, 0.4, '#1a1a1e');
+        G.rect(L - 1, 9, 1, 3, '#2a2a30'); G.rect(L - 12.5, 0.75, 10.5, 4.5, '#1c1c22');
+        /* kapılar */
         var doors = [[L - 30, 'f'], [70, 'm']];
-        for (var i = 0; i < doors.length; i++) { var dx = doors[i][0]; G.rect(dx, 8, 12, H - 15, '#2a3a4a'); G.rect(dx + 1, 10, 4, 34, GLASS); G.rect(dx + 7, 10, 4, 34, GLASS); G.rect(dx + 6, 8, 1, H - 15, '#1c1c22'); }
-        G.rect(L - 2, 46, 2, 3, '#fff2b0'); G.rect(0, 46, 2, 3, '#e8342a');
+        for (i = 0; i < doors.length; i++) { var dx = doors[i][0];
+          rr(G, dx - 0.5, 7.5, 13, H - 14, 0.8, '#3a4a5a', '#1c2a38', false);
+          [dx + 0.75, dx + 6.75].forEach(function (gx) { for (y = 9.5; y < 50; y += 0.25) G.rect(gx, y, 4.5, 0.25, mix('#6a90b4', '#1e3448', (y - 9.5) / 40.5)); G.line(gx + 0.5, 48, gx + 4, 12, 0.6, 'rgba(255,255,255,0.2)'); G.rect(gx, 29, 4.5, 0.5, '#2a3a4a'); });
+          G.rect(dx + 5.75, 7.5, 0.5, H - 14, '#0e1014'); G.rect(dx + 5, 30, 0.5, 4, '#c8ccd2'); G.rect(dx + 6.5, 30, 0.5, 4, '#c8ccd2');
+          G.rect(dx - 1, H - 7.5, 14, 0.5, '#ffd040'); }
+        /* lambalar */
+        rr(G, L - 4, 44.5, 3.5, 4, 0.8, '#fffbe0', '#d8c890', true); G.rect(L - 3.5, 45, 1, 1, '#ffffff'); rr(G, L - 4, 49, 3.5, 1.5, 0.4, '#ffb040', '#d07010', false);
+        rr(G, 0.5, 43.5, 2.5, 6, 0.6, '#ff5a4a', '#a81e18', true); rr(G, 0.5, 50, 2.5, 1.5, 0.4, '#ffb040', '#d07010', false);
+        G.rect(4, 49, 5, 2.5, '#1e1e24'); for (x = 4.5; x < 9; x += 1) G.rect(x, 49.5, 0.5, 1.5, '#4a4a52');
+        /* teker yuvaları */
         var ws = [28, L - 44];
-        for (i = 0; i < 2; i++) for (y = H - 12; y < H - 4; y++) for (x = ws[i] - r - 2; x <= ws[i] + r + 2; x++) { var ddx = x - ws[i], ddy = y - (H - 1 - r); if (ddx * ddx + ddy * ddy <= (r + 1.6) * (r + 1.6)) G.put(x, y, '#1a1a1e'); }
+        for (i = 0; i < 2; i++) for (y = H - 16; y < H - 4; y += 0.25) for (x = ws[i] - r - 3; x <= ws[i] + r + 3; x += 0.25) { var ddx = x - ws[i], ddy = y - (H - 1 - r), dd = Math.sqrt(ddx * ddx + ddy * ddy);
+          if (dd <= r + 1.6) G.rect(x, y, 0.25, 0.25, mix('#0a0a0c', '#2a2a30', Math.max(0, (H - 1 - r - y) / r))); else if (dd <= r + 2.4 && y < H - 6) G.rect(x, y, 0.25, 0.25, mix(cD, '#000000', 0.2)); }
         return { G: G, ws: ws, r: r, L: L, H: H, doors: doors };
       },
       minibus: function (col) {
@@ -121,9 +226,9 @@
       return cached('led' + txt + big + wL, function () {
         var G = new Grid(wL, hL), F = big ? LED5 : LED3, gw = big ? 5 : 3, gh = big ? 7 : 5, i, X0, Y0, r, q;
         G.rect(0, 0, wL, hL, '#141418'); G.rect(0, 0, wL, 0.5, '#2c2c34');
-        var tw = txt.length * (gw + 1) - 1; X0 = Math.floor((wL * HR - tw) / 2); Y0 = Math.floor((hL * HR - gh) / 2);
+        var dt = 0.5, tw = (txt.length * (gw + 1) - 1) * dt; X0 = Math.round((wL - tw) / 2 * 4) / 4; Y0 = Math.round((hL - gh * dt) / 2 * 4) / 4;
         for (i = 0; i < txt.length; i++) { var g = F[txt.charAt(i)]; if (!g) continue;
-          for (r = 0; r < gh; r++) for (q = 0; q < gw; q++) if (g[r].charAt(q) === '1') G.P(X0 + i * (gw + 1) + q, Y0 + r, '#ffb020'); }
+          for (r = 0; r < gh; r++) for (q = 0; q < gw; q++) if (g[r].charAt(q) === '1') { G.rect(X0 + (i * (gw + 1) + q) * dt, Y0 + r * dt, dt, dt, '#c07010'); G.rect(X0 + (i * (gw + 1) + q) * dt, Y0 + r * dt, dt * 0.75, dt * 0.75, '#ffb020'); } }
         return G.toCanvas(false);
       });
     }
@@ -135,7 +240,7 @@
         blit(side, dir > 0 ? x0 + s.L - 50 : x0 + 35, y0 + 2.5);
         blit(front, dir > 0 ? x0 + s.L - 11.5 : x0 + 2.5, y0 + 1);
       }
-      var wf = Math.floor((dist || 0) / s.r * 1.3) % 4, w = wheelSprite(s.r, wf, null);
+      var w = wheelSprite(s.r, wheelFrame(dist, s.r, dir, 8), null);
       for (var i = 0; i < s.ws.length; i++) {
         var wx = dir > 0 ? s.ws[i] : s.L - 1 - s.ws[i];
         blit(w.c, x0 + wx - s.r - 1, y0 + s.H - 2 * s.r - 3 + 1);
@@ -147,19 +252,45 @@
     /* Bisiklet iskeleti (40x28, yer y=27); tekerlekler ayrı çizilir */
     function bikeFrame(col, kind) {
       return cached('bf' + col + kind, function () {
-        var G = new Grid(40, 28), m = col, d = '#1e1e22';
-        G.line(5, 19, 18, 17, 1, m); G.line(18, 17, 14, 6, 1, m); G.line(14, 7, 5, 19, 1, m);
-        G.line(14, 6, 29, 5, 1, m); G.line(18, 17, 29, 6, 1, m); G.line(29, 4, 33, 19, 1, m);
-        G.rect(10, 3, 7, 2, d); G.rect(29, 1, 1, 3, d); G.rect(28, 1, 5, 1, d);
-        if (kind === 'basket') { G.rect(31, 4, 8, 5, '#b8864a'); G.rect(31, 4, 8, 1, '#d8a868'); G.put(33, 6, '#8a5a2a'); G.put(36, 6, '#8a5a2a'); }
-        if (kind === 'basket' || kind === 'city') { G.line(2, 13, 10, 12, 1, '#3a3a40'); }
-        G.ell(18, 17, 2, 2, '#3a3a40');
+        var G = new Grid(40, 28), m = col, mL = shadeHex(col, 0.35), mD = shadeHex(col, -0.3), d = '#1e1e22', ch = '#9aa0a8';
+        var RW = [5.5, 19.5], FW = [33.5, 19.5], BB = [18.5, 17.5], ST = [14.5, 6.5], HT0 = [29, 5.5], HT1 = [30.6, 10.5];
+        function tube(a, b, th) { G.line(a[0] - th / 2, a[1] - th / 2, b[0] - th / 2, b[1] - th / 2, th, mD); G.line(a[0] - th / 2, a[1] - th / 2 - 0.15, b[0] - th / 2, b[1] - th / 2 - 0.15, th * 0.7, m); G.line(a[0] - th / 2 + 0.1, a[1] - th / 2 - 0.25, b[0] - th / 2 + 0.1, b[1] - th / 2 - 0.25, 0.25, mL); }
+        /* çamurluklar (şehir/sepetli) */
+        if (kind === 'basket' || kind === 'city') {
+          for (var q = 0; q < 26; q++) { var aa = Math.PI * (1.05 + q / 25 * 0.8); G.rect(RW[0] + Math.cos(aa) * 9.3 - 0.25, RW[1] + Math.sin(aa) * 9.3 - 0.25, 0.75, 0.75, mD); G.rect(FW[0] + Math.cos(aa + 0.5) * 9.3 - 0.25, FW[1] + Math.sin(aa + 0.5) * 9.3 - 0.25, 0.75, 0.75, mD); }
+          tube([RW[0], RW[1] - 0.5], [12.5, 9.5], 0.5); G.rect(1.5, 9.5, 11, 0.75, '#3a3a40'); G.rect(1.5, 9.5, 11, 0.25, '#6a6a72');
+        }
+        /* zincir ve dişli */
+        G.line(RW[0] - 0.25, RW[1] - 1.8, BB[0], BB[1] - 2.3, 0.4, '#4a4a52'); G.line(RW[0] - 0.25, RW[1] + 1.4, BB[0], BB[1] + 2.3, 0.4, '#4a4a52');
+        G.ell(BB[0], BB[1], 2.6, 2.6, '#5a5e66'); G.ell(BB[0], BB[1], 2.1, 2.1, '#a8aeb6'); G.ell(BB[0], BB[1], 1.2, 1.2, '#5a5e66');
+        for (var t2 = 0; t2 < 16; t2++) { var ta = t2 / 16 * Math.PI * 2; G.rect(BB[0] + Math.cos(ta) * 2.7 - 0.125, BB[1] + Math.sin(ta) * 2.7 - 0.125, 0.25, 0.25, '#3a3d44'); }
+        G.ell(RW[0], RW[1], 1.4, 1.4, '#6a6e76');
+        /* iskelet */
+        tube(RW, BB, 0.9); tube(RW, ST, 0.8); tube(BB, ST, 1.2);
+        tube([ST[0] + 0.3, ST[1] + 0.6], HT0, 1.1); tube(BB, HT1, 1.3);
+        tube([HT0[0], HT0[1] - 1.5], HT1, 1.4);
+        G.line(HT1[0] - 0.4, HT1[1], FW[0] - 0.4, FW[1] - 0.3, 0.9, '#2c2e33'); G.line(HT1[0] - 0.2, HT1[1], FW[0] - 0.2, FW[1] - 0.3, 0.3, '#6a6e76');
+        /* sele, sele borusu, gidon */
+        G.line(ST[0], ST[1], 13.5, 3.8, 0.7, ch);
+        G.ell(13.6, 3.1, 3.6, 1.1, '#1c1c20'); G.ell(12.8, 2.7, 2.6, 0.5, '#4a4a52');
+        G.line(HT0[0] + 0.1, HT0[1] - 1.5, 29.2, 2.2, 0.7, ch);
+        G.line(27.5, 2.0, 31.8, 1.6, 0.7, '#2a2a30'); G.ell(27.2, 2.1, 1.1, 0.6, '#1a1a1e'); G.ell(32, 1.7, 0.9, 0.55, '#1a1a1e');
+        /* krank + pedal */
+        G.line(BB[0], BB[1], BB[0] + 2.2, BB[1] + 3.4, 0.6, '#3a3d44'); G.rect(BB[0] + 1.3, BB[1] + 3.2, 2.2, 0.8, '#26262a');
+        G.ell(BB[0], BB[1], 0.6, 0.6, '#d8dce2');
+        if (kind === 'basket') {
+          G.rect(31, 3.5, 8, 5.5, '#8a5a2a'); G.rect(31.3, 3.8, 7.4, 4.9, '#c08a4a');
+          for (var bx = 31.5; bx < 39; bx += 1.25) G.rect(bx, 3.8, 0.25, 4.9, '#8a5a2a');
+          for (var by = 4.6; by < 8.6; by += 1.2) G.rect(31.3, by, 7.4, 0.25, '#a8743a');
+          G.rect(31, 3.3, 8, 0.6, '#d8a868'); G.ell(33.5, 3.2, 1.2, 1, '#e2483a'); G.ell(36.2, 3.4, 1.1, 0.9, '#7ccc5a');
+        }
+        G.ell(31.8, 6.2, 0.7, 0.6, '#f4f4e8'); G.rect(1.6, 12.2, 0.6, 0.9, '#e83a2a');
         return G.toCanvas(false);
       });
     }
     function drawBike(cx, base, dir, col, kind, dist) {
       var x0 = Math.round(X(cx) - 20), y0 = Math.round(Y(base) - 27), fr2 = bikeFrame(col, kind);
-      var wf = Math.floor((dist || 0) / 1.6) % 4, w = wheelSprite(8, wf, 'spoke');
+      var w = wheelSprite(8, wheelFrame(dist, 8, dir, 16), 'spoke');
       blit(w.c, x0 + (dir > 0 ? 5 : 34) - 9, y0 + 19 - 9); blit(w.c, x0 + (dir > 0 ? 33 : 6) - 9, y0 + 19 - 9);
       if (dir > 0) blit(fr2, x0, y0);
       else blitFlip(fr2, x0, y0);
@@ -254,7 +385,7 @@
       var rd = motoRiderSprite(sp, kind), rx = dir > 0 ? x0 + (kind === 'scooter' ? 2 : 6) : x0 + s.L - 44 - (kind === 'scooter' ? 2 : 6);
       blit(dir > 0 ? rd.c : rd.f, rx, y0 + s.H - 56 - (kind === 'scooter' ? 2 : 4));
       blit(dir > 0 ? s.c : s.f, x0, y0);
-      var wf = Math.floor((dist || 0) / s.r * 1.3) % 4, w = wheelSprite(s.r, wf, null);
+      var w = wheelSprite(s.r, wheelFrame(dist, s.r, dir, 8), null);
       for (var i = 0; i < s.ws.length; i++) { var wx = dir > 0 ? s.ws[i] : s.L - 1 - s.ws[i]; blit(w.c, x0 + wx - s.r - 1, y0 + s.H - 2 * s.r - 3 + 1); }
     }
     /* Elektrikli scooter: ayakta duran sürücü */
